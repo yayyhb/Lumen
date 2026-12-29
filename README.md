@@ -1,8 +1,12 @@
 # LUMEN
 
-M1 läuft im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel. Die Buildmodule aus M0 fehlen noch. iOS folgt später.
+M1 und M2 laufen im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0; M0 (Android Build Support, SDK, NDK, OpenJDK) ist eingerichtet und geprüft. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel (erste M1-APK im Android-Studio-AVD gestartet). iOS folgt später.
 
-## Steinzeit spielen
+## M2 spielen (KI-Gegner, Kampf, Territorium & Forschung)
+
+Im Unity-Projekt [StoneAgeZoneM2](Assets/Scenes/StoneAgeZoneM2.unity) im Querformat starten. Vor Zonenbeginn Schwierigkeit und KI-Persönlichkeit wählen (während der Zone unveränderlich) und **Zone starten** drücken. Unten wechseln **Bauen**, **Militär** (Ausbildung, Formationen, Verteidigen/Rückzug) und **Forschung** die Werkzeuge; **EN/DE** schaltet die Sprache um. Keine Pause, kein Tempowechsel, keine KI-Diplomatie. [M2-Prüfbericht](docs/test-reports/M2.md)
+
+## M1 · Steinzeit-Wirtschaftsdemo
 
 Im Unity-Projekt [StoneAgePrototype](Assets/Scenes/StoneAgePrototype.unity) doppelklicken, die Game-Ansicht im Querformat einstellen und Play drücken. Beim Start entstehen Karte und Figuren. Ein neuer Play-Lauf beginnt von vorn.
 
@@ -16,7 +20,7 @@ Die Zone ist eine endliche Wirtschaftsdemo. Verbrauchte Vorkommen wachsen im Tes
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik](LUMEN_Technik_und_Entwicklungsplan.md) · [Projektregeln](AGENTS.md)
 - [Backlog und Abnahme](docs/Backlog.md) · [Prüfbericht](docs/test-reports/M0.md)
-- Entscheidungen zu [Simulation](docs/decisions/001-Simulation.md), [Speicherung](docs/decisions/002-Persistence.md), [Netzwerk](docs/decisions/003-Network.md) und [Spieldaten](docs/decisions/004-Content.md)
+- Entscheidungen zu [Simulation](docs/decisions/001-Simulation.md), [Speicherung](docs/decisions/002-Persistence.md), [Netzwerk](docs/decisions/003-Network.md), [Spieldaten](docs/decisions/004-Content.md) und [Kampf/Territorium (D03)](docs/decisions/005-Combat-Territory.md)
 
 ## Prüfung unter Windows
 

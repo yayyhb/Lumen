@@ -1,0 +1,1430 @@
+using System;
+using System.Collections.Generic;
+using Lumen.Progression;
+
+namespace Lumen.Simulation
+{
+    public enum CivilianJob { Idle, Out, Gather, Deliver, Collect, Supply, Craft, Return, Fleeing, Exited }
+    public enum UnitOrder { Idle, Move, Attack, Defend, Retreat }
+    public enum UnitState { Active, Retreating, Surrendered, Withdrawn }
+    public enum CombatPhase { Ready, Windup, Recovery }
+
+    public sealed class ResourceDeposit
+    {
+        public int Cell { get; }
+        public int SectorId { get; }
+        public int ResourceIndex { get; } // 0=Wood, 1=Stone, 2=Food
+        public int Remaining { get; internal set; }
+        public int ReservedByWorkerId { get; internal set; } = -1;
+
+        public ResourceDeposit(int cell, int sectorId, int resourceIndex, int amount)
+        {
+            Cell = cell;
+            SectorId = sectorId;
+            ResourceIndex = resourceIndex;
+            Remaining = amount;
+        }
+    }
+
+    public sealed class SectorState
+    {
+        public int Id { get; }
+        public int MinX { get; }
+        public int MaxX { get; }
+        public int MinZ { get; }
+        public int MaxZ { get; }
+        public int CenterCell { get; }
+        public FactionId Owner { get; internal set; }
+
+        public SectorState(int id, int minX, int maxX, int minZ, int maxZ, int centerCell, FactionId owner)
+        {
+            Id = id;
+            MinX = minX;
+            MaxX = maxX;
+            MinZ = minZ;
+            MaxZ = maxZ;
+            CenterCell = centerCell;
+            Owner = owner;
+        }
+
+        public bool Contains(int x, int z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
+    }
+
+    public sealed class BuildingEntity
+    {
+        public int Id { get; }
+        public BuildingKind Kind { get; }
+        public FactionId Owner { get; internal set; }
+        public int Cell { get; }
+        public int SectorId { get; }
+        public int WorkerId { get; internal set; } = -1;
+        public UnitKind TrainingKind { get; internal set; }
+        public int TrainingTicksLeft { get; internal set; }
+        public bool IsTraining => TrainingTicksLeft > 0;
+
+        public BuildingEntity(int id, BuildingKind kind, FactionId owner, int cell, int sectorId)
+        {
+            Id = id;
+            Kind = kind;
+            Owner = owner;
+            Cell = cell;
+            SectorId = sectorId;
+        }
+    }
+
+    public sealed class CivilianEntity
+    {
+        public int Id { get; }
+        public FactionId Owner { get; }
+        public int Cell { get; internal set; }
+        public int From { get; internal set; }
+        public int Target { get; internal set; }
+        public CivilianJob Task { get; internal set; }
+        public int Item { get; internal set; } = -1;
+        public int TargetBuildingId { get; internal set; } = -1;
+        public int TargetDepositCell { get; internal set; } = -1;
+        public int PreferredResource { get; internal set; } = -1;
+        internal int Timer;
+        internal int[] Bag = new int[4];
+
+        public CivilianEntity(int id, FactionId owner, int cell)
+        {
+            Id = id;
+            Owner = owner;
+            Cell = cell;
+            From = cell;
+            Target = cell;
+        }
+
+        public int Cargo(int resource) => Bag[resource];
+        public bool IsActive => Task != CivilianJob.Fleeing && Task != CivilianJob.Exited;
+    }
+
+    public sealed class CombatUnit
+    {
+        public int Id { get; }
+        public FactionId Owner { get; }
+        public UnitKind Kind { get; }
+        public int Cell { get; internal set; }
+        public int From { get; internal set; }
+        public int TargetCell { get; internal set; }
+        public int AnchorCell { get; internal set; }
+        public UnitOrder Order { get; internal set; }
+        public FormationType Formation { get; internal set; } = FormationType.Line;
+        public int GroupId { get; internal set; }
+        public int TargetUnitId { get; internal set; } = -1;
+        public int Hp { get; internal set; }
+        public int MaxHp { get; }
+        public int AttackCooldown { get; internal set; }
+        public CombatPhase Phase { get; internal set; } = CombatPhase.Ready;
+        public UnitState State { get; internal set; } = UnitState.Active;
+        public int TotalAttacks { get; internal set; }
+        public int LastAttackTick { get; internal set; } = -999;
+        internal int MoveTimer;
+
+        public CombatUnit(int id, FactionId owner, UnitKind kind, int cell, int maxHp, int groupId)
+        {
+            Id = id;
+            Owner = owner;
+            Kind = kind;
+            Cell = cell;
+            From = cell;
+            TargetCell = cell;
+            AnchorCell = cell;
+            MaxHp = maxHp;
+            Hp = maxHp;
+            GroupId = groupId;
+        }
+    }
+
+    public sealed class ZoneCommand
+    {
+        public FactionId Actor;
+        public ZoneCommandKind Kind;
+        public BuildingKind BuildingKind;
+        public UnitKind UnitKind;
+        public FormationType Formation;
+        public int Cell;
+        public int EntityId;
+        public int[] UnitIds;
+        public string TechId;
+        public int ResourceIndex = -1;
+    }
+
+    public sealed class ZoneEvent
+    {
+        public int Tick;
+        public string Kind;
+        public FactionId Faction;
+        public int Value;
+        public string Detail;
+    }
+
+    public sealed class FactionState
+    {
+        public FactionId Id { get; }
+        public int[] Stock { get; }
+        public int[] Reserved { get; } = new int[4];
+        public int[] Incoming { get; } = new int[4];
+        public int[] Spent { get; } = new int[4];
+        public int[] Gathered { get; } = new int[4];
+        public int[] FledCargo { get; } = new int[4];
+        public int ProducedTools { get; internal set; }
+        public int BuildingsCaptured { get; internal set; }
+        public int CommandsExecuted { get; internal set; }
+        public FactionResearch Research { get; }
+        internal int GatherCursor;
+
+        public FactionState(FactionId id, int[] startStock, ResearchGraph graph)
+        {
+            Id = id;
+            Stock = (int[])startStock.Clone();
+            Research = new FactionResearch(graph);
+        }
+
+        public int Free(int r) => Stock[r] - Reserved[r];
+    }
+
+    public sealed class AiObservation
+    {
+        public int Tick;
+        public FactionId Faction;
+        public int[] Stock;
+        public int[] FreeStock;
+        public int Capacity;
+        public int ActiveCivilians;
+        public int ActiveFighters;
+        public int TrainingFighters;
+        public List<int> OwnedSectors = new List<int>();
+        public List<int> AdjacentNeutralSectors = new List<int>();
+        public List<int> AdjacentEnemySectors = new List<int>();
+        public List<BuildingEntity> OwnBuildings = new List<BuildingEntity>();
+        public List<CombatUnit> OwnFighters = new List<CombatUnit>();
+        public List<CombatUnit> VisibleEnemyFighters = new List<CombatUnit>();
+        public List<BuildingEntity> VisibleEnemyBuildings = new List<BuildingEntity>();
+        public List<int> UnexploredSectorCenters = new List<int>();
+        public List<int> KnownEnemySectorCenters = new List<int>();
+        public string ActiveTechId;
+    }
+
+    public sealed class ZoneSimulation
+    {
+        public const int Width = 25;
+        public const int Height = 15;
+        public const int CellCount = Width * Height;
+
+        public static int Id(int x, int z) => z * Width + x;
+        public static int CellX(int cell) => cell % Width;
+        public static int CellZ(int cell) => cell / Width;
+        public static bool InBounds(int x, int z) => x >= 0 && x < Width && z >= 0 && z < Height;
+        public static bool Plot(int cell) => cell >= 0 && cell < CellCount && (cell % Width) % 2 == 1 && (cell / Width) % 2 == 1;
+        public static int Manhattan(int a, int b) => Math.Abs(CellX(a) - CellX(b)) + Math.Abs(CellZ(a) - CellZ(b));
+
+        public ZoneRules Rules { get; }
+        public ResearchGraph ResearchGraph { get; }
+        public DifficultyLevel Difficulty { get; }
+        public AiPersonality EnemyPersonality { get; }
+        public ulong Seed { get; }
+        public int Tick { get; private set; }
+        public ZoneOutcome Outcome { get; private set; } = ZoneOutcome.Ongoing;
+        public int OutcomeTick { get; private set; } = -1;
+        public int OutcomeTriggeredCount { get; private set; }
+        public bool EnemySightingAlerted { get; private set; }
+
+        readonly SectorState[] sectors;
+        readonly Dictionary<int, ResourceDeposit> deposits = new Dictionary<int, ResourceDeposit>();
+        readonly HashSet<int> rocks = new HashSet<int>();
+        readonly List<BuildingEntity> buildings = new List<BuildingEntity>();
+        readonly List<CivilianEntity> civilians = new List<CivilianEntity>();
+        readonly List<CombatUnit> fighters = new List<CombatUnit>();
+        readonly List<ZoneEvent> events = new List<ZoneEvent>();
+        readonly FactionState[] factions;
+        readonly VisibilityState[][] visibility;
+        DeterministicRng rng;
+        int nextEntityId = 1;
+        int nextGroupId = 1;
+
+        public IReadOnlyList<SectorState> Sectors => sectors;
+        public IReadOnlyCollection<ResourceDeposit> Deposits => deposits.Values;
+        public IReadOnlyCollection<int> Rocks => rocks;
+        public IReadOnlyList<BuildingEntity> Buildings => buildings;
+        public IReadOnlyList<CivilianEntity> Civilians => civilians;
+        public IReadOnlyList<CombatUnit> Fighters => fighters;
+        public IReadOnlyList<ZoneEvent> Events => events;
+
+        public ZoneSimulation(ZoneRules rules, DifficultyLevel difficulty, AiPersonality enemyPersonality, ulong seed = 42UL)
+        {
+            Rules = rules ?? throw new ArgumentNullException(nameof(rules));
+            Rules.Validate();
+            ResearchGraph = new ResearchGraph(Rules.techs);
+            Difficulty = difficulty;
+            EnemyPersonality = enemyPersonality;
+            Seed = seed;
+            rng = new DeterministicRng(seed);
+
+            factions = new[]
+            {
+                new FactionState(FactionId.Player, Rules.startStock, ResearchGraph),
+                new FactionState(FactionId.Enemy, Rules.startStock, ResearchGraph)
+            };
+
+            visibility = new[]
+            {
+                new VisibilityState[CellCount],
+                new VisibilityState[CellCount]
+            };
+
+            // 6 symmetric sectors (3 columns x 2 rows)
+            sectors = new[]
+            {
+                new SectorState(0, 0, 8, 0, 7, Id(4, 4), FactionId.Player),
+                new SectorState(1, 0, 8, 8, 14, Id(4, 10), FactionId.None),
+                new SectorState(2, 9, 16, 0, 7, Id(12, 4), FactionId.None),
+                new SectorState(3, 9, 16, 8, 14, Id(12, 10), FactionId.None),
+                new SectorState(4, 17, 24, 0, 7, Id(20, 4), FactionId.None),
+                new SectorState(5, 17, 24, 8, 14, Id(20, 10), FactionId.Enemy)
+            };
+
+            SetupMap();
+            RecomputeVisibility();
+        }
+
+        void SetupMap()
+        {
+            // Symmetric deposits in every sector (Wood=0, Stone=1, Food=2)
+            AddDeposit(Id(1, 5), 0); AddDeposit(Id(5, 5), 1); AddDeposit(Id(1, 1), 2);       // Sector 0 (Player)
+            AddDeposit(Id(3, 11), 0); AddDeposit(Id(7, 11), 1); AddDeposit(Id(1, 13), 2);    // Sector 1
+            AddDeposit(Id(11, 3), 0); AddDeposit(Id(15, 5), 1); AddDeposit(Id(13, 1), 2);    // Sector 2
+            AddDeposit(Id(11, 11), 0); AddDeposit(Id(15, 11), 1); AddDeposit(Id(13, 13), 2); // Sector 3
+            AddDeposit(Id(19, 3), 0); AddDeposit(Id(23, 5), 1); AddDeposit(Id(21, 1), 2);    // Sector 4
+            AddDeposit(Id(23, 9), 0); AddDeposit(Id(19, 9), 1); AddDeposit(Id(23, 13), 2);   // Sector 5 (Enemy)
+
+            // Decorative symmetric rocks on odd/odd plots (lanes remain 100% open)
+            foreach (int r in new[] { Id(7, 1), Id(5, 13), Id(11, 7), Id(13, 7), Id(19, 13), Id(17, 1) })
+                rocks.Add(r);
+
+            // Symmetric starting headquarters (Store) and initial Expanders
+            var pStore = CreateBuilding(BuildingKind.Store, FactionId.Player, Id(3, 3));
+            var eStore = CreateBuilding(BuildingKind.Store, FactionId.Enemy, Id(21, 11));
+
+            for (int i = 0; i < Rules.initialPeople; i++)
+            {
+                SpawnCivilian(FactionId.Player, DoorOf(pStore.Cell));
+                SpawnCivilian(FactionId.Enemy, DoorOf(eStore.Cell));
+            }
+        }
+
+        void AddDeposit(int cell, int resourceIndex)
+        {
+            int sec = SectorAt(cell);
+            deposits[cell] = new ResourceDeposit(cell, sec, resourceIndex, Rules.depositAmounts[resourceIndex]);
+        }
+
+        BuildingEntity CreateBuilding(BuildingKind kind, FactionId owner, int cell)
+        {
+            var b = new BuildingEntity(nextEntityId++, kind, owner, cell, SectorAt(cell));
+            buildings.Add(b);
+            return b;
+        }
+
+        CivilianEntity SpawnCivilian(FactionId owner, int cell)
+        {
+            var c = new CivilianEntity(nextEntityId++, owner, cell);
+            civilians.Add(c);
+            return c;
+        }
+
+        public FactionState Faction(FactionId id) => factions[(int)id];
+        public FactionId Other(FactionId id) => id == FactionId.Player ? FactionId.Enemy : FactionId.Player;
+        public int CapacityOf(FactionId id) => Rules.baseCapacity + Faction(id).Research.TotalCapacityBonus();
+        public VisibilityState VisibilityAt(FactionId id, int cell) => visibility[(int)id][cell];
+
+        public int SectorAt(int cell)
+        {
+            int x = CellX(cell), z = CellZ(cell);
+            for (int i = 0; i < sectors.Length; i++)
+                if (sectors[i].Contains(x, z)) return i;
+            return 0;
+        }
+
+        public bool AreSectorsAdjacent(int a, int b)
+        {
+            if (a == b || a < 0 || b < 0 || a >= sectors.Length || b >= sectors.Length) return false;
+            int colA = a / 2, rowA = a % 2;
+            int colB = b / 2, rowB = b % 2;
+            return Math.Abs(colA - colB) + Math.Abs(rowA - rowB) == 1;
+        }
+
+        public bool IsAdjacentToOwnedSector(FactionId faction, int sectorId)
+        {
+            for (int i = 0; i < sectors.Length; i++)
+                if (sectors[i].Owner == faction && AreSectorsAdjacent(i, sectorId)) return true;
+            return false;
+        }
+
+        public static int DoorOf(int plotCell)
+        {
+            int x = CellX(plotCell), z = CellZ(plotCell);
+            return Id(x, z > 0 ? z - 1 : z + 1);
+        }
+
+        public static int NearestLane(int cell)
+        {
+            int x = Math.Max(0, Math.Min(Width - 1, CellX(cell)));
+            int z = Math.Max(0, Math.Min(Height - 1, CellZ(cell)));
+            if (x % 2 == 1 && z % 2 == 1) z = z > 0 ? z - 1 : z + 1;
+            return Id(x, z);
+        }
+
+        public static int NearestEdgeCell(int cell)
+        {
+            int x = CellX(cell), z = CellZ(cell);
+            int dLeft = x, dRight = Width - 1 - x, dBottom = z, dTop = Height - 1 - z;
+            int best = Math.Min(Math.Min(dLeft, dRight), Math.Min(dBottom, dTop));
+            if (best == dLeft) return Id(0, z % 2 == 0 ? z : Math.Max(0, z - 1));
+            if (best == dRight) return Id(Width - 1, z % 2 == 0 ? z : Math.Max(0, z - 1));
+            if (best == dBottom) return Id(x % 2 == 0 ? x : Math.Max(0, x - 1), 0);
+            return Id(x % 2 == 0 ? x : Math.Max(0, x - 1), Height - 1);
+        }
+
+        public BuildingEntity BuildingAt(int cell)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+                if (buildings[i].Cell == cell) return buildings[i];
+            return null;
+        }
+
+        public BuildingEntity BuildingById(int id)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+                if (buildings[i].Id == id) return buildings[i];
+            return null;
+        }
+
+        public CombatUnit FighterById(int id)
+        {
+            for (int i = 0; i < fighters.Count; i++)
+                if (fighters[i].Id == id) return fighters[i];
+            return null;
+        }
+
+        public CivilianEntity CivilianById(int id)
+        {
+            for (int i = 0; i < civilians.Count; i++)
+                if (civilians[i].Id == id) return civilians[i];
+            return null;
+        }
+
+        public bool IsPlotFree(int cell) => Plot(cell) && !deposits.ContainsKey(cell) && !rocks.Contains(cell) && BuildingAt(cell) == null;
+
+        public int ActiveCivilianCount(FactionId owner)
+        {
+            int count = 0;
+            for (int i = 0; i < civilians.Count; i++)
+                if (civilians[i].Owner == owner && civilians[i].IsActive) count++;
+            return count;
+        }
+
+        public int ActiveFighterCount(FactionId owner)
+        {
+            int count = 0;
+            for (int i = 0; i < fighters.Count; i++)
+                if (fighters[i].Owner == owner && fighters[i].State == UnitState.Active) count++;
+            return count;
+        }
+
+        public int TrainingFighterCount(FactionId owner)
+        {
+            int count = 0;
+            for (int i = 0; i < buildings.Count; i++)
+                if (buildings[i].Owner == owner && buildings[i].Kind == BuildingKind.Barracks && buildings[i].IsTraining) count++;
+            return count;
+        }
+
+        public int ActiveFightersInSector(FactionId owner, int sectorId)
+        {
+            int count = 0;
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                if (u.Owner == owner && u.State == UnitState.Active && SectorAt(u.Cell) == sectorId) count++;
+            }
+            return count;
+        }
+
+        public bool HasMilitaryOutpostInSector(FactionId owner, int sectorId)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+                if (buildings[i].Owner == owner && buildings[i].Kind == BuildingKind.MilitaryOutpost && buildings[i].SectorId == sectorId)
+                    return true;
+            return false;
+        }
+
+        public BuildingEntity PrimaryStoreOf(FactionId owner)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+                if (buildings[i].Owner == owner && buildings[i].Kind == BuildingKind.Store) return buildings[i];
+            for (int i = 0; i < buildings.Count; i++)
+                if (buildings[i].Owner == owner && (buildings[i].Kind == BuildingKind.CivilOutpost || buildings[i].Kind == BuildingKind.MilitaryOutpost))
+                    return buildings[i];
+            return null;
+        }
+
+        bool HasFreeStock(FactionId owner, int[] cost)
+        {
+            var f = Faction(owner);
+            for (int i = 0; i < 4; i++)
+                if (f.Free(i) < cost[i]) return false;
+            return true;
+        }
+
+        void DebitStock(FactionId owner, int[] cost)
+        {
+            var f = Faction(owner);
+            for (int i = 0; i < 4; i++)
+            {
+                f.Stock[i] -= cost[i];
+                f.Spent[i] += cost[i];
+            }
+        }
+
+        public ZoneResult ValidateBuild(FactionId actor, BuildingKind kind, int cell)
+        {
+            if (Outcome != ZoneOutcome.Ongoing) return ZoneResult.ZoneEnded;
+            if (actor != FactionId.Player && actor != FactionId.Enemy) return ZoneResult.WrongOwner;
+            var cost = Rules.BuildingCost(kind);
+            if (cost == null) return ZoneResult.Invalid;
+            if (!Plot(cell)) return ZoneResult.BadSite;
+            if (!IsPlotFree(cell)) return ZoneResult.Occupied;
+
+            int secId = SectorAt(cell);
+            var secOwner = sectors[secId].Owner;
+
+            if (kind == BuildingKind.CivilOutpost)
+            {
+                if (secOwner != FactionId.None || !IsAdjacentToOwnedSector(actor, secId))
+                    return ZoneResult.WrongTerritory;
+            }
+            else if (kind == BuildingKind.MilitaryOutpost)
+            {
+                if (secOwner == FactionId.None)
+                {
+                    if (!IsAdjacentToOwnedSector(actor, secId)) return ZoneResult.WrongTerritory;
+                }
+                else if (secOwner != actor)
+                {
+                    // Can build military outpost in contested/cleared enemy sector if own fighter present and no enemy fighters.
+                    if (ActiveFightersInSector(actor, secId) == 0 || ActiveFightersInSector(secOwner, secId) > 0)
+                        return ZoneResult.WrongTerritory;
+                }
+            }
+            else
+            {
+                if (secOwner != actor) return ZoneResult.WrongTerritory;
+            }
+
+            if (kind == BuildingKind.Home && ActiveCivilianCount(actor) + Rules.perHome > Rules.populationLimit)
+                return ZoneResult.Limit;
+
+            return HasFreeStock(actor, cost) ? ZoneResult.Ok : ZoneResult.Cost;
+        }
+
+        public ZoneResult Execute(ZoneCommand cmd)
+        {
+            if (cmd == null) return ZoneResult.Invalid;
+            if (Outcome != ZoneOutcome.Ongoing) return ZoneResult.ZoneEnded;
+            if (cmd.Actor != FactionId.Player && cmd.Actor != FactionId.Enemy) return ZoneResult.WrongOwner;
+
+            ZoneResult res;
+            switch (cmd.Kind)
+            {
+                case ZoneCommandKind.Build:
+                    res = ExecuteBuild(cmd.Actor, cmd.BuildingKind, cmd.Cell);
+                    break;
+                case ZoneCommandKind.TrainUnit:
+                    res = ExecuteTrainUnit(cmd.Actor, cmd.UnitKind, cmd.EntityId);
+                    break;
+                case ZoneCommandKind.StartResearch:
+                    res = ExecuteStartResearch(cmd.Actor, cmd.TechId);
+                    break;
+                case ZoneCommandKind.MoveUnits:
+                    res = ExecuteUnitOrder(cmd.Actor, cmd.UnitIds, UnitOrder.Move, cmd.Cell, -1, null);
+                    break;
+                case ZoneCommandKind.DefendPosition:
+                    res = ExecuteUnitOrder(cmd.Actor, cmd.UnitIds, UnitOrder.Defend, cmd.Cell, -1, null);
+                    break;
+                case ZoneCommandKind.RetreatUnits:
+                    res = ExecuteUnitOrder(cmd.Actor, cmd.UnitIds, UnitOrder.Retreat, cmd.Cell, -1, null);
+                    break;
+                case ZoneCommandKind.SetFormation:
+                    res = ExecuteUnitOrder(cmd.Actor, cmd.UnitIds, null, -1, -1, cmd.Formation);
+                    break;
+                case ZoneCommandKind.AttackUnit:
+                    res = ExecuteAttackUnit(cmd.Actor, cmd.UnitIds, cmd.EntityId);
+                    break;
+                case ZoneCommandKind.AssignWorker:
+                    res = ExecuteAssignWorker(cmd.Actor, cmd.EntityId, cmd.ResourceIndex);
+                    break;
+                default:
+                    res = ZoneResult.Invalid;
+                    break;
+            }
+
+            if (res == ZoneResult.Ok) Faction(cmd.Actor).CommandsExecuted++;
+            return res;
+        }
+
+        ZoneResult ExecuteBuild(FactionId actor, BuildingKind kind, int cell)
+        {
+            var check = ValidateBuild(actor, kind, cell);
+            if (check != ZoneResult.Ok) return check;
+
+            DebitStock(actor, Rules.BuildingCost(kind));
+            var b = CreateBuilding(kind, actor, cell);
+
+            if (kind == BuildingKind.Home)
+            {
+                int spawnCell = DoorOf(b.Cell);
+                for (int i = 0; i < Rules.perHome; i++)
+                    SpawnCivilian(actor, spawnCell);
+            }
+            else if (kind == BuildingKind.CivilOutpost || kind == BuildingKind.MilitaryOutpost)
+            {
+                var sec = sectors[b.SectorId];
+                if (sec.Owner == FactionId.None)
+                {
+                    sec.Owner = actor;
+                    Emit("SectorClaimed", actor, sec.Id, kind.ToString());
+                }
+                else if (sec.Owner != actor)
+                {
+                    CaptureSector(sec.Id, actor);
+                }
+            }
+
+            Faction(actor).Research.RecordPracticalDiscovery("build");
+            Emit("BuildingConstructed", actor, b.Id, kind.ToString());
+            RecomputeVisibility();
+            return ZoneResult.Ok;
+        }
+
+        ZoneResult ExecuteTrainUnit(FactionId actor, UnitKind kind, int barracksId)
+        {
+            var b = BuildingById(barracksId);
+            if (b == null || b.Kind != BuildingKind.Barracks) return ZoneResult.Invalid;
+            if (b.Owner != actor) return ZoneResult.WrongOwner;
+            if (b.IsTraining) return ZoneResult.Occupied;
+            if (kind == UnitKind.Ranged && !Faction(actor).Research.IsRangedUnlocked())
+                return ZoneResult.TechLocked;
+            if (ActiveFighterCount(actor) + TrainingFighterCount(actor) >= Rules.fighterLimit)
+                return ZoneResult.Limit;
+
+            var cfg = Rules.UnitFor(kind);
+            if (!HasFreeStock(actor, cfg.cost)) return ZoneResult.Cost;
+
+            DebitStock(actor, cfg.cost);
+            b.TrainingKind = kind;
+            b.TrainingTicksLeft = cfg.trainTicks;
+            Emit("TrainingStarted", actor, b.Id, kind.ToString());
+            return ZoneResult.Ok;
+        }
+
+        ZoneResult ExecuteStartResearch(FactionId actor, string techId)
+        {
+            var f = Faction(actor);
+            if (!f.Research.CanStart(techId, out var def)) return ZoneResult.TechLocked;
+            if (!HasFreeStock(actor, def.cost)) return ZoneResult.Cost;
+
+            DebitStock(actor, def.cost);
+            f.Research.Start(def.id);
+            Emit("ResearchStarted", actor, 0, def.id);
+            return ZoneResult.Ok;
+        }
+
+        ZoneResult ExecuteAttackUnit(FactionId actor, int[] unitIds, int targetEntityId)
+        {
+            // Explicitly forbid targeting civilians (product invariant).
+            if (CivilianById(targetEntityId) != null) return ZoneResult.CivilianProtected;
+
+            var target = FighterById(targetEntityId);
+            if (target == null || target.State != UnitState.Active) return ZoneResult.Invalid;
+            if (target.Owner == actor) return ZoneResult.WrongOwner;
+            if (VisibilityAt(actor, target.Cell) != VisibilityState.Visible) return ZoneResult.NotVisible;
+
+            return ExecuteUnitOrder(actor, unitIds, UnitOrder.Attack, target.Cell, target.Id, null);
+        }
+
+        ZoneResult ExecuteAssignWorker(FactionId actor, int workerId, int resourceIndex)
+        {
+            var w = CivilianById(workerId);
+            if (w == null || !w.IsActive) return ZoneResult.Invalid;
+            if (w.Owner != actor) return ZoneResult.WrongOwner;
+            if (resourceIndex < -1 || resourceIndex > 2) return ZoneResult.Invalid;
+            w.PreferredResource = resourceIndex;
+            return ZoneResult.Ok;
+        }
+
+        ZoneResult ExecuteUnitOrder(FactionId actor, int[] unitIds, UnitOrder? order, int targetCell, int targetUnitId, FormationType? formation)
+        {
+            if (unitIds == null || unitIds.Length == 0) return ZoneResult.Invalid;
+
+            var selected = new List<CombatUnit>(unitIds.Length);
+            var seen = new HashSet<int>();
+            foreach (int id in unitIds)
+            {
+                if (!seen.Add(id)) continue;
+                var u = FighterById(id);
+                if (u == null || u.State != UnitState.Active) return ZoneResult.Invalid;
+                if (u.Owner != actor) return ZoneResult.WrongOwner;
+                selected.Add(u);
+            }
+            if (selected.Count == 0) return ZoneResult.Invalid;
+            selected.Sort((a, b) => a.Id.CompareTo(b.Id));
+
+            int groupId = selected.Count > 1 ? nextGroupId++ : (order.HasValue ? nextGroupId++ : selected[0].GroupId);
+            FormationType activeFormation = formation ?? selected[0].Formation;
+
+            int anchor = targetCell >= 0 && targetCell < CellCount ? NearestLane(targetCell) : selected[0].AnchorCell;
+            if (order == UnitOrder.Retreat)
+            {
+                var home = PrimaryStoreOf(actor);
+                anchor = home != null ? DoorOf(home.Cell) : NearestLane(sectors[actor == FactionId.Player ? 0 : 5].CenterCell);
+            }
+
+            for (int i = 0; i < selected.Count; i++)
+            {
+                var u = selected[i];
+                u.GroupId = groupId;
+                if (formation.HasValue) u.Formation = formation.Value;
+                if (order.HasValue)
+                {
+                    u.Order = order.Value;
+                    u.TargetUnitId = targetUnitId;
+                    u.AnchorCell = anchor;
+                }
+                u.TargetCell = ComputeFormationSlot(anchor, u.Formation, i, selected.Count);
+            }
+            return ZoneResult.Ok;
+        }
+
+        public static int ComputeFormationSlot(int anchorCell, FormationType formation, int index, int count)
+        {
+            int ax = CellX(anchorCell);
+            int az = CellZ(anchorCell);
+            int dx = 0, dz = 0;
+            if (count > 1)
+            {
+                int centered = index - count / 2;
+                switch (formation)
+                {
+                    case FormationType.Line:
+                        dx = 0;
+                        dz = centered * 2;
+                        break;
+                    case FormationType.Wedge:
+                        int rank = (index + 1) / 2;
+                        int side = index == 0 ? 0 : (index % 2 == 1 ? -1 : 1);
+                        dx = -rank * 2;
+                        dz = side * rank * 2;
+                        break;
+                    case FormationType.Block:
+                        int cols = Math.Max(2, (int)Math.Ceiling(Math.Sqrt(count)));
+                        dx = -(index / cols) * 2;
+                        dz = (index % cols - cols / 2) * 2;
+                        break;
+                    case FormationType.Defensive:
+                        // Tight ring around anchor
+                        int[] ox = { 0, 2, -2, 0, 0, 2, -2, 2, -2 };
+                        int[] oz = { 0, 0, 0, 2, -2, 2, 2, -2, -2 };
+                        dx = ox[index % ox.Length];
+                        dz = oz[index % oz.Length];
+                        break;
+                }
+            }
+            int tx = Math.Max(0, Math.Min(Width - 1, ax + dx));
+            int tz = Math.Max(0, Math.Min(Height - 1, az + dz));
+            return NearestLane(Id(tx, tz));
+        }
+
+        public void Advance()
+        {
+            if (Outcome != ZoneOutcome.Ongoing) return;
+            Tick++;
+
+            AdvanceCivilians();
+            AdvanceProductionAndResearch();
+            AdvanceFighters();
+            RecomputeVisibility();
+            EvaluateTerritoryCapture();
+            EvaluateOutcome();
+        }
+
+        void AdvanceCivilians()
+        {
+            for (int i = 0; i < civilians.Count; i++)
+            {
+                var c = civilians[i];
+                if (c.Task == CivilianJob.Exited) continue;
+                if (Tick % Rules.workerStepTicks == 0) c.From = c.Cell;
+
+                if (c.Task == CivilianJob.Fleeing)
+                {
+                    if (c.Cell != c.Target)
+                    {
+                        if (Tick % Rules.workerStepTicks == 0) c.Cell = StepAlongLanes(c.Cell, c.Target);
+                    }
+                    else
+                    {
+                        c.Task = CivilianJob.Exited;
+                        Emit("CivilianFled", c.Owner, c.Id, "");
+                    }
+                    continue;
+                }
+
+                if (c.Task == CivilianJob.Idle)
+                {
+                    AssignCivilian(c);
+                    continue;
+                }
+
+                if (c.Cell != c.Target)
+                {
+                    if (Tick % Rules.workerStepTicks == 0) c.Cell = StepAlongLanes(c.Cell, c.Target);
+                    continue;
+                }
+
+                if (c.From != c.Cell) continue;
+                if (c.Timer > 0 && --c.Timer > 0) continue;
+
+                var f = Faction(c.Owner);
+                var store = PrimaryStoreOf(c.Owner);
+                int door = store != null ? DoorOf(store.Cell) : c.Cell;
+
+                switch (c.Task)
+                {
+                    case CivilianJob.Out:
+                        c.Task = CivilianJob.Gather;
+                        c.Timer = Rules.gatherTicks;
+                        break;
+                    case CivilianJob.Gather:
+                        if (deposits.TryGetValue(c.TargetDepositCell, out var dep) && dep.Remaining > 0)
+                        {
+                            dep.Remaining--;
+                            dep.ReservedByWorkerId = -1;
+                            c.Bag[c.Item]++;
+                            f.Gathered[c.Item]++;
+                            f.Research.RecordPracticalDiscovery("gather");
+                            c.TargetDepositCell = -1;
+                            c.Target = door;
+                            c.Task = CivilianJob.Deliver;
+                        }
+                        else
+                        {
+                            if (dep != null && dep.ReservedByWorkerId == c.Id) dep.ReservedByWorkerId = -1;
+                            f.Incoming[c.Item]--;
+                            c.Item = -1;
+                            c.TargetDepositCell = -1;
+                            c.Task = CivilianJob.Idle;
+                        }
+                        break;
+                    case CivilianJob.Collect:
+                        for (int r = 0; r < 4; r++)
+                        {
+                            f.Reserved[r] -= Rules.recipeTool[r];
+                            f.Stock[r] -= Rules.recipeTool[r];
+                            c.Bag[r] = Rules.recipeTool[r];
+                        }
+                        var shop = BuildingById(c.TargetBuildingId);
+                        if (shop != null && shop.Owner == c.Owner)
+                        {
+                            c.Task = CivilianJob.Supply;
+                            c.Target = DoorOf(shop.Cell);
+                        }
+                        else
+                        {
+                            // Refund to stock if workshop ownership changed before arrival
+                            for (int r = 0; r < 4; r++) { f.Stock[r] += c.Bag[r]; c.Bag[r] = 0; }
+                            f.Incoming[3]--;
+                            c.TargetBuildingId = -1;
+                            c.Task = CivilianJob.Idle;
+                        }
+                        break;
+                    case CivilianJob.Supply:
+                        c.Task = CivilianJob.Craft;
+                        c.Timer = Rules.workTicks;
+                        break;
+                    case CivilianJob.Craft:
+                        for (int r = 0; r < 4; r++) f.Spent[r] += c.Bag[r];
+                        Array.Clear(c.Bag, 0, 4);
+                        c.Item = 3;
+                        c.Bag[3] = 1;
+                        f.ProducedTools++;
+                        f.Research.RecordPracticalDiscovery("craft");
+                        var doneShop = BuildingById(c.TargetBuildingId);
+                        if (doneShop != null && doneShop.WorkerId == c.Id) doneShop.WorkerId = -1;
+                        c.TargetBuildingId = -1;
+                        c.Target = door;
+                        c.Task = CivilianJob.Return;
+                        break;
+                    case CivilianJob.Deliver:
+                    case CivilianJob.Return:
+                        f.Stock[c.Item]++;
+                        f.Incoming[c.Item]--;
+                        c.Bag[c.Item] = 0;
+                        c.Item = -1;
+                        c.Task = CivilianJob.Idle;
+                        break;
+                }
+            }
+        }
+
+        void AssignCivilian(CivilianEntity c)
+        {
+            var f = Faction(c.Owner);
+            var store = PrimaryStoreOf(c.Owner);
+            if (store == null) return;
+            int cap = CapacityOf(c.Owner);
+
+            // Try workshop crafting when tools are needed without starving raw materials for construction.
+            bool toolPriority = f.Stock[3] + f.Incoming[3] < 4 || (f.Free(0) >= 5 && f.Free(1) >= 4);
+            if (c.PreferredResource < 0 && toolPriority && f.Stock[3] + f.Incoming[3] < cap && HasFreeStock(c.Owner, Rules.recipeTool))
+            {
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    var b = buildings[i];
+                    if (b.Owner != c.Owner || b.Kind != BuildingKind.Workshop || b.WorkerId != -1) continue;
+                    b.WorkerId = c.Id;
+                    f.Incoming[3]++;
+                    for (int r = 0; r < 4; r++) f.Reserved[r] += Rules.recipeTool[r];
+                    c.TargetBuildingId = b.Id;
+                    c.Task = CivilianJob.Collect;
+                    c.Target = DoorOf(store.Cell);
+                    return;
+                }
+            }
+
+            // Otherwise pick an accessible resource deposit inside owned sectors.
+            int startIdx = c.PreferredResource >= 0 ? c.PreferredResource : (f.GatherCursor++ % 3);
+            int attempts = c.PreferredResource >= 0 ? 1 : 3;
+            for (int n = 0; n < attempts; n++)
+            {
+                int res = (startIdx + n) % 3;
+                if (f.Stock[res] + f.Incoming[res] >= cap) continue;
+
+                ResourceDeposit best = null;
+                int bestDist = int.MaxValue;
+                foreach (var dep in deposits.Values)
+                {
+                    if (dep.ResourceIndex != res || dep.Remaining <= 0 || dep.ReservedByWorkerId != -1) continue;
+                    if (sectors[dep.SectorId].Owner != c.Owner) continue;
+                    int d = Manhattan(c.Cell, dep.Cell);
+                    if (d < bestDist || (d == bestDist && (best == null || dep.Cell < best.Cell)))
+                    {
+                        best = dep;
+                        bestDist = d;
+                    }
+                }
+                if (best != null)
+                {
+                    best.ReservedByWorkerId = c.Id;
+                    f.Incoming[res]++;
+                    c.Item = res;
+                    c.TargetDepositCell = best.Cell;
+                    c.Target = DoorOf(best.Cell);
+                    c.Task = CivilianJob.Out;
+                    return;
+                }
+            }
+        }
+
+        void AdvanceProductionAndResearch()
+        {
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                if (b.Kind == BuildingKind.Barracks && b.TrainingTicksLeft > 0)
+                {
+                    b.TrainingTicksLeft--;
+                    if (b.TrainingTicksLeft == 0)
+                    {
+                        var cfg = Rules.UnitFor(b.TrainingKind);
+                        var unit = new CombatUnit(nextEntityId++, b.Owner, b.TrainingKind, DoorOf(b.Cell), cfg.maxHp, nextGroupId++);
+                        fighters.Add(unit);
+                        Emit("UnitTrained", b.Owner, unit.Id, b.TrainingKind.ToString());
+                    }
+                }
+            }
+
+            for (int fi = 0; fi < factions.Length; fi++)
+            {
+                string done = factions[fi].Research.AdvanceTick();
+                if (!string.IsNullOrEmpty(done))
+                    Emit("ResearchCompleted", factions[fi].Id, 0, done);
+            }
+        }
+
+        void AdvanceFighters()
+        {
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                if (u.State == UnitState.Withdrawn) continue;
+
+                var cfg = Rules.UnitFor(u.Kind);
+                if (u.MoveTimer > 0) u.MoveTimer--;
+
+                if (u.State == UnitState.Retreating || u.State == UnitState.Surrendered)
+                {
+                    if (u.MoveTimer == 0)
+                    {
+                        u.From = u.Cell;
+                        if (u.Cell != u.TargetCell)
+                        {
+                            u.Cell = StepAlongLanes(u.Cell, u.TargetCell);
+                            u.MoveTimer = cfg.moveStepTicks;
+                        }
+                        else
+                        {
+                            u.State = UnitState.Withdrawn;
+                            Emit("UnitWithdrawn", u.Owner, u.Id, "");
+                        }
+                    }
+                    continue;
+                }
+
+                // Active combat unit: update attack cooldown and calm phase (Windup/Recovery/Ready).
+                if (u.AttackCooldown > 0)
+                {
+                    u.AttackCooldown--;
+                    int elapsedSinceHit = cfg.attackIntervalTicks - u.AttackCooldown;
+                    u.Phase = elapsedSinceHit <= 2 ? CombatPhase.Recovery :
+                              u.AttackCooldown <= 2 ? CombatPhase.Windup : CombatPhase.Ready;
+                }
+                else
+                {
+                    u.Phase = CombatPhase.Ready;
+                }
+
+                // Resolve target (never targets civilians!).
+                CombatUnit enemy = null;
+                if (u.Order != UnitOrder.Retreat)
+                {
+                    if (u.TargetUnitId > 0)
+                    {
+                        var explicitTarget = FighterById(u.TargetUnitId);
+                        if (explicitTarget != null && explicitTarget.State == UnitState.Active &&
+                            explicitTarget.Owner != u.Owner &&
+                            VisibilityAt(u.Owner, explicitTarget.Cell) == VisibilityState.Visible)
+                        {
+                            enemy = explicitTarget;
+                        }
+                        else
+                        {
+                            u.TargetUnitId = -1;
+                        }
+                    }
+                    if (enemy == null)
+                    {
+                        enemy = FindNearestVisibleEnemyFighter(u, u.Order == UnitOrder.Defend ? cfg.range + 2 : cfg.visionRange);
+                    }
+                }
+
+                if (enemy != null)
+                {
+                    int dist = Manhattan(u.Cell, enemy.Cell);
+                    if (dist <= cfg.range)
+                    {
+                        // In range: attack at exact configurable interval (e.g., 10 ticks = 1.0s).
+                        if (u.AttackCooldown == 0)
+                        {
+                            ResolveAttack(u, enemy, cfg);
+                        }
+                        continue;
+                    }
+                    if (u.Order != UnitOrder.Defend && u.Order != UnitOrder.Retreat)
+                    {
+                        MoveUnitOneStep(u, NearestLane(enemy.Cell), cfg.moveStepTicks);
+                        continue;
+                    }
+                }
+
+                // Follow assigned move/defend/retreat destination.
+                if (u.Cell != u.TargetCell)
+                {
+                    MoveUnitOneStep(u, u.TargetCell, cfg.moveStepTicks);
+                }
+                else
+                {
+                    u.From = u.Cell;
+                    if (u.Order == UnitOrder.Move || u.Order == UnitOrder.Retreat)
+                        u.Order = UnitOrder.Idle;
+                }
+            }
+        }
+
+        void MoveUnitOneStep(CombatUnit u, int destination, int stepTicks)
+        {
+            if (u.MoveTimer > 0) return;
+            u.From = u.Cell;
+            u.Cell = StepAlongLanes(u.Cell, destination);
+            u.MoveTimer = stepTicks;
+        }
+
+        void ResolveAttack(CombatUnit attacker, CombatUnit defender, UnitConfig attackerCfg)
+        {
+            var defCfg = Rules.UnitFor(defender.Kind);
+            var atkForm = Rules.FormationFor(attacker.Formation);
+            var defForm = Rules.FormationFor(defender.Formation);
+            var atkRes = Faction(attacker.Owner).Research;
+            var defRes = Faction(defender.Owner).Research;
+
+            int counter = (attacker.Kind == UnitKind.Melee && defender.Kind == UnitKind.Ranged) ? attackerCfg.counterBonus : 0;
+            int rawAttack = attackerCfg.attack + atkForm.attackBonus + atkRes.TotalAttackBonus() + counter;
+            int totalDefense = defCfg.defense + defForm.defenseBonus + defRes.TotalDefenseBonus();
+            int damage = Math.Max(2, rawAttack - totalDefense);
+
+            defender.Hp = Math.Max(0, defender.Hp - damage);
+            attacker.AttackCooldown = Math.Max(1, attackerCfg.attackIntervalTicks);
+            attacker.LastAttackTick = Tick;
+            attacker.TotalAttacks++;
+            attacker.Phase = CombatPhase.Recovery;
+            atkRes.RecordPracticalDiscovery("combat");
+
+            Emit("CombatHit", attacker.Owner, defender.Id, $"{damage}");
+
+            if (defender.Hp == 0)
+            {
+                // Calm, non-gory defeat: friendly withdrawal to map edge (D03c).
+                defender.State = UnitState.Retreating;
+                defender.TargetUnitId = -1;
+                defender.TargetCell = NearestEdgeCell(defender.Cell);
+                defender.Order = UnitOrder.Retreat;
+                Emit("UnitDefeated", defender.Owner, defender.Id, "");
+            }
+        }
+
+        CombatUnit FindNearestVisibleEnemyFighter(CombatUnit unit, int maxRange)
+        {
+            CombatUnit best = null;
+            int bestDist = int.MaxValue;
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var other = fighters[i];
+                if (other.Owner == unit.Owner || other.State != UnitState.Active) continue;
+                if (VisibilityAt(unit.Owner, other.Cell) != VisibilityState.Visible) continue;
+                int d = Manhattan(unit.Cell, other.Cell);
+                if (d <= maxRange && (d < bestDist || (d == bestDist && (best == null || other.Id < best.Id))))
+                {
+                    best = other;
+                    bestDist = d;
+                }
+            }
+            return best;
+        }
+
+        static int StepAlongLanes(int cell, int target)
+        {
+            if (cell == target) return cell;
+            int x = CellX(cell), z = CellZ(cell);
+            int tx = CellX(target), tz = CellZ(target);
+            if (z == tz) return Id(x + Math.Sign(tx - x), z);
+            if (x % 2 == 1) return Id(x + (x <= tx ? 1 : -1), z);
+            return Id(x, z + Math.Sign(tz - z));
+        }
+
+        void RecomputeVisibility()
+        {
+            for (int fi = 0; fi < 2; fi++)
+            {
+                var grid = visibility[fi];
+                for (int c = 0; c < CellCount; c++)
+                    if (grid[c] == VisibilityState.Visible) grid[c] = VisibilityState.Explored;
+            }
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                if (b.Owner == FactionId.None) continue;
+                RevealAround(b.Owner, b.Cell, Rules.buildingVision);
+            }
+            for (int i = 0; i < civilians.Count; i++)
+            {
+                var c = civilians[i];
+                if (!c.IsActive) continue;
+                RevealAround(c.Owner, c.Cell, Rules.workerVision);
+            }
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                if (u.State != UnitState.Active) continue;
+                RevealAround(u.Owner, u.Cell, Rules.UnitFor(u.Kind).visionRange);
+            }
+
+            // Readable warning event when enemy combat units first enter player vision.
+            if (!EnemySightingAlerted)
+            {
+                for (int i = 0; i < fighters.Count; i++)
+                {
+                    var u = fighters[i];
+                    if (u.Owner == FactionId.Enemy && u.State == UnitState.Active &&
+                        VisibilityAt(FactionId.Player, u.Cell) == VisibilityState.Visible)
+                    {
+                        EnemySightingAlerted = true;
+                        Emit("EnemySpotted", FactionId.Player, u.Id, "");
+                        break;
+                    }
+                }
+            }
+        }
+
+        void RevealAround(FactionId owner, int centerCell, int radius)
+        {
+            var grid = visibility[(int)owner];
+            int cx = CellX(centerCell), cz = CellZ(centerCell);
+            int minX = Math.Max(0, cx - radius), maxX = Math.Min(Width - 1, cx + radius);
+            int minZ = Math.Max(0, cz - radius), maxZ = Math.Min(Height - 1, cz + radius);
+            for (int z = minZ; z <= maxZ; z++)
+            {
+                int dz = Math.Abs(z - cz);
+                for (int x = minX; x <= maxX; x++)
+                    if (Math.Abs(x - cx) + dz <= radius)
+                        grid[Id(x, z)] = VisibilityState.Visible;
+            }
+        }
+
+        void EvaluateTerritoryCapture()
+        {
+            // D03a: Sector changes ownership atomically if attacker holds a fighter or MilitaryOutpost
+            // in an enemy sector and zero active defending fighters remain in that sector.
+            for (int s = 0; s < sectors.Length; s++)
+            {
+                var sec = sectors[s];
+                if (sec.Owner == FactionId.None) continue;
+                var defender = sec.Owner;
+                var attacker = Other(defender);
+                if (ActiveFightersInSector(defender, s) > 0) continue;
+                if (ActiveFightersInSector(attacker, s) > 0 || HasMilitaryOutpostInSector(attacker, s))
+                    CaptureSector(s, attacker);
+            }
+        }
+
+        void CaptureSector(int sectorId, FactionId newOwner)
+        {
+            var sec = sectors[sectorId];
+            var oldOwner = sec.Owner;
+            if (oldOwner == newOwner) return;
+            sec.Owner = newOwner;
+
+            var oldFaction = oldOwner != FactionId.None ? Faction(oldOwner) : null;
+            var newFaction = Faction(newOwner);
+
+            // Atomic transfer of ALL buildings in sector (kept intact per D03c).
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                if (b.SectorId != sectorId || b.Owner != oldOwner) continue;
+
+                // Clean up in-progress work or training without corrupting inventories.
+                if (b.WorkerId != -1)
+                {
+                    var w = CivilianById(b.WorkerId);
+                    if (w != null && w.Owner == oldOwner) SendCivilianFleeing(w);
+                    b.WorkerId = -1;
+                }
+                b.TrainingTicksLeft = 0;
+                b.Owner = newOwner;
+                newFaction.BuildingsCaptured++;
+            }
+
+            // Opposing civilians in captured sector flee peacefully to map edge (D03c).
+            if (oldFaction != null)
+            {
+                for (int i = 0; i < civilians.Count; i++)
+                {
+                    var c = civilians[i];
+                    if (c.Owner != oldOwner || !c.IsActive) continue;
+                    if (SectorAt(c.Cell) == sectorId || (c.TargetBuildingId != -1 && BuildingById(c.TargetBuildingId)?.Owner == newOwner))
+                        SendCivilianFleeing(c);
+                }
+            }
+
+            Emit("SectorCaptured", newOwner, sectorId, $"{oldOwner}->{newOwner}");
+        }
+
+        void ReleaseCivilianJobForFlee(CivilianEntity c)
+        {
+            var f = Faction(c.Owner);
+            if (c.Task == CivilianJob.Collect)
+            {
+                for (int r = 0; r < 4; r++) f.Reserved[r] -= Rules.recipeTool[r];
+                f.Incoming[3]--;
+            }
+            else if (c.Task == CivilianJob.Supply || c.Task == CivilianJob.Craft || c.Task == CivilianJob.Return)
+            {
+                f.Incoming[3]--;
+                for (int r = 0; r < 4; r++) { f.FledCargo[r] += c.Bag[r]; c.Bag[r] = 0; }
+            }
+            else if (c.Task == CivilianJob.Out || c.Task == CivilianJob.Gather || c.Task == CivilianJob.Deliver)
+            {
+                if (c.TargetDepositCell >= 0 && deposits.TryGetValue(c.TargetDepositCell, out var dep) && dep.ReservedByWorkerId == c.Id)
+                    dep.ReservedByWorkerId = -1;
+                if (c.Item >= 0) f.Incoming[c.Item]--;
+                for (int r = 0; r < 4; r++) { f.FledCargo[r] += c.Bag[r]; c.Bag[r] = 0; }
+            }
+
+            if (c.TargetBuildingId != -1)
+            {
+                var b = BuildingById(c.TargetBuildingId);
+                if (b != null && b.WorkerId == c.Id) b.WorkerId = -1;
+            }
+            c.TargetBuildingId = -1;
+            c.TargetDepositCell = -1;
+            c.Item = -1;
+            c.Timer = 0;
+        }
+
+        void SendCivilianFleeing(CivilianEntity c)
+        {
+            if (!c.IsActive) return;
+            ReleaseCivilianJobForFlee(c);
+            c.Task = CivilianJob.Fleeing;
+            c.Target = NearestEdgeCell(c.Cell);
+        }
+
+        bool HasHqOrMilitaryBuilding(FactionId owner)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                if (b.Owner != owner) continue;
+                if (b.Kind == BuildingKind.Store || b.Kind == BuildingKind.MilitaryOutpost || b.Kind == BuildingKind.Barracks)
+                    return true;
+            }
+            return false;
+        }
+
+        void EvaluateOutcome()
+        {
+            if (Outcome != ZoneOutcome.Ongoing) return;
+
+            bool enemyDefeated = ActiveFighterCount(FactionId.Enemy) == 0 && !HasHqOrMilitaryBuilding(FactionId.Enemy);
+            bool playerDefeated = ActiveFighterCount(FactionId.Player) == 0 && !HasHqOrMilitaryBuilding(FactionId.Player);
+
+            if (!enemyDefeated && !playerDefeated) return;
+
+            FactionId winner = enemyDefeated ? FactionId.Player : FactionId.Enemy;
+            FactionId loser = Other(winner);
+
+            // Capture all remaining sectors/buildings of defeated faction, flee civilians, surrender any stragglers.
+            for (int s = 0; s < sectors.Length; s++)
+                if (sectors[s].Owner == loser) CaptureSector(s, winner);
+
+            for (int i = 0; i < civilians.Count; i++)
+                if (civilians[i].Owner == loser && civilians[i].IsActive) SendCivilianFleeing(civilians[i]);
+
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                if (u.Owner == loser && u.State == UnitState.Active)
+                {
+                    u.State = UnitState.Surrendered;
+                    u.TargetCell = NearestEdgeCell(u.Cell);
+                    u.TargetUnitId = -1;
+                }
+            }
+
+            Outcome = winner == FactionId.Player ? ZoneOutcome.Victory : ZoneOutcome.Defeat;
+            OutcomeTick = Tick;
+            OutcomeTriggeredCount++;
+            Emit("ZoneEnded", winner, (int)Outcome, Outcome.ToString());
+        }
+
+        public AiObservation GetAiObservation(FactionId faction)
+        {
+            var f = Faction(faction);
+            var obs = new AiObservation
+            {
+                Tick = Tick,
+                Faction = faction,
+                Stock = (int[])f.Stock.Clone(),
+                FreeStock = new[] { f.Free(0), f.Free(1), f.Free(2), f.Free(3) },
+                Capacity = CapacityOf(faction),
+                ActiveCivilians = ActiveCivilianCount(faction),
+                ActiveFighters = ActiveFighterCount(faction),
+                TrainingFighters = TrainingFighterCount(faction),
+                ActiveTechId = f.Research.ActiveTechId
+            };
+
+            for (int s = 0; s < sectors.Length; s++)
+            {
+                if (sectors[s].Owner == faction) obs.OwnedSectors.Add(s);
+                else if (sectors[s].Owner == FactionId.None && IsAdjacentToOwnedSector(faction, s))
+                    obs.AdjacentNeutralSectors.Add(s);
+                else if (sectors[s].Owner != FactionId.None && IsAdjacentToOwnedSector(faction, s))
+                    obs.AdjacentEnemySectors.Add(s);
+
+                if (VisibilityAt(faction, sectors[s].CenterCell) == VisibilityState.Unexplored)
+                    obs.UnexploredSectorCenters.Add(sectors[s].CenterCell);
+                else if (sectors[s].Owner != FactionId.None && sectors[s].Owner != faction)
+                    obs.KnownEnemySectorCenters.Add(sectors[s].CenterCell);
+            }
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                if (b.Owner == faction) obs.OwnBuildings.Add(b);
+                else if (b.Owner != FactionId.None && VisibilityAt(faction, b.Cell) == VisibilityState.Visible)
+                    obs.VisibleEnemyBuildings.Add(b);
+            }
+
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                if (u.State != UnitState.Active) continue;
+                if (u.Owner == faction) obs.OwnFighters.Add(u);
+                else if (VisibilityAt(faction, u.Cell) == VisibilityState.Visible)
+                    obs.VisibleEnemyFighters.Add(u);
+            }
+
+            return obs;
+        }
+
+        void Emit(string kind, FactionId faction, int value, string detail)
+        {
+            events.Add(new ZoneEvent { Tick = Tick, Kind = kind, Faction = faction, Value = value, Detail = detail });
+        }
+
+        public ulong ComputeStateHash()
+        {
+            ulong h = 14695981039346656037UL;
+            void Mix(long v) { h ^= (ulong)v; h *= 1099511628211UL; }
+            Mix(Tick);
+            Mix((long)Outcome);
+            Mix((long)rng.State);
+            for (int i = 0; i < sectors.Length; i++) Mix((long)sectors[i].Owner);
+            for (int fi = 0; fi < 2; fi++)
+            {
+                var f = factions[fi];
+                for (int r = 0; r < 4; r++) { Mix(f.Stock[r]); Mix(f.Reserved[r]); Mix(f.Incoming[r]); }
+                Mix(f.ProducedTools);
+                Mix(f.Research.CompletedCount);
+            }
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                Mix(b.Id); Mix((long)b.Owner); Mix((long)b.Kind); Mix(b.Cell); Mix(b.TrainingTicksLeft);
+            }
+            for (int i = 0; i < civilians.Count; i++)
+            {
+                var c = civilians[i];
+                Mix(c.Id); Mix(c.Cell); Mix((long)c.Task); Mix(c.Target);
+            }
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                Mix(u.Id); Mix(u.Cell); Mix(u.Hp); Mix((long)u.State); Mix((long)u.Order); Mix(u.AttackCooldown);
+            }
+            return h;
+        }
+    }
+}

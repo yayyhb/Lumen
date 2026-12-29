@@ -19,7 +19,16 @@
 - [ ] Transportabbruch vor und nach Abholung prüfen, sobald Abbrechen unterstützt wird.
 - [ ] D02 und D07 anhand des Testmodells bewerten und Spielregeln vor endgültiger Festlegung bestätigen.
 - [ ] DE/EN-Anzeige, Kameragesten, Bauauswahl und Lesbarkeit auf Telefon und Tablet prüfen.
-- [ ] Spieltest auswerten. Vor M2 Freigabe einholen.
+- [x] M0 und M1 vom Auftraggeber bestätigt (29.12.2026); D03 in [ADR 005](decisions/005-Combat-Territory.md) festgelegt.
+
+## M2 · KI-Gegner, Kampf, Formationen, Territorium & Forschung
+
+- [x] Reiner C#-Simulationskern (`ZoneRules`, `ResearchGraph`, `ZoneSimulation`) mit 6-Sektor-Karte, Fog of War, 1s-Kampfkadenz, 4 Formationen, Zivilistenschutz und D03-Eroberung/Flucht/Übernahme.
+- [x] Faire KI (`ZoneAiController`) mit 4 Schwierigkeitsgraden (vor Zone wählbar, im Lauf unveränderlich) und 4 Persönlichkeiten ohne Maphack, Gratisressourcen oder Diplomatie.
+- [x] Datengetriebener, azyklischer Steinzeit-Forschungsgraph mit Zyklenprüfung, Schlüsseltechnologien und praktischen Entdeckungsbeiträgen (`StoneAgeM2.json`, DE/EN).
+- [x] 3D-Ansicht (`ZoneView`), DE/EN-HUD (`ZonePrototype`), Unity-Szene (`StoneAgeZoneM2.unity`) und automatisierte Domänen- & Playmode-Tests ([M2-Prüfbericht](test-reports/M2.md)).
+- [ ] M2-Szene als Android-APK bauen und im Emulator/auf Zielhardware interaktiv prüfen (Touch, Formationen, Lesbarkeit).
+- [ ] M2-Spieltest auswerten und vor M3 (Persistenz & Flux, Entscheidung D01) Freigabe einholen.
 
 | Fall | Eingabe | Erwartung |
 |---|---|---|
