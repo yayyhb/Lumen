@@ -80,6 +80,7 @@ namespace Lumen.Simulation
         public int[] spent = new int[4];
         public int[] gathered = new int[4];
         public int[] fledCargo = new int[4];
+        public int[] externalReceived = new int[4];
         public int producedTools;
         public int buildingsCaptured;
         public int commandsExecuted;
@@ -154,6 +155,7 @@ namespace Lumen.Simulation
                     spent = (int[])f.Spent.Clone(),
                     gathered = (int[])f.Gathered.Clone(),
                     fledCargo = (int[])f.FledCargo.Clone(),
+                    externalReceived = (int[])f.ExternalReceived.Clone(),
                     producedTools = f.ProducedTools,
                     buildingsCaptured = f.BuildingsCaptured,
                     commandsExecuted = f.CommandsExecuted,
@@ -310,6 +312,8 @@ namespace Lumen.Simulation
                 Copy4(src.spent, dst.Spent);
                 Copy4(src.gathered, dst.Gathered);
                 Copy4(src.fledCargo, dst.FledCargo);
+                if (src.externalReceived != null && src.externalReceived.Length == 4)
+                    Copy4(src.externalReceived, dst.ExternalReceived);
                 dst.ProducedTools = src.producedTools;
                 dst.BuildingsCaptured = src.buildingsCaptured;
                 dst.CommandsExecuted = src.commandsExecuted;
@@ -387,6 +391,100 @@ namespace Lumen.Simulation
         {
             if (src == null || src.Length != 4) throw new ArgumentException("Expected length-4 resource array.");
             for (int i = 0; i < 4; i++) dst[i] = src[i];
+        }
+
+        // Credits an authorized expedition or legacy shipment atomically up to storage capacity; returns exact accepted goods.
+        public int[] CreditExternalDelivery(FactionId faction, int[] goods, int extraWorkers, int meleeFighters, int rangedFighters)
+        {
+            var accepted = new int[4];
+            var f = Faction(faction);
+            int cap = CapacityOf(faction);
+            if (goods != null && goods.Length == 4)
+            {
+                for (int r = 0; r < 4; r++)
+                {
+                    if (goods[r] <= 0) continue;
+                    int room = Math.Max(0, cap - f.Stock[r]);
+                    int qty = Math.Min(goods[r], room);
+                    if (qty <= 0) continue;
+                    f.Stock[r] += qty;
+                    f.ExternalReceived[r] += qty;
+                    accepted[r] = qty;
+                }
+            }
+
+            var store = PrimaryStoreOf(faction);
+            int spawnCell = store != null ? DoorOf(store.Cell) : NearestLane(sectors[faction == FactionId.Player ? 0 : 5].CenterCell);
+            for (int w = 0; w < extraWorkers; w++)
+            {
+                if (ActiveCivilianCount(faction) >= Rules.populationLimit) break;
+                SpawnCivilian(faction, spawnCell);
+            }
+            for (int m = 0; m < meleeFighters; m++)
+            {
+                if (ActiveFighterCount(faction) >= Rules.fighterLimit) break;
+                var cfg = Rules.UnitFor(UnitKind.Melee);
+                fighters.Add(new CombatUnit(nextEntityId++, faction, UnitKind.Melee, spawnCell, cfg.maxHp, nextGroupId++));
+            }
+            for (int rg = 0; rg < rangedFighters; rg++)
+            {
+                if (ActiveFighterCount(faction) >= Rules.fighterLimit) break;
+                var cfg = Rules.UnitFor(UnitKind.Ranged);
+                fighters.Add(new CombatUnit(nextEntityId++, faction, UnitKind.Ranged, spawnCell, cfg.maxHp, nextGroupId++));
+            }
+            RecomputeVisibility();
+            return accepted;
+        }
+
+        // Synchronizes legacy-accrued stock, finite deposit depletion, and worker count when voluntarily revisiting a legacy zone.
+        public void ApplyLegacyMaterialization(int[] legacyStock, int[] legacyDepositRemaining, int legacyWorkerCount)
+        {
+            var pf = Faction(FactionId.Player);
+            for (int r = 0; r < 4; r++)
+            {
+                pf.Stock[r] = Math.Max(0, legacyStock[r]);
+                pf.Reserved[r] = 0;
+                pf.Incoming[r] = 0;
+            }
+
+            // Reconcile player-sector finite deposits to exact legacyDepositRemaining totals.
+            for (int r = 0; r < 3; r++)
+            {
+                var ownedDeps = new List<ResourceDeposit>();
+                int currentSum = 0;
+                foreach (var dep in deposits.Values)
+                {
+                    if (dep.ResourceIndex == r && sectors[dep.SectorId].Owner == FactionId.Player)
+                    {
+                        ownedDeps.Add(dep);
+                        currentSum += dep.Remaining;
+                    }
+                }
+                ownedDeps.Sort((a, b) => a.Cell.CompareTo(b.Cell));
+                int toDeduct = Math.Max(0, currentSum - Math.Max(0, legacyDepositRemaining[r]));
+                for (int i = 0; i < ownedDeps.Count && toDeduct > 0; i++)
+                {
+                    int cut = Math.Min(ownedDeps[i].Remaining, toDeduct);
+                    ownedDeps[i].Remaining -= cut;
+                    toDeduct -= cut;
+                }
+            }
+
+            // Reconcile active player workers if workers departed on an expedition while in legacy mode.
+            int currentWorkers = ActiveCivilianCount(FactionId.Player);
+            if (currentWorkers > legacyWorkerCount)
+            {
+                int remove = currentWorkers - legacyWorkerCount;
+                for (int i = civilians.Count - 1; i >= 0 && remove > 0; i--)
+                {
+                    if (civilians[i].Owner == FactionId.Player && civilians[i].IsActive)
+                    {
+                        civilians[i].Task = CivilianJob.Exited;
+                        remove--;
+                    }
+                }
+            }
+            RecomputeVisibility();
         }
     }
 }

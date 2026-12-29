@@ -63,6 +63,13 @@
     "noRewindPoints": "Noch kein Rücksprungpunkt im Zeitfenster",
     "insufficientFlux": "Nicht genug Flux · Epoche neu starten",
     "restartEpoch": "Epoche neu starten",
-    "fluxPreview": "Rücksprung auf Tick"
+    "fluxPreview": "Rücksprung auf Tick",
+    "departLegacy": "Abreisen → Vermächtnis",
+    "revisitLegacy": "Vermächtnis besuchen",
+    "epochAdvance": "Epochenwechsel → Bronzezeit",
+    "skipFilm": "Film überspringen / weiter",
+    "chronicle": "Chronik",
+    "zoneLocked": "Gesperrt",
+    "legacyActive": "Vermächtnis aktiv"
   }
 }

@@ -63,6 +63,13 @@
     "noRewindPoints": "No rewind checkpoint in range yet",
     "insufficientFlux": "Insufficient Flux · Restart Epoch",
     "restartEpoch": "Restart Epoch",
-    "fluxPreview": "Rewind to tick"
+    "fluxPreview": "Rewind to tick",
+    "departLegacy": "Depart → Legacy",
+    "revisitLegacy": "Visit Legacy",
+    "epochAdvance": "Advance Epoch → Bronze Age",
+    "skipFilm": "Skip Film / Continue",
+    "chronicle": "Chronicle",
+    "zoneLocked": "Locked",
+    "legacyActive": "Legacy Active"
   }
 }

@@ -169,6 +169,7 @@ namespace Lumen.Simulation
         public int[] Spent { get; } = new int[4];
         public int[] Gathered { get; } = new int[4];
         public int[] FledCargo { get; } = new int[4];
+        public int[] ExternalReceived { get; } = new int[4];
         public int ProducedTools { get; internal set; }
         public int BuildingsCaptured { get; internal set; }
         public int CommandsExecuted { get; internal set; }

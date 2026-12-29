@@ -19,6 +19,12 @@ namespace Lumen.Editor
             BuildApk("Assets/Scenes/StoneAgeZoneM2.unity", "Builds/Android/LUMEN-M2.apk");
         }
 
+        [MenuItem("LUMEN/Build M4 Android APK")]
+        public static void BuildM4TestApk()
+        {
+            BuildApk("Assets/Scenes/StoneAgeZoneM2.unity", "Builds/Android/LUMEN-M4.apk");
+        }
+
         static void BuildApk(string scenePath, string outputPath)
         {
             Validate();

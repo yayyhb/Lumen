@@ -28,7 +28,26 @@
 - [x] Datengetriebener, azyklischer Steinzeit-Forschungsgraph mit Zyklenprüfung, Schlüsseltechnologien und praktischen Entdeckungsbeiträgen (`StoneAgeM2.json`, DE/EN).
 - [x] 3D-Ansicht (`ZoneView`), DE/EN-HUD (`ZonePrototype`), Unity-Szene (`StoneAgeZoneM2.unity`) und automatisierte Domänen- & Playmode-Tests ([M2-Prüfbericht](test-reports/M2.md)).
 - [x] M2-Szene als Android-APK (`Builds/Android/LUMEN-M2.apk`) gebaut und im Android-Studio-AVD (`Small_Phone`, API 36, `-gpu host`) gestartet (Lobby, DE/EN-Touch, Zonenstart, 3D-Insel, `Bauen`/`Militär`/`Forschung`-Tabs verifiziert).
-- [ ] M2-Spieltest (inkl. physischer Telefon-/Tablet-Hardware) auswerten und vor M3 (Persistenz & Flux, Entscheidung D01) Freigabe einholen.
+- [x] M2-Freigabe sowie Entscheidungen **D01** (Epochen-Neustart ohne Flux; M3-Rewind innerhalb aktiver Zone) und **D13** (Auto-Save & Halt im Hintergrund) in [ADR 006](decisions/006-Flux-Lifecycle.md) festgehalten.
+
+## M3 · Persistenz, Flux-Zeitreise & Mobile-Lebenszyklus
+
+- [x] Verlustfreie Snapshot-/Restore-Serialisierung für `ZoneSimulation`, `ZoneAiController` und `FactionResearch` ([ZoneSimulationSnapshot.cs](../Assets/Lumen/Simulation/ZoneSimulationSnapshot.cs)).
+- [x] Persistentes, nicht rücksetzbares `MetaLedger` (Flux-Saldo, Reichweiten-Upgrades, idempotente `RewardClaimIds`, Transaktionsjournal; kein kaufbares/Werbe-Flux) und Datenmodell ([FluxRules.json](../Assets/Lumen/Resources/FluxRules.json)).
+- [x] Crashsichere atomare Persistenz (`SaveManager`, `FileSaveStorage`, `InMemorySaveStorage` mit Fehler-Injektion in 5 Schreibphasen), `.bak`-Rotation, `.corrupt`-Sicherung, Schemamigration `v1 → v2` und getrennte `UserSettings`.
+- [x] `TimelineSession` mit Snapshot-Ring + Befehlslog-Replay, atomarem Rewind, D01a-Epochen-Neustart, D01b-Zonensperre, PvP-Hartabweisung (`ForbiddenInPvp`) und D13-Hintergrundsicherung.
+- [x] M3-HUD-Integration (Fortsetzen, Backup-Recovery-Hinweis, `Flux`-Tab mit Reichweiten-Upgrade und Kosten-Vorschau/Bestätigung) und vollständige M3-Testsuite ([M3-Prüfbericht](test-reports/M3.md)).
+- [ ] M3/M4-Stand als Android-APK bauen und App-Wechsel, Fortsetzen, Rewind, Zonenwechsel sowie Vermächtnis-Rückbesuch im AVD und auf Zielhardware prüfen.
+- [x] M3 vom Auftraggeber bestätigt (29.12.2026); Entscheidung **D04** (Übergabezeitpunkt, 25 %-Reserve in aktiver Spielzeit, Timeline-gebundene Legacy-Lieferungen) in [ADR 007](decisions/007-Legacy-Campaign.md) festgehalten.
+
+## M4 · Zweite Zone, Expedition, Vermächtnis & Epochenwechsel
+
+- [x] Kampagnen- und Film-Katalog (`CampaignM4.json`, `CampaignCatalog`) mit strikter Kreuzreferenz-Validierung für `epoch_stone` → `epoch_bronze`, `stone_zone_1` (Flusstal), `stone_zone_2` (Hochland) und Film-Platzhalter (`film_stone_to_bronze`).
+- [x] Reduziertes Hintergrundmodell (`LegacySettlementState`) in reiner C#-Domäne mit realen Arbeitern/Vorkommen, D04b-Sicherheitsreserve (`25 %`), echtem Überschuss-Export ohne Defizitstrafe oder Pflichtalarm und striktem Ausschluss paralleler Voll-/Aggregatsimulation.
+- [x] `CampaignSession` mit Zone-2-Freischaltung, atomarem Expeditionstransfer inkl. Kapazitätsprüfung/Überlauf-Erstattung, D04a-Abreise, freiwilligem Rückbesuch, D04c-Zeitreise-Rollback laufender Lieferungen, Epochenwechsel-Gate (Pflichtzonensiege **und** Schlüsseltechnologien) sowie Chronik-Wiederholung.
+- [x] M4-HUD-Integration in `ZonePrototype.cs` (Zonenauswahl, Vermächtnis-Abreise & -Rückbesuch, Epochenwechsel-Schaltfläche, Film-Platzhalter-Modal mit Überspringen/Chronik, DE/EN-Lokalisierung) und vollständige Testsuite ([M4-Prüfbericht](test-reports/M4.md)).
+- [ ] M4-Stand als Android-APK bauen und auf AVD sowie Zielhardware prüfen.
+- [ ] M4 vom Auftraggeber abnehmen und vor M5 (Koop-Netzwerk) Entscheidung **D06** klären.
 
 | Fall | Eingabe | Erwartung |
 |---|---|---|
@@ -47,4 +66,4 @@ D09 vor Gerätebewertung und D13 vor Hintergrundwechsel entscheiden.
 
 Sobald Apple-Hardware bereitsteht, iOS Build Support für die Projektversion ergänzen, lokale Xcode-Toolchain und Signierung auf einem Mac prüfen und die Gerätefälle für iOS nachholen. Bis dahin Plattformzugriffe von der gemeinsamen C#-Simulation trennen. Die ersten Geräteprüfungen erfolgen auf Android.
 
-M2 benötigt D03 zur Eroberung, M3 D01 zu Neustart und Zeitreise. Für M4 unter D04 Übergabezeitpunkt, Lagerreserven und Exporte über Zeitlinien klären. Vor M5 D06 zum Koop-Verhalten entscheiden. Alle weiteren Entscheidungen stehen im [GDD, Abschnitt 18](../LUMEN_Game_Design_Document.md).
+M2 benötigt D03 zur Eroberung, M3 D01 zu Neustart und Zeitreise, M4 D04 zu Vermächtnis und Exporten (alle entschieden). Vor M5 D06 zum Koop-Verhalten entscheiden. Alle weiteren Entscheidungen stehen im [GDD, Abschnitt 18](../LUMEN_Game_Design_Document.md).

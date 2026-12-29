@@ -1,0 +1,74 @@
+{
+  "contentVersion": "0.4.0-m4-draft",
+  "status": "ENTWURF",
+  "legacy": {
+    "reservePercent": 25,
+    "stepIntervalTicks": 50,
+    "routeTransportCapacity": 4,
+    "routeTravelTicks": 60
+  },
+  "epochs": [
+    {
+      "id": "epoch_stone",
+      "nameDe": "Steinzeit",
+      "nameEn": "Stone Age",
+      "requiredZoneIds": ["stone_zone_1", "stone_zone_2"],
+      "requiredKeyTechIds": ["fire", "stone_tools"],
+      "nextEpochId": "epoch_bronze",
+      "transitionFilmId": "film_stone_to_bronze"
+    },
+    {
+      "id": "epoch_bronze",
+      "nameDe": "Bronzezeit",
+      "nameEn": "Bronze Age",
+      "requiredZoneIds": [],
+      "requiredKeyTechIds": [],
+      "nextEpochId": "",
+      "transitionFilmId": ""
+    }
+  ],
+  "zones": [
+    {
+      "id": "stone_zone_1",
+      "epochId": "epoch_stone",
+      "nameDe": "Flusstal",
+      "nameEn": "River Valley",
+      "unlockedByDefault": true,
+      "unlockAfterZoneId": "",
+      "defaultSeed": 42,
+      "depositAmounts": [40, 32, 24],
+      "startPackage": [8, 6, 4, 1],
+      "expeditionCapGoods": 16,
+      "expeditionCapPeople": 2,
+      "expeditionCapFighters": 2
+    },
+    {
+      "id": "stone_zone_2",
+      "epochId": "epoch_stone",
+      "nameDe": "Hochland",
+      "nameEn": "Highland Ridge",
+      "unlockedByDefault": false,
+      "unlockAfterZoneId": "stone_zone_1",
+      "defaultSeed": 202,
+      "depositAmounts": [28, 44, 24],
+      "startPackage": [6, 8, 4, 1],
+      "expeditionCapGoods": 16,
+      "expeditionCapPeople": 2,
+      "expeditionCapFighters": 2
+    }
+  ],
+  "films": [
+    {
+      "id": "film_stone_to_bronze",
+      "status": "ENTWURF_PLATZHALTER",
+      "titleDe": "Übergang: Steinzeit → Bronzezeit (Platzhalter)",
+      "titleEn": "Transition: Stone Age → Bronze Age (Placeholder)",
+      "historicalFactsDe": "[Historischer Kontext · Entwurf] In mehreren Weltregionen entwickelte sich der Übergang von Stein- zu Metallwerkzeugen zeitlich versetzt: frühe Kupferverarbeitung, später Legierungen wie Bronze, Vorratshaltung und überregionale Handelsnetze in Flusstälern und Küstenregionen. Keine universelle Zeitleiste für alle Kulturen.",
+      "historicalFactsEn": "[Historical Context · Draft] Across different world regions, the transition from stone to metal tools unfolded at different paces: early copper working, later bronze alloys, organized storage, and regional trade networks along river valleys and coasts. No single universal timeline applies to all cultures.",
+      "expandersFictionDe": "[Fiktion · Expanders] Deine Expanders sichern die Überschüsse aus Flusstal und Hochland als wirtschaftliches Vermächtnis und bereiten die Expedition in metallreiche Regionen vor.",
+      "expandersFictionEn": "[Fiction · Expanders] Your Expanders leave River Valley and Highland Ridge as a self-sustaining economic legacy and prepare their expedition toward ore-rich regions.",
+      "editorialNoteDe": "Redaktionshinweis: Text-/Storyboard-Platzhalter. Quellen, Faktenprüfung, Vertonung und Bildlizenzen folgen vor Veröffentlichung.",
+      "editorialNoteEn": "Editorial note: Text/storyboard placeholder. Sources, historical review, voiceover, and media licenses are pending before release."
+    }
+  ]
+}

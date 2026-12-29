@@ -7,23 +7,28 @@ using Lumen.Simulation;
 using Lumen.AI;
 using Lumen.Progression;
 using Lumen.Persistence;
+using Lumen.Campaign;
 
 namespace Lumen
 {
     public sealed class ZonePrototype : MonoBehaviour
     {
+        public CampaignSession Campaign { get; private set; }
         public TimelineSession Session { get; private set; }
         public ZoneSimulation Sim => Session?.Sim;
         public ISaveStorage StorageOverride { get; set; }
         ZoneView view;
         ZoneRules rules;
         FluxRules fluxRules;
+        CampaignCatalog campaignCatalog;
         SaveManager saveManager;
         ISaveStorage storage;
         string savePath;
         string settingsPath;
         SaveLoadResult initialLoad;
         UserSettingsDto userSettings = new UserSettingsDto();
+        string selectedZoneId = "stone_zone_1";
+        TransitionFilmPlaceholder activeFilmModal;
         Camera cam;
 
         [Serializable]
@@ -37,6 +42,8 @@ namespace Lumen
             public string flux = "", continueSave = "", recoveredBackup = "", corruptedSave = "";
             public string rewind = "", confirmRewind = "", cancel = "", upgradeRange = "", maxRange = "";
             public string noRewindPoints = "", insufficientFlux = "", restartEpoch = "", fluxPreview = "";
+            public string departLegacy = "", revisitLegacy = "", epochAdvance = "", skipFilm = "", chronicle = "";
+            public string zoneLocked = "", legacyActive = "";
         }
 
         [Serializable]
@@ -91,6 +98,7 @@ namespace Lumen
             rules.Validate();
             fluxRules = JsonUtility.FromJson<FluxRules>(Resources.Load<TextAsset>("FluxRules").text);
             fluxRules.Validate();
+            campaignCatalog = new CampaignCatalog(JsonUtility.FromJson<CampaignCatalogDto>(Resources.Load<TextAsset>("CampaignM4").text));
 
             saveManager = new SaveManager(new UnityJsonSerializer());
             storage = StorageOverride ?? (Application.isBatchMode ? (ISaveStorage)new InMemorySaveStorage() : new FileSaveStorage());
@@ -100,6 +108,11 @@ namespace Lumen
             userSettings = saveManager.LoadUserSettings(storage, settingsPath);
             english = userSettings.english;
             initialLoad = saveManager.Load(storage, savePath, rules);
+
+            MetaLedger loadedMeta = initialLoad != null && initialLoad.Envelope != null
+                ? MetaLedger.Restore(initialLoad.Envelope.meta)
+                : new MetaLedger();
+            Campaign = new CampaignSession(campaignCatalog, rules, fluxRules, saveManager, storage, savePath, loadedMeta);
 
             cam = Camera.main;
             if (cam != null)
@@ -124,16 +137,40 @@ namespace Lumen
             SelectedDifficulty = difficulty;
             SelectedPersonality = personality;
 
-            MetaLedger carriedMeta = null;
-            if (Session != null) carriedMeta = Session.Meta;
-            else if (initialLoad != null && initialLoad.Envelope != null)
-                carriedMeta = MetaLedger.Restore(initialLoad.Envelope.meta);
+            if (Campaign != null && Campaign.ActiveSession != null)
+            {
+                if (!Campaign.DepartActiveZoneToLegacy())
+                {
+                    Campaign = new CampaignSession(campaignCatalog, rules, fluxRules, saveManager, storage, savePath, Campaign.Meta);
+                }
+            }
 
+            string zoneToStart = Campaign != null && Campaign.IsZoneUnlocked(selectedZoneId) ? selectedZoneId : "stone_zone_1";
+            if (Campaign != null && Campaign.StartZoneWithExpedition(zoneToStart, difficulty, personality, null, seed) == ExpeditionResult.Ok)
+            {
+                Session = Campaign.ActiveSession;
+                Session.SaveNow();
+                RebuildViewFromSession();
+                return;
+            }
+
+            MetaLedger carriedMeta = Session != null ? Session.Meta : Campaign?.Meta;
             Session = new TimelineSession(
                 rules, fluxRules, saveManager, storage, savePath,
                 difficulty, personality, seed, GameMode.Campaign, TimelineSession.EpochFirstZoneId, carriedMeta);
             Session.SaveNow();
             RebuildViewFromSession();
+        }
+
+        public void DepartToCampaignLobby()
+        {
+            if (Campaign == null || Campaign.ActiveSession == null) return;
+            if (Campaign.DepartActiveZoneToLegacy())
+            {
+                Session = null;
+                ZoneStarted = false;
+                CleanupView();
+            }
         }
 
         public bool ContinueSavedZone()
@@ -215,7 +252,8 @@ namespace Lumen
             int prevEvents = Sim.Events.Count;
             while (elapsed >= rules.TickDuration)
             {
-                Session.AdvanceTick();
+                if (Campaign != null && Campaign.ActiveSession == Session) Campaign.AdvanceCampaignTick();
+                else Session.AdvanceTick();
                 elapsed -= rules.TickDuration;
             }
             for (int i = prevEvents; i < Sim.Events.Count; i++)
@@ -571,48 +609,106 @@ namespace Lumen
 
         void DrawPreZoneLobby()
         {
+            if (activeFilmModal != null)
+            {
+                DrawFilmPlaceholderModal();
+                return;
+            }
+
             DrawPanel(new Rect(8, 8, 220, 42), L.title, true, 18);
-            int lobbyFlux = initialLoad != null && initialLoad.Envelope != null ? initialLoad.Envelope.meta.fluxBalance : 0;
+            int lobbyFlux = Campaign != null ? Campaign.Meta.Balance
+                : (initialLoad != null && initialLoad.Envelope != null ? initialLoad.Envelope.meta.fluxBalance : 0);
             DrawPanel(new Rect(236, 8, 120, 42), $"{L.ui.flux}: {lobbyFlux}", false, 15);
+            if (Campaign != null && Campaign.WatchedFilmIds.Count > 0 &&
+                DrawButton(new Rect(364, 8, 120, 42), L.ui.chronicle, false, 14))
+            {
+                if (Campaign.ReplayFilmFromChronicle("film_stone_to_bronze", out var replay))
+                    activeFilmModal = replay;
+            }
             if (DrawButton(new Rect(W - 74, 8, 66, 42), L.languageButton, false, 16)) ToggleLanguage();
 
             float cx = W * 0.5f;
             if (initialLoad != null)
             {
                 if (initialLoad.Status == LoadStatus.RecoveredFromBackup)
-                    DrawPanel(new Rect(cx - 260, 56, 520, 28), L.ui.recoveredBackup, true, 13);
+                    DrawPanel(new Rect(cx - 260, 56, 520, 26), L.ui.recoveredBackup, true, 13);
                 else if (initialLoad.Status == LoadStatus.CorruptedNoBackup || initialLoad.Status == LoadStatus.UnsupportedVersion)
-                    DrawPanel(new Rect(cx - 260, 56, 520, 28), L.ui.corruptedSave, true, 13);
+                    DrawPanel(new Rect(cx - 260, 56, 520, 26), L.ui.corruptedSave, true, 13);
             }
 
-            DrawPanel(new Rect(cx - 260, 88, 520, 38), L.ui.difficulty, false, 15);
+            // Zone selector (stone_zone_1, stone_zone_2) + voluntary legacy revisit
+            if (campaignCatalog != null && Campaign != null)
+            {
+                for (int i = 0; i < campaignCatalog.Zones.Count && i < 2; i++)
+                {
+                    var z = campaignCatalog.Zones[i];
+                    bool unlocked = Campaign.IsZoneUnlocked(z.id);
+                    bool legacy = Campaign.HasLegacy(z.id);
+                    string zName = (english ? z.nameEn : z.nameDe) + (legacy ? $" ({L.ui.legacyActive})" : (!unlocked ? $" ({L.ui.zoneLocked})" : ""));
+                    if (DrawButton(new Rect(cx - 260 + i * 266, 88, 254, 40), zName, selectedZoneId == z.id && unlocked, 13) && unlocked)
+                    {
+                        if (legacy && Campaign.RevisitLegacyZone(z.id))
+                        {
+                            Session = Campaign.ActiveSession;
+                            RebuildViewFromSession();
+                            return;
+                        }
+                        selectedZoneId = z.id;
+                    }
+                }
+            }
+
+            DrawPanel(new Rect(cx - 260, 136, 520, 32), L.ui.difficulty, false, 14);
             for (int i = 0; i < 4; i++)
             {
-                var r = new Rect(cx - 260 + i * 132, 134, 124, 46);
-                if (DrawButton(r, L.difficulties[i], (int)SelectedDifficulty == i, 14))
+                var r = new Rect(cx - 260 + i * 132, 174, 124, 42);
+                if (DrawButton(r, L.difficulties[i], (int)SelectedDifficulty == i, 13))
                     SelectedDifficulty = (DifficultyLevel)i;
             }
 
-            DrawPanel(new Rect(cx - 260, 200, 520, 38), L.ui.personality, false, 15);
+            DrawPanel(new Rect(cx - 260, 224, 520, 32), L.ui.personality, false, 14);
             for (int i = 0; i < 4; i++)
             {
-                var r = new Rect(cx - 260 + i * 132, 246, 124, 46);
-                if (DrawButton(r, L.personalities[i], (int)SelectedPersonality == i, 14))
+                var r = new Rect(cx - 260 + i * 132, 262, 124, 42);
+                if (DrawButton(r, L.personalities[i], (int)SelectedPersonality == i, 13))
                     SelectedPersonality = (AiPersonality)i;
             }
 
             bool hasSaved = initialLoad != null && initialLoad.Envelope != null;
             if (hasSaved)
             {
-                if (DrawButton(new Rect(cx - 260, 326, 250, 56), L.ui.continueSave, true, 17))
+                if (DrawButton(new Rect(cx - 260, 326, 250, 52), L.ui.continueSave, true, 16))
                     ContinueSavedZone();
-                if (DrawButton(new Rect(cx + 10, 326, 250, 56), L.ui.startZone, false, 17))
+                if (DrawButton(new Rect(cx + 10, 326, 250, 52), L.ui.startZone, false, 16))
                     StartZone(SelectedDifficulty, SelectedPersonality);
             }
             else
             {
-                if (DrawButton(new Rect(cx - 140, 326, 280, 56), L.ui.startZone, true, 18))
+                if (DrawButton(new Rect(cx - 140, 326, 280, 52), L.ui.startZone, true, 17))
                     StartZone(SelectedDifficulty, SelectedPersonality);
+            }
+
+            // Epoch transition gate (requires BOTH zone wins AND key techs!)
+            if (Campaign != null && Campaign.CheckEpochTransitionGate() == EpochGateStatus.Ready)
+            {
+                if (DrawButton(new Rect(cx - 180, 392, 360, 48), L.ui.epochAdvance, true, 16))
+                {
+                    if (Campaign.TryAdvanceEpoch(out var film)) activeFilmModal = film;
+                }
+            }
+        }
+
+        void DrawFilmPlaceholderModal()
+        {
+            float cx = W * 0.5f;
+            DrawPanel(new Rect(cx - 380, 40, 760, 46), english ? activeFilmModal.titleEn : activeFilmModal.titleDe, true, 17);
+            DrawPanel(new Rect(cx - 380, 96, 760, 120), english ? activeFilmModal.historicalFactsEn : activeFilmModal.historicalFactsDe, false, 14);
+            DrawPanel(new Rect(cx - 380, 226, 760, 96), english ? activeFilmModal.expandersFictionEn : activeFilmModal.expandersFictionDe, false, 14);
+            DrawPanel(new Rect(cx - 380, 332, 760, 62), english ? activeFilmModal.editorialNoteEn : activeFilmModal.editorialNoteDe, false, 12);
+            if (DrawButton(new Rect(cx - 140, 410, 280, 50), L.ui.skipFilm, true, 16))
+            {
+                Campaign?.CompleteOrSkipPendingFilm();
+                activeFilmModal = null;
             }
         }
 
@@ -650,6 +746,11 @@ namespace Lumen
                         Session.RestartEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
                         RebuildViewFromSession();
                     }
+                }
+                else if (Sim.Outcome == ZoneOutcome.Victory && Campaign != null && Campaign.ActiveSession == Session)
+                {
+                    if (DrawButton(new Rect(W * 0.5f - 140, 134, 280, 46), L.ui.departLegacy, true, 16))
+                        DepartToCampaignLobby();
                 }
                 else if (DrawButton(new Rect(W * 0.5f - 130, 134, 260, 46),
                     Sim.Outcome == ZoneOutcome.Defeat ? L.ui.restartEpoch : L.ui.restart, false, 16))
@@ -771,7 +872,9 @@ namespace Lumen
                     false, 12);
                 if (DrawButton(new Rect(590, row2Y, 180, 44), L.ui.confirmRewind, preview.Result == RewindResult.Ok, 13))
                 {
-                    var res = Session.CommitRewind(pendingRewindTick);
+                    var res = (Campaign != null && Campaign.ActiveSession == Session)
+                        ? Campaign.RewindActiveZone(pendingRewindTick)
+                        : Session.CommitRewind(pendingRewindTick);
                     pendingRewindTick = -1;
                     if (res == RewindResult.Ok) RebuildViewFromSession();
                     else ShowNotice(res.ToString(), 2.5f);

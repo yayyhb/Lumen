@@ -1,10 +1,10 @@
 # LUMEN
 
-M1 und M2 laufen im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0; M0 (Android Build Support, SDK, NDK, OpenJDK) ist eingerichtet und geprüft. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel (erste M1-APK im Android-Studio-AVD gestartet). iOS folgt später.
+M1 bis M4 laufen im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0; M0 (Android Build Support, SDK, NDK, OpenJDK) ist eingerichtet und geprüft. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel (M1- und M2-APKs im Android-Studio-AVD verifiziert). iOS folgt später.
 
-## M2 spielen (KI-Gegner, Kampf, Territorium & Forschung)
+## M2/M3/M4 spielen (KI, Kampf, Flux, zweite Zone, Vermächtnis & Epochenwechsel)
 
-Im Unity-Projekt [StoneAgeZoneM2](Assets/Scenes/StoneAgeZoneM2.unity) im Querformat starten. Vor Zonenbeginn Schwierigkeit und KI-Persönlichkeit wählen (während der Zone unveränderlich) und **Zone starten** drücken. Unten wechseln **Bauen**, **Militär** (Ausbildung, Formationen, Verteidigen/Rückzug) und **Forschung** die Werkzeuge; **EN/DE** schaltet die Sprache um. Keine Pause, kein Tempowechsel, keine KI-Diplomatie. [M2-Prüfbericht](docs/test-reports/M2.md)
+Im Unity-Projekt [StoneAgeZoneM2](Assets/Scenes/StoneAgeZoneM2.unity) im Querformat starten. Vor Zonenbeginn lassen sich ein vorhandener Spielstand fortsetzen, die Zone (`stone_zone_1` Flusstal / nach Sieg `stone_zone_2` Hochland inkl. freiwilligem Rückbesuch in Vermächtnis-Siedlungen) sowie Schwierigkeit und KI-Persönlichkeit wählen (während der Zone unveränderlich). Nach einem Zonensieg übergibt **Abreise → Vermächtnis** die Siedlung ans Hintergrundmodell (D04a/D04b); sind beide Pflichtzonen gewonnen und die Schlüsseltechnologien erforscht, öffnet **Epochenwechsel** den Übergangsfilm-Platzhalter (überspringbar und über die **Chronik** erneut abrufbar). Unten wechseln **Bauen**, **Militär**, **Forschung** und **Flux** (Reichweiten-Upgrade und Zeitreise inkl. D04c-Lieferungs-Rollback); beim App-Wechsel in den Hintergrund wird automatisch crashsicher gespeichert (D13). Keine Pause, kein Tempowechsel, keine KI-Diplomatie. [M2-Prüfbericht](docs/test-reports/M2.md) · [M3-Prüfbericht](docs/test-reports/M3.md) · [M4-Prüfbericht](docs/test-reports/M4.md)
 
 ## M1 · Steinzeit-Wirtschaftsdemo
 
@@ -20,7 +20,7 @@ Die Zone ist eine endliche Wirtschaftsdemo. Verbrauchte Vorkommen wachsen im Tes
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik](LUMEN_Technik_und_Entwicklungsplan.md) · [Projektregeln](AGENTS.md)
 - [Backlog und Abnahme](docs/Backlog.md) · [Prüfbericht](docs/test-reports/M0.md)
-- Entscheidungen zu [Simulation](docs/decisions/001-Simulation.md), [Speicherung](docs/decisions/002-Persistence.md), [Netzwerk](docs/decisions/003-Network.md), [Spieldaten](docs/decisions/004-Content.md) und [Kampf/Territorium (D03)](docs/decisions/005-Combat-Territory.md)
+- Entscheidungen zu [Simulation](docs/decisions/001-Simulation.md), [Speicherung](docs/decisions/002-Persistence.md), [Netzwerk](docs/decisions/003-Network.md), [Spieldaten](docs/decisions/004-Content.md), [Kampf/Territorium (D03)](docs/decisions/005-Combat-Territory.md), [Flux/Lebenszyklus (D01, D13)](docs/decisions/006-Flux-Lifecycle.md) und [Vermächtnis/Kampagne (D04)](docs/decisions/007-Legacy-Campaign.md)
 
 ## Prüfung unter Windows
 
