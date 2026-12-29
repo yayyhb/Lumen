@@ -50,6 +50,19 @@
     "enemySpotted": "Gegnerische Truppen gesichtet",
     "hintDefault": "Werkstatt & Kaserne bauen · Sektoren sichern · Gegner besiegen",
     "hintBuild": "Baufeld im markierten Gebiet antippen ·",
-    "hintArmy": "Ziel antippen (Bewegen / feindliche Kämpfer angreifen)"
+    "hintArmy": "Ziel antippen (Bewegen / feindliche Kämpfer angreifen)",
+    "flux": "Flux",
+    "continueSave": "Spielstand fortsetzen",
+    "recoveredBackup": "Spielstand aus Backup wiederhergestellt",
+    "corruptedSave": "Spielstand beschädigt (Original gesichert)",
+    "rewind": "Zeitreise",
+    "confirmRewind": "Zeitreise bestätigen",
+    "cancel": "Abbrechen",
+    "upgradeRange": "Reichweite +",
+    "maxRange": "Max. Reichweite",
+    "noRewindPoints": "Noch kein Rücksprungpunkt im Zeitfenster",
+    "insufficientFlux": "Nicht genug Flux · Epoche neu starten",
+    "restartEpoch": "Epoche neu starten",
+    "fluxPreview": "Rücksprung auf Tick"
   }
 }

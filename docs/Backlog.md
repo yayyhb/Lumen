@@ -27,8 +27,8 @@
 - [x] Faire KI (`ZoneAiController`) mit 4 Schwierigkeitsgraden (vor Zone wählbar, im Lauf unveränderlich) und 4 Persönlichkeiten ohne Maphack, Gratisressourcen oder Diplomatie.
 - [x] Datengetriebener, azyklischer Steinzeit-Forschungsgraph mit Zyklenprüfung, Schlüsseltechnologien und praktischen Entdeckungsbeiträgen (`StoneAgeM2.json`, DE/EN).
 - [x] 3D-Ansicht (`ZoneView`), DE/EN-HUD (`ZonePrototype`), Unity-Szene (`StoneAgeZoneM2.unity`) und automatisierte Domänen- & Playmode-Tests ([M2-Prüfbericht](test-reports/M2.md)).
-- [ ] M2-Szene als Android-APK bauen und im Emulator/auf Zielhardware interaktiv prüfen (Touch, Formationen, Lesbarkeit).
-- [ ] M2-Spieltest auswerten und vor M3 (Persistenz & Flux, Entscheidung D01) Freigabe einholen.
+- [x] M2-Szene als Android-APK (`Builds/Android/LUMEN-M2.apk`) gebaut und im Android-Studio-AVD (`Small_Phone`, API 36, `-gpu host`) gestartet (Lobby, DE/EN-Touch, Zonenstart, 3D-Insel, `Bauen`/`Militär`/`Forschung`-Tabs verifiziert).
+- [ ] M2-Spieltest (inkl. physischer Telefon-/Tablet-Hardware) auswerten und vor M3 (Persistenz & Flux, Entscheidung D01) Freigabe einholen.
 
 | Fall | Eingabe | Erwartung |
 |---|---|---|

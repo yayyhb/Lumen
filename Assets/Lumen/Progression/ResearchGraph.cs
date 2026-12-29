@@ -85,6 +85,17 @@ namespace Lumen.Progression
         public bool TryGet(string id, out TechDefinition def) => byId.TryGetValue(id ?? "", out def);
     }
 
+    [Serializable]
+    public sealed class FactionResearchDto
+    {
+        public string activeTechId = "";
+        public int activeProgressTicks;
+        public int activeRequiredTicks;
+        public string[] completedTechIds = Array.Empty<string>();
+        public string[] discoveryKeys = Array.Empty<string>();
+        public int[] discoveryValues = Array.Empty<int>();
+    }
+
     public sealed class FactionResearch
     {
         readonly ResearchGraph graph;
@@ -206,6 +217,45 @@ namespace Lumen.Progression
             foreach (var def in graph.All)
                 if (def.unlocksMilitaryOutpost && completed.Contains(def.id)) return true;
             return false;
+        }
+
+        public FactionResearchDto ExportState()
+        {
+            var done = new List<string>(completed);
+            done.Sort(StringComparer.Ordinal);
+            var keys = new List<string>(discoveryCredits.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            var vals = new int[keys.Count];
+            for (int i = 0; i < keys.Count; i++) vals[i] = discoveryCredits[keys[i]];
+            return new FactionResearchDto
+            {
+                activeTechId = ActiveTechId ?? "",
+                activeProgressTicks = ActiveProgressTicks,
+                activeRequiredTicks = ActiveRequiredTicks,
+                completedTechIds = done.ToArray(),
+                discoveryKeys = keys.ToArray(),
+                discoveryValues = vals
+            };
+        }
+
+        public void RestoreState(FactionResearchDto dto)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            completed.Clear();
+            discoveryCredits.Clear();
+            ActiveTechId = dto.activeTechId ?? "";
+            ActiveProgressTicks = dto.activeProgressTicks;
+            ActiveRequiredTicks = dto.activeRequiredTicks;
+            if (dto.completedTechIds != null)
+                foreach (var id in dto.completedTechIds)
+                    if (!string.IsNullOrEmpty(id)) completed.Add(id);
+            if (dto.discoveryKeys != null && dto.discoveryValues != null)
+            {
+                int n = Math.Min(dto.discoveryKeys.Length, dto.discoveryValues.Length);
+                for (int i = 0; i < n; i++)
+                    if (!string.IsNullOrEmpty(dto.discoveryKeys[i]))
+                        discoveryCredits[dto.discoveryKeys[i]] = dto.discoveryValues[i];
+            }
         }
     }
 }

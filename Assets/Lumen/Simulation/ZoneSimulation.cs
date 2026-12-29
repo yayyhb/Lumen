@@ -207,7 +207,7 @@ namespace Lumen.Simulation
         public string ActiveTechId;
     }
 
-    public sealed class ZoneSimulation
+    public sealed partial class ZoneSimulation
     {
         public const int Width = 25;
         public const int Height = 15;

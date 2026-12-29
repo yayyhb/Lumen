@@ -1,18 +1,29 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Lumen.Simulation;
 using Lumen.AI;
+using Lumen.Progression;
+using Lumen.Persistence;
 
 namespace Lumen
 {
     public sealed class ZonePrototype : MonoBehaviour
     {
-        public ZoneSimulation Sim { get; private set; }
-        ZoneAiController ai;
+        public TimelineSession Session { get; private set; }
+        public ZoneSimulation Sim => Session?.Sim;
+        public ISaveStorage StorageOverride { get; set; }
         ZoneView view;
         ZoneRules rules;
+        FluxRules fluxRules;
+        SaveManager saveManager;
+        ISaveStorage storage;
+        string savePath;
+        string settingsPath;
+        SaveLoadResult initialLoad;
+        UserSettingsDto userSettings = new UserSettingsDto();
         Camera cam;
 
         [Serializable]
@@ -23,6 +34,9 @@ namespace Lumen
             public string selectAllArmy = "", defend = "", retreat = "", trainMelee = "", trainRanged = "";
             public string victory = "", defeat = "", restart = "", keyTech = "", done = "", active = "";
             public string enemySpotted = "", hintDefault = "", hintBuild = "", hintArmy = "";
+            public string flux = "", continueSave = "", recoveredBackup = "", corruptedSave = "";
+            public string rewind = "", confirmRewind = "", cancel = "", upgradeRange = "", maxRange = "";
+            public string noRewindPoints = "", insufficientFlux = "", restartEpoch = "", fluxPreview = "";
         }
 
         [Serializable]
@@ -48,7 +62,8 @@ namespace Lumen
         public DifficultyLevel SelectedDifficulty { get; set; } = DifficultyLevel.Normal;
         public AiPersonality SelectedPersonality { get; set; } = AiPersonality.Tactician;
         bool english;
-        int activeTab; // 0=Build, 1=Military, 2=Research
+        int activeTab; // 0=Build, 1=Military, 2=Research, 3=Flux
+        int pendingRewindTick = -1;
         BuildingKind plannedBuild = BuildingKind.None;
         int selectedCivilianId = -1;
         readonly HashSet<int> selectedFighters = new HashSet<int>();
@@ -74,6 +89,17 @@ namespace Lumen
             ValidateLocale(en);
             rules = JsonUtility.FromJson<ZoneRules>(Resources.Load<TextAsset>("StoneAgeM2").text);
             rules.Validate();
+            fluxRules = JsonUtility.FromJson<FluxRules>(Resources.Load<TextAsset>("FluxRules").text);
+            fluxRules.Validate();
+
+            saveManager = new SaveManager(new UnityJsonSerializer());
+            storage = StorageOverride ?? (Application.isBatchMode ? (ISaveStorage)new InMemorySaveStorage() : new FileSaveStorage());
+            savePath = Path.Combine(Application.persistentDataPath, "lumen_save.json");
+            settingsPath = Path.Combine(Application.persistentDataPath, "lumen_settings.json");
+
+            userSettings = saveManager.LoadUserSettings(storage, settingsPath);
+            english = userSettings.english;
+            initialLoad = saveManager.Load(storage, savePath, rules);
 
             cam = Camera.main;
             if (cam != null)
@@ -88,24 +114,49 @@ namespace Lumen
         {
             if (loc == null || loc.resources.Length != 4 || loc.buildings.Length != 7 || loc.units.Length != 2 ||
                 loc.formations.Length != 4 || loc.difficulties.Length != 4 || loc.personalities.Length != 4 ||
-                loc.techNames.Length != 4 || loc.errors.Length != 12 || string.IsNullOrEmpty(loc.ui.startZone))
-                throw new InvalidOperationException("Incomplete StoneAgeM2 locale data.");
+                loc.techNames.Length != 4 || loc.errors.Length != 12 || string.IsNullOrEmpty(loc.ui.startZone) ||
+                string.IsNullOrEmpty(loc.ui.flux) || string.IsNullOrEmpty(loc.ui.restartEpoch))
+                throw new InvalidOperationException("Incomplete StoneAgeM2/M3 locale data.");
         }
 
         public void StartZone(DifficultyLevel difficulty, AiPersonality personality, ulong seed = 42UL)
         {
             SelectedDifficulty = difficulty;
             SelectedPersonality = personality;
-            CleanupView();
 
-            Sim = new ZoneSimulation(rules, difficulty, personality, seed);
-            ai = new ZoneAiController(FactionId.Enemy, personality);
+            MetaLedger carriedMeta = null;
+            if (Session != null) carriedMeta = Session.Meta;
+            else if (initialLoad != null && initialLoad.Envelope != null)
+                carriedMeta = MetaLedger.Restore(initialLoad.Envelope.meta);
+
+            Session = new TimelineSession(
+                rules, fluxRules, saveManager, storage, savePath,
+                difficulty, personality, seed, GameMode.Campaign, TimelineSession.EpochFirstZoneId, carriedMeta);
+            Session.SaveNow();
+            RebuildViewFromSession();
+        }
+
+        public bool ContinueSavedZone()
+        {
+            if (initialLoad == null || initialLoad.Envelope == null) return false;
+            Session = TimelineSession.RestoreFromEnvelope(
+                initialLoad.Envelope, rules, fluxRules, saveManager, storage, savePath);
+            SelectedDifficulty = Session.Sim.Difficulty;
+            SelectedPersonality = Session.Sim.EnemyPersonality;
+            RebuildViewFromSession();
+            return true;
+        }
+
+        void RebuildViewFromSession()
+        {
+            CleanupView();
             viewRoot = new GameObject("ZoneWorld");
             viewRoot.transform.SetParent(transform, false);
             view = new ZoneView(viewRoot.transform, Sim);
 
             ZoneStarted = true;
             plannedBuild = BuildingKind.None;
+            pendingRewindTick = -1;
             selectedCivilianId = -1;
             selectedFighters.Clear();
             eyeMode = false;
@@ -119,7 +170,12 @@ namespace Lumen
             UpdateCamera();
         }
 
-        public void ToggleLanguage() => english = !english;
+        public void ToggleLanguage()
+        {
+            english = !english;
+            userSettings.english = english;
+            saveManager?.SaveUserSettings(storage, settingsPath, userSettings);
+        }
 
         void CleanupView()
         {
@@ -127,19 +183,39 @@ namespace Lumen
             if (viewRoot != null) { Destroy(viewRoot); viewRoot = null; }
         }
 
+        // D13: Automatic offline save + simulation halt on background/quit; no playable pause button.
+        void OnApplicationPause(bool paused)
+        {
+            if (Session == null || !ZoneStarted) return;
+            if (paused) Session.OnAppBackground();
+            else Session.OnAppResume();
+        }
+
+        void OnApplicationFocus(bool hasFocus)
+        {
+            if (Session == null || !ZoneStarted) return;
+            if (!hasFocus) Session.OnAppBackground();
+            else Session.OnAppResume();
+        }
+
+        void OnApplicationQuit()
+        {
+            if (Session != null && ZoneStarted) Session.OnAppBackground();
+        }
+
         void OnDestroy() => CleanupView();
 
         void Update()
         {
-            if (!ZoneStarted || Sim == null) return;
+            if (!ZoneStarted || Session == null || Sim == null) return;
+            if (Session.LifecycleHalted) return;
 
             // Fixed-tick simulation independent of render FPS; NO pause or speed multiplier!
             elapsed += Mathf.Min(Time.deltaTime, 0.25f);
             int prevEvents = Sim.Events.Count;
             while (elapsed >= rules.TickDuration)
             {
-                Sim.Advance();
-                ai.Step(Sim);
+                Session.AdvanceTick();
                 elapsed -= rules.TickDuration;
             }
             for (int i = prevEvents; i < Sim.Events.Count; i++)
@@ -287,7 +363,7 @@ namespace Lumen
             {
                 if (TryRaycastCell(screenPos, out int cell))
                 {
-                    var res = Sim.Execute(new ZoneCommand
+                    var res = Session.ExecutePlayerCommand(new ZoneCommand
                     {
                         Actor = FactionId.Player,
                         Kind = ZoneCommandKind.Build,
@@ -306,7 +382,7 @@ namespace Lumen
                 int hitEnemyFighter = FindFighterNearScreen(screenPos, FactionId.Enemy);
                 if (hitEnemyFighter > 0)
                 {
-                    var res = Sim.Execute(new ZoneCommand
+                    var res = Session.ExecutePlayerCommand(new ZoneCommand
                     {
                         Actor = FactionId.Player,
                         Kind = ZoneCommandKind.AttackUnit,
@@ -319,7 +395,7 @@ namespace Lumen
                 int hitEnemyCiv = FindCivilianNearScreen(screenPos, FactionId.Enemy);
                 if (hitEnemyCiv > 0)
                 {
-                    var res = Sim.Execute(new ZoneCommand
+                    var res = Session.ExecutePlayerCommand(new ZoneCommand
                     {
                         Actor = FactionId.Player,
                         Kind = ZoneCommandKind.AttackUnit,
@@ -331,7 +407,7 @@ namespace Lumen
                 }
                 if (TryRaycastCell(screenPos, out int moveCell))
                 {
-                    var res = Sim.Execute(new ZoneCommand
+                    var res = Session.ExecutePlayerCommand(new ZoneCommand
                     {
                         Actor = FactionId.Player,
                         Kind = ZoneCommandKind.MoveUnits,
@@ -443,7 +519,7 @@ namespace Lumen
                 var b = Sim.Buildings[i];
                 if (b.Owner == FactionId.Player && b.Kind == BuildingKind.Barracks && !b.IsTraining)
                 {
-                    var res = Sim.Execute(new ZoneCommand
+                    var res = Session.ExecutePlayerCommand(new ZoneCommand
                     {
                         Actor = FactionId.Player,
                         Kind = ZoneCommandKind.TrainUnit,
@@ -496,9 +572,19 @@ namespace Lumen
         void DrawPreZoneLobby()
         {
             DrawPanel(new Rect(8, 8, 220, 42), L.title, true, 18);
+            int lobbyFlux = initialLoad != null && initialLoad.Envelope != null ? initialLoad.Envelope.meta.fluxBalance : 0;
+            DrawPanel(new Rect(236, 8, 120, 42), $"{L.ui.flux}: {lobbyFlux}", false, 15);
             if (DrawButton(new Rect(W - 74, 8, 66, 42), L.languageButton, false, 16)) ToggleLanguage();
 
             float cx = W * 0.5f;
+            if (initialLoad != null)
+            {
+                if (initialLoad.Status == LoadStatus.RecoveredFromBackup)
+                    DrawPanel(new Rect(cx - 260, 56, 520, 28), L.ui.recoveredBackup, true, 13);
+                else if (initialLoad.Status == LoadStatus.CorruptedNoBackup || initialLoad.Status == LoadStatus.UnsupportedVersion)
+                    DrawPanel(new Rect(cx - 260, 56, 520, 28), L.ui.corruptedSave, true, 13);
+            }
+
             DrawPanel(new Rect(cx - 260, 88, 520, 38), L.ui.difficulty, false, 15);
             for (int i = 0; i < 4; i++)
             {
@@ -515,8 +601,19 @@ namespace Lumen
                     SelectedPersonality = (AiPersonality)i;
             }
 
-            if (DrawButton(new Rect(cx - 140, 326, 280, 56), L.ui.startZone, true, 18))
-                StartZone(SelectedDifficulty, SelectedPersonality);
+            bool hasSaved = initialLoad != null && initialLoad.Envelope != null;
+            if (hasSaved)
+            {
+                if (DrawButton(new Rect(cx - 260, 326, 250, 56), L.ui.continueSave, true, 17))
+                    ContinueSavedZone();
+                if (DrawButton(new Rect(cx + 10, 326, 250, 56), L.ui.startZone, false, 17))
+                    StartZone(SelectedDifficulty, SelectedPersonality);
+            }
+            else
+            {
+                if (DrawButton(new Rect(cx - 140, 326, 280, 56), L.ui.startZone, true, 18))
+                    StartZone(SelectedDifficulty, SelectedPersonality);
+            }
         }
 
         void DrawZoneHud()
@@ -528,33 +625,55 @@ namespace Lumen
                 if (Sim.Sectors[i].Owner == FactionId.Player) ownedSectors++;
 
             // Top bar (no pause / speed buttons!)
-            DrawPanel(new Rect(8, 8, 92, 40), "LUMEN", true, 18);
+            DrawPanel(new Rect(8, 8, 84, 40), "LUMEN", true, 17);
             for (int i = 0; i < 4; i++)
-                DrawPanel(new Rect(106 + i * 118, 8, 112, 40), $"{L.resources[i]} {pf.Free(i)}/{cap}", false, 13);
-            DrawPanel(new Rect(580, 8, 108, 40), $"{L.ui.people} {Sim.ActiveCivilianCount(FactionId.Player)}/{rules.populationLimit}", false, 13);
-            DrawPanel(new Rect(694, 8, 96, 40), $"{L.ui.army} {Sim.ActiveFighterCount(FactionId.Player)}/{rules.fighterLimit}", false, 13);
-            DrawPanel(new Rect(796, 8, 82, 40), $"{L.ui.sectors} {ownedSectors}/6", false, 13);
+                DrawPanel(new Rect(98 + i * 112, 8, 106, 40), $"{L.resources[i]} {pf.Free(i)}/{cap}", false, 12);
+            DrawPanel(new Rect(548, 8, 102, 40), $"{L.ui.people} {Sim.ActiveCivilianCount(FactionId.Player)}/{rules.populationLimit}", false, 12);
+            DrawPanel(new Rect(656, 8, 88, 40), $"{L.ui.army} {Sim.ActiveFighterCount(FactionId.Player)}/{rules.fighterLimit}", false, 12);
+            DrawPanel(new Rect(750, 8, 68, 40), $"{L.ui.sectors} {ownedSectors}/6", false, 12);
+            DrawPanel(new Rect(824, 8, 56, 40), $"{L.ui.flux} {Session.Meta.Balance}", true, 12);
             if (DrawButton(new Rect(W - 74, 8, 66, 40), L.languageButton, false, 15)) ToggleLanguage();
 
-            // Victory / Defeat banner
+            // Victory / Defeat banner with D01 Flux Rewind or Epoch Restart
             if (Sim.Outcome != ZoneOutcome.Ongoing)
             {
-                string msg = Sim.Outcome == ZoneOutcome.Victory ? L.ui.victory : L.ui.defeat;
-                DrawPanel(new Rect(W * 0.5f - 230, 74, 460, 54), msg, true, 18);
-                if (DrawButton(new Rect(W * 0.5f - 120, 136, 240, 46), L.ui.restart, false, 16))
-                    StartZone(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
+                string msg = Sim.Outcome == ZoneOutcome.Victory
+                    ? $"{L.ui.victory} (+{fluxRules.victoryRewardFlux} {L.ui.flux})"
+                    : (Session.CanAffordAnyRewind() ? L.ui.defeat : L.ui.insufficientFlux);
+                DrawPanel(new Rect(W * 0.5f - 250, 74, 500, 52), msg, true, 17);
+                if (Sim.Outcome == ZoneOutcome.Defeat && Session.CanAffordAnyRewind())
+                {
+                    if (DrawButton(new Rect(W * 0.5f - 240, 134, 230, 46), L.ui.rewind, true, 15))
+                        activeTab = 3;
+                    if (DrawButton(new Rect(W * 0.5f + 10, 134, 230, 46), L.ui.restartEpoch, false, 15))
+                    {
+                        Session.RestartEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
+                        RebuildViewFromSession();
+                    }
+                }
+                else if (DrawButton(new Rect(W * 0.5f - 130, 134, 260, 46),
+                    Sim.Outcome == ZoneOutcome.Defeat ? L.ui.restartEpoch : L.ui.restart, false, 16))
+                {
+                    if (Sim.Outcome == ZoneOutcome.Defeat)
+                    {
+                        Session.RestartEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
+                        RebuildViewFromSession();
+                    }
+                    else StartZone(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
+                }
             }
 
             // Tab selector & camera controls
             float row1Y = H - 102f;
-            if (DrawButton(new Rect(8, row1Y, 106, 40), L.ui.build, activeTab == 0, 14)) { activeTab = 0; }
-            if (DrawButton(new Rect(120, row1Y, 106, 40), L.ui.military, activeTab == 1, 14)) { activeTab = 1; SetPlannedBuild(BuildingKind.None); }
-            if (DrawButton(new Rect(232, row1Y, 114, 40), L.ui.research, activeTab == 2, 14)) { activeTab = 2; SetPlannedBuild(BuildingKind.None); }
+            if (DrawButton(new Rect(8, row1Y, 88, 40), L.ui.build, activeTab == 0, 13)) { activeTab = 0; pendingRewindTick = -1; }
+            if (DrawButton(new Rect(102, row1Y, 88, 40), L.ui.military, activeTab == 1, 13)) { activeTab = 1; pendingRewindTick = -1; SetPlannedBuild(BuildingKind.None); }
+            if (DrawButton(new Rect(196, row1Y, 96, 40), L.ui.research, activeTab == 2, 13)) { activeTab = 2; pendingRewindTick = -1; SetPlannedBuild(BuildingKind.None); }
+            if (DrawButton(new Rect(298, row1Y, 84, 40), L.ui.flux, activeTab == 3, 13)) { activeTab = 3; SetPlannedBuild(BuildingKind.None); }
 
             bool canEye = selectedCivilianId > 0 || selectedFighters.Count > 0;
-            if (DrawButton(new Rect(356, row1Y, 112, 40), eyeMode ? L.ui.back : L.ui.eye, canEye, 14) && canEye)
+            if (DrawButton(new Rect(388, row1Y, 96, 40), eyeMode ? L.ui.back : L.ui.eye, canEye, 13) && canEye)
                 eyeMode = !eyeMode;
-            if (DrawButton(new Rect(474, row1Y, 106, 40), L.ui.overview, false, 14))
+            if (DrawButton(new Rect(490, row1Y, 92, 40), L.ui.overview, false, 13))
             {
                 eyeMode = false;
                 focus = new Vector3(-6f, 0f, -2f);
@@ -567,7 +686,7 @@ namespace Lumen
                 : plannedBuild != BuildingKind.None ? $"{L.ui.hintBuild} {L.buildings[(int)plannedBuild]}"
                 : selectedFighters.Count > 0 ? L.ui.hintArmy
                 : L.ui.hintDefault;
-            DrawPanel(new Rect(586, row1Y, W - 594, 40), status, false, 13);
+            DrawPanel(new Rect(588, row1Y, W - 596, 40), status, false, 12);
 
             // Context row (row 2)
             float row2Y = H - 54f;
@@ -589,7 +708,7 @@ namespace Lumen
                 {
                     if (DrawButton(new Rect(354 + f * 92, row2Y, 86, 44), L.formations[f], false, 12) && selectedFighters.Count > 0)
                     {
-                        ShowResult(Sim.Execute(new ZoneCommand
+                        ShowResult(Session.ExecutePlayerCommand(new ZoneCommand
                         {
                             Actor = FactionId.Player,
                             Kind = ZoneCommandKind.SetFormation,
@@ -602,12 +721,12 @@ namespace Lumen
                 {
                     var u = Sim.FighterById(SelectedFighterArray()[0]);
                     if (u != null)
-                        ShowResult(Sim.Execute(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.DefendPosition, UnitIds = SelectedFighterArray(), Cell = u.Cell }));
+                        ShowResult(Session.ExecutePlayerCommand(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.DefendPosition, UnitIds = SelectedFighterArray(), Cell = u.Cell }));
                 }
                 if (DrawButton(new Rect(838, row2Y, 106, 44), L.ui.retreat, false, 12) && selectedFighters.Count > 0)
-                    ShowResult(Sim.Execute(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.RetreatUnits, UnitIds = SelectedFighterArray() }));
+                    ShowResult(Session.ExecutePlayerCommand(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.RetreatUnits, UnitIds = SelectedFighterArray() }));
             }
-            else
+            else if (activeTab == 2)
             {
                 for (int i = 0; i < L.techIds.Length; i++)
                 {
@@ -618,8 +737,68 @@ namespace Lumen
                     if (DrawButton(new Rect(8 + i * 228, row2Y, 220, 44), L.techNames[i] + suffix, done || act, 13))
                     {
                         if (!done && !act)
-                            ShowResult(Sim.Execute(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.StartResearch, TechId = tid }));
+                            ShowResult(Session.ExecutePlayerCommand(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.StartResearch, TechId = tid }));
                     }
+                }
+            }
+            else
+            {
+                DrawFluxTab(row2Y);
+            }
+        }
+
+        void DrawFluxTab(float row2Y)
+        {
+            var nextTier = fluxRules.NextUpgradeTier(Session.Meta.RangeUpgradeTier);
+            int maxSec = Session.CurrentMaxRewindTicks / rules.tickHz;
+            string upgLabel = nextTier != null
+                ? $"{L.ui.upgradeRange} ({nextTier.maxRewindTicks / rules.tickHz}s · {nextTier.upgradeCost} {L.ui.flux})"
+                : $"{L.ui.maxRange} ({maxSec}s)";
+
+            if (DrawButton(new Rect(8, row2Y, 226, 44), upgLabel, nextTier != null && Session.Meta.Balance >= nextTier.upgradeCost, 12))
+            {
+                if (nextTier != null && Session.TryBuyRangeUpgrade())
+                    ShowNotice($"{L.ui.upgradeRange} -> {Session.CurrentMaxRewindTicks / rules.tickHz}s", 2.5f);
+                else
+                    ShowNotice(L.ui.insufficientFlux, 2.5f);
+            }
+
+            if (pendingRewindTick >= 0)
+            {
+                var preview = Session.PreviewRewind(pendingRewindTick);
+                DrawPanel(new Rect(242, row2Y, 340, 44),
+                    $"{L.ui.fluxPreview} {pendingRewindTick} (-{(Sim.Tick - pendingRewindTick) / rules.tickHz}s · {preview.FluxCost} {L.ui.flux})",
+                    false, 12);
+                if (DrawButton(new Rect(590, row2Y, 180, 44), L.ui.confirmRewind, preview.Result == RewindResult.Ok, 13))
+                {
+                    var res = Session.CommitRewind(pendingRewindTick);
+                    pendingRewindTick = -1;
+                    if (res == RewindResult.Ok) RebuildViewFromSession();
+                    else ShowNotice(res.ToString(), 2.5f);
+                }
+                if (DrawButton(new Rect(778, row2Y, 130, 44), L.ui.cancel, false, 13))
+                    pendingRewindTick = -1;
+                return;
+            }
+
+            var ticks = Session.GetSelectableRewindTicks();
+            if (ticks.Count == 0)
+            {
+                DrawPanel(new Rect(242, row2Y, 440, 44), L.ui.noRewindPoints, false, 13);
+                return;
+            }
+
+            int shown = Math.Min(4, ticks.Count);
+            for (int i = 0; i < shown; i++)
+            {
+                int t = ticks[ticks.Count - 1 - i];
+                var pv = Session.PreviewRewind(t);
+                int secBack = Math.Max(1, (Sim.Tick - t) / rules.tickHz);
+                if (DrawButton(new Rect(242 + i * 172, row2Y, 164, 44),
+                    $"-{secBack}s ({pv.FluxCost} {L.ui.flux})", pv.Result == RewindResult.Ok, 12))
+                {
+                    if (pv.Result == RewindResult.Ok) pendingRewindTick = t;
+                    else ShowNotice(L.ui.insufficientFlux, 2.5f);
                 }
             }
         }

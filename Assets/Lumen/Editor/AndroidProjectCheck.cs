@@ -10,6 +10,17 @@ namespace Lumen.Editor
     {
         public static void BuildTestApk()
         {
+            BuildApk("Assets/Scenes/StoneAgePrototype.unity", "Builds/Android/LUMEN-M1.apk");
+        }
+
+        [MenuItem("LUMEN/Build M2 Android APK")]
+        public static void BuildM2TestApk()
+        {
+            BuildApk("Assets/Scenes/StoneAgeZoneM2.unity", "Builds/Android/LUMEN-M2.apk");
+        }
+
+        static void BuildApk(string scenePath, string outputPath)
+        {
             Validate();
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android ||
                 !BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
@@ -17,20 +28,21 @@ namespace Lumen.Editor
             if (PlayerSettings.Android.useCustomKeystore || EditorUserBuildSettings.buildAppBundle ||
                 EditorUserBuildSettings.exportAsGoogleAndroidProject)
                 throw new InvalidOperationException("Expected a local APK with debug signing.");
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null)
+                throw new InvalidOperationException($"Missing scene: {scenePath}");
 
-            const string path = "Builds/Android/LUMEN-M1.apk";
-            System.IO.Directory.CreateDirectory("Builds/Android");
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outputPath));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { "Assets/Scenes/StoneAgePrototype.unity" },
+                scenes = new[] { scenePath },
                 target = BuildTarget.Android,
-                locationPathName = path,
+                locationPathName = outputPath,
                 options = BuildOptions.None
             });
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded ||
-                !System.IO.File.Exists(path))
+                !System.IO.File.Exists(outputPath))
                 throw new InvalidOperationException($"Android build: {report.summary.result}");
-            Debug.Log($"LUMEN APK: {path} ({report.summary.totalSize} bytes)");
+            Debug.Log($"LUMEN APK: {outputPath} ({report.summary.totalSize} bytes)");
         }
 
         [MenuItem("LUMEN/Check Android Settings")]

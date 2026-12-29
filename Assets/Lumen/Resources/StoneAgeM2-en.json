@@ -50,6 +50,19 @@
     "enemySpotted": "Enemy forces spotted",
     "hintDefault": "Build Workshop & Barracks · Claim sectors · Defeat enemy",
     "hintBuild": "Tap a valid plot in territory ·",
-    "hintArmy": "Tap destination to move or visible enemy fighter to attack"
+    "hintArmy": "Tap destination to move or visible enemy fighter to attack",
+    "flux": "Flux",
+    "continueSave": "Continue Save",
+    "recoveredBackup": "Save recovered from backup",
+    "corruptedSave": "Save corrupted (original preserved)",
+    "rewind": "Rewind",
+    "confirmRewind": "Confirm Rewind",
+    "cancel": "Cancel",
+    "upgradeRange": "Range +",
+    "maxRange": "Max Range",
+    "noRewindPoints": "No rewind checkpoint in range yet",
+    "insufficientFlux": "Insufficient Flux · Restart Epoch",
+    "restartEpoch": "Restart Epoch",
+    "fluxPreview": "Rewind to tick"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "contentVersion": "0.3.0-m3-draft",
+  "status": "ENTWURF",
+  "victoryRewardFlux": 30,
+  "baseRewindCost": 10,
+  "costPer100Ticks": 4,
+  "snapshotIntervalTicks": 50,
+  "maxSnapshotsKept": 30,
+  "rangeTiers": [
+    { "tier": 0, "id": "zone_short", "maxRewindTicks": 150, "upgradeCost": 0 },
+    { "tier": 1, "id": "zone_medium", "maxRewindTicks": 300, "upgradeCost": 20 },
+    { "tier": 2, "id": "zone_long", "maxRewindTicks": 600, "upgradeCost": 35 },
+    { "tier": 3, "id": "zone_extended", "maxRewindTicks": 1200, "upgradeCost": 50 }
+  ]
+}

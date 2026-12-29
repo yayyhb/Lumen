@@ -4,6 +4,16 @@ using Lumen.Simulation;
 
 namespace Lumen.AI
 {
+    [Serializable]
+    public sealed class ZoneAiDto
+    {
+        public int faction;
+        public int personality;
+        public int lastPlanTick;
+        public int scoutTargetCell;
+        public bool assaultActive;
+    }
+
     // Fair AI planner: reads only Fog-of-War filtered AiObservation and issues regular validated ZoneCommands.
     public sealed class ZoneAiController
     {
@@ -17,6 +27,26 @@ namespace Lumen.AI
         {
             this.faction = faction;
             this.personality = personality;
+        }
+
+        public ZoneAiDto ExportState() => new ZoneAiDto
+        {
+            faction = (int)faction,
+            personality = (int)personality,
+            lastPlanTick = lastPlanTick,
+            scoutTargetCell = scoutTargetCell,
+            assaultActive = assaultActive
+        };
+
+        public static ZoneAiController RestoreFromState(ZoneAiDto dto)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            return new ZoneAiController((FactionId)dto.faction, (AiPersonality)dto.personality)
+            {
+                lastPlanTick = dto.lastPlanTick,
+                scoutTargetCell = dto.scoutTargetCell,
+                assaultActive = dto.assaultActive
+            };
         }
 
         public void Step(ZoneSimulation sim)
