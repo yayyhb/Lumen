@@ -1,0 +1,43 @@
+{
+    "names":  [
+                  "Holz",
+                  "Stein",
+                  "Nahrung",
+                  "Werkzeug",
+                  "Lager",
+                  "Fels",
+                  "Werkstatt",
+                  "Hütte"
+              ],
+    "jobs":  [
+                 "Wartet",
+                 "Auf dem Weg",
+                 "Sammelt",
+                 "Liefert ab",
+                 "Holt Zutaten",
+                 "Bringt Zutaten",
+                 "Stellt Werkzeug her",
+                 "Liefert Werkzeug"
+             ],
+    "errors":  [
+                   "Gebaut",
+                   "Gelbes Baufeld wählen",
+                   "Bereits belegt",
+                   "Material fehlt oder ist reserviert",
+                   "Bevölkerungsgrenze",
+                   "Ungültig"
+               ],
+    "text":  {
+                 "plot":  "Gelbes Feld antippen ·",
+                 "full":  "Werkzeuglager voll",
+                 "needs":  "Benötigt ",
+                 "first":  "Werkstatt bauen · Figur wählen",
+                 "house":  "Hütte für neue Bewohner",
+                 "back":  "Zurück",
+                 "eye":  "Augenhöhe",
+                 "overview":  "Übersicht"
+             },
+    "language":  "EN",
+    "person":  "Expander",
+    "people":  "Expanders"
+}

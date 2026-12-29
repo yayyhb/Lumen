@@ -1,0 +1,43 @@
+{
+    "names":  [
+                  "Wood",
+                  "Stone",
+                  "Food",
+                  "Tool",
+                  "Store",
+                  "Rock",
+                  "Workshop",
+                  "Hut"
+              ],
+    "jobs":  [
+                 "Waiting",
+                 "Walking",
+                 "Gathering",
+                 "Delivering",
+                 "Picking up",
+                 "Carrying inputs",
+                 "Making tool",
+                 "Delivering tool"
+             ],
+    "errors":  [
+                   "Built",
+                   "Choose a yellow plot",
+                   "Occupied",
+                   "Missing or reserved goods",
+                   "Population limit",
+                   "Invalid"
+               ],
+    "text":  {
+                 "plot":  "Tap a yellow plot ·",
+                 "full":  "Tool store full",
+                 "needs":  "Needs ",
+                 "first":  "Build workshop · Pick a worker",
+                 "house":  "Build a hut for more workers",
+                 "back":  "Back",
+                 "eye":  "Eye level",
+                 "overview":  "Overview"
+             },
+    "language":  "DE",
+    "person":  "Expander",
+    "people":  "Expanders"
+}

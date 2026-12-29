@@ -1,0 +1,6 @@
+{
+ "start":[5,4,0,0], "deposits":[32,26,12], "capacity":16,
+ "shopCost":[3,2,0,0], "homeCost":[2,1,1,1], "recipe":[1,1,0,0],
+ "workTicks":30, "gatherTicks":12, "initialPeople":3,
+ "perHome":2, "limit":8
+}

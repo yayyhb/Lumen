@@ -1,6 +1,18 @@
 # LUMEN
 
-M0 läuft. Die Unity-Projektdateien fehlen noch. Der erste spielbare Prototyp gehört zu M1.
+M1 läuft im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel. Die Buildmodule aus M0 fehlen noch. iOS folgt später.
+
+## Steinzeit spielen
+
+Im Unity-Projekt [StoneAgePrototype](Assets/Scenes/StoneAgePrototype.unity) doppelklicken, die Game-Ansicht im Querformat einstellen und Play drücken. Beim Start entstehen Karte und Figuren. Ein neuer Play-Lauf beginnt von vorn.
+
+1. Wähle **Werkstatt** und tippe ein gelbes Feld an. Erneutes Tippen auf die Schaltfläche beendet die Bauauswahl. Der Bau kostet drei Holz und zwei Stein.
+2. Beobachte die Träger. Oben steht die verfügbare Menge je Ware im Verhältnis zur Kapazität. Eine Werkstatt verarbeitet je ein Holz und einen Stein zu einem Werkzeug. Tippe auf die Werkstatt oder die Vorkommen für Details.
+3. Baue eine **Hütte**, sobald zwei Holz, ein Stein, eine Nahrung und ein Werkzeug verfügbar sind. Der Wohnbau verwendet vorläufige Testwerte aus [StoneAge.json](Assets/Lumen/Resources/StoneAge.json).
+4. Wähle eine Figur und dann **Augenhöhe**. **Zurück** stellt die vorige Ansicht wieder her. **Übersicht** setzt die Kamera zurück.
+5. Ziehen verschiebt die Karte. Mausrad oder zwei Finger zoomen, rechte Maustaste mit Ziehen oder eine Zweifingerdrehung rotieren. Die Schaltfläche oben rechts wechselt zwischen Deutsch und Englisch.
+
+Die Zone ist eine endliche Wirtschaftsdemo. Verbrauchte Vorkommen wachsen im Test nicht nach. [M1-Prüfbericht](docs/test-reports/M1.md)
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik](LUMEN_Technik_und_Entwicklungsplan.md) · [Projektregeln](AGENTS.md)
 - [Backlog und Abnahme](docs/Backlog.md) · [Prüfbericht](docs/test-reports/M0.md)
@@ -8,19 +20,33 @@ M0 läuft. Die Unity-Projektdateien fehlen noch. Der erste spielbare Prototyp ge
 
 ## Prüfung unter Windows
 
+Die [M1-Testanleitung](docs/test-reports/M1.md) startet mit geschlossenem Editor die Wirtschafts- und Playmode-Prüfungen samt virtuellem Touchscreen. Der folgende M0-Test prüft die Projektbasis separat.
+
 Im Projektverzeichnis in PowerShell ausführen.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1
 ```
 
-Der Standardlauf prüft Dokumente, README-Links und Git-Regeln. Mit zusätzlichem Parameter `-RequireUnity` müssen auch Editor, mobile Module und Projektdateien vorhanden sein. Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. Der Test startet keinen Editor. Exitcode 1 bedeutet fehlende Voraussetzungen oder fehlerhafte Dateien.
+Der Standardlauf prüft Dokumente, README-Links, Git-Regeln, Projektdateien und die URP-Version in Manifest und Paketauflösung. Folgende Parameter ergänzen den Befehl.
 
-## Unity einrichten
+| Parameter | Zusätzliche Prüfung |
+|---|---|
+| `-RequireUnity` | Editorversion und ausgewählte Dateien von Android Build Support, SDK, NDK und OpenJDK |
+| `-RequireUnity -IncludeIOS` | Später zusätzlich das iOS-Modulverzeichnis |
 
-1. [Unity Hub](https://unity.com/download) installieren und die lokale Lizenz aktivieren. Als Basis ist [Unity 6.3 LTS](https://unity.com/releases/unity-6/support) vorgesehen. Im Hub unter Installs die neueste stabile Korrekturversion der Reihe 6000.3 auswählen.
-2. [Android Build Support mit SDK & NDK Tools und OpenJDK](https://docs.unity3d.com/6000.3/Documentation/Manual/android-sdksetup.html) sowie [iOS Build Support](https://docs.unity3d.com/6000.3/Documentation/Manual/ios-environment-setup.html) hinzufügen. Für einen lokalen iOS-Gerätebuild später Mac, Xcode und Signierung einplanen.
-3. Im Hub unter Projects → New project die leere Vorlage [Universal 3D](https://docs.unity3d.com/6000.3/Documentation/Manual/urp/creating-a-new-project-with-urp.html) wählen. Als temporären Projektordner einen neuen Ordner LumenSeed neben Lumen verwenden. Keine Cloud-Verknüpfung einrichten.
-4. Nach erfolgreichem Import Editor schließen. Nur Assets, Packages und ProjectSettings ins Repository kopieren, sofern alle drei Ziele noch fehlen. Bei bestehenden Zielen zuerst Unterschiede prüfen. Im Hub den Repository-Ordner als lokales Projekt hinzufügen und mit demselben Editor öffnen.
-5. Sichtbare Meta-Dateien, Textserialisierung, URP-Zuordnung und Querformat für beide mobilen Ziele prüfen. [URP ist an den Editor gekoppelt](https://docs.unity3d.com/6000.3/Documentation/Manual/com.unity.render-pipelines.universal.html). Tatsächliche Versionen aus ProjectVersion.txt, manifest.json und packages-lock.json dokumentieren. Alle drei Dateien und Asset-Metadaten gehören in Git.
-6. Prüfung mit -RequireUnity wiederholen. Editor-Konsole, Paketauflösung und Plattformauswahl separat prüfen und im Bericht ergänzen. Vor M1 Freigabe einholen.
+Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. Der Test startet keinen Editor. Exitcode 1 bedeutet fehlende Voraussetzungen oder fehlerhafte Dateien. Ein bestandener Dateitest ersetzt keinen Build.
+
+## Projekt öffnen und prüfen
+
+1. Im [Unity Hub](https://unity.com/download) das vorhandene Repository als lokales Projekt hinzufügen. Öffne den Ordner mit Assets, Packages und ProjectSettings in der Version aus ProjectSettings/ProjectVersion.txt. Eine Cloud-Verknüpfung ist nicht erforderlich.
+2. Im Editor unter **LUMEN → Check Android Settings** die Einstellungen für Querformat, ARM64 mit IL2CPP und die mobile Renderpipeline prüfen. Die Konsole zeigt zusätzlich, ob Android als Buildziel unterstützt wird und welches Ziel aktiv ist.
+3. Sobald genug Platz für Download und Entpacken verfügbar ist, den Editor schließen. Unter Installs für 6000.7.1f1 [Android Build Support mit SDK & NDK Tools und OpenJDK](https://docs.unity3d.com/6000.7/Documentation/Manual/android-sdksetup.html) hinzufügen. Die [Abhängigkeiten](https://docs.unity3d.com/6000.7/Documentation/Manual/android-supported-dependency-versions.html) sind versionsgebunden.
+4. Die Prüfung mit `-RequireUnity` wiederholen. Unter File → Build Profiles auf Android wechseln. Die Editorprüfung erneut ausführen und einen lokalen Testbuild auf dem Zielgerät prüfen. Die Paketkennung `com.lumen.prototype` ist für lokale Tests vorgesehen.
+
+Für den automatisierten Einstellungscheck bei geschlossenem Editor im Projektordner ausführen.
+
+```powershell
+$editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe"
+& $editor -batchmode -nographics -quit -projectPath $PWD.Path -executeMethod Lumen.Editor.AndroidProjectCheck.Validate -logFile - | Out-Host
+```
