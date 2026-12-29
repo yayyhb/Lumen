@@ -7,8 +7,8 @@
 - [x] Android als erstes Ziel festlegen. Die Prüfung von iOS ist für M0 optional.
 - [x] Unity 6000.7.1f1 und die leere Universal-3D-Vorlage mit URP 17.7.0 einrichten.
 - [x] Skripte kompilieren und Zuordnung der mobilen Renderpipeline für Android prüfen.
-- [ ] Bei ausreichendem Speicher Android Build Support, SDK, NDK und OpenJDK installieren. Danach muss die Prüfung mit `-RequireUnity` bestehen.
-- [ ] Auf Android als aktives Ziel wechseln, Editorprüfung wiederholen und Querformat auf einem Android-Gerät testen. Ergebnisse im [Bericht](test-reports/M0.md) festhalten.
+- [x] Bei ausreichendem Speicher Android Build Support, SDK, NDK und OpenJDK installieren. Danach muss die Prüfung mit `-RequireUnity` bestehen.
+- [ ] Auf Android als aktives Ziel wechseln, Editorprüfung wiederholen und Querformat auf einem Android-Gerät testen (lokale APK im AVD `Small_Phone` mit `-gpu host` gestartet; physisches Gerät noch offen). Ergebnisse im [Bericht](test-reports/M0.md) festhalten.
 - [ ] Risiken und Umfang vor M1 bestätigen. Schwerpunkt sind korrekte Warenbuchungen und die Kosten für Wegfindung und Darstellung auf Mobilgeräten.
 
 ## M1 · Steinzeit-Test im Editor

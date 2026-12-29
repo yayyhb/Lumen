@@ -14,6 +14,7 @@ namespace Lumen
         readonly List<Transform> pads=new List<Transform>();
         readonly List<int> plots=new List<int>();
         readonly string[] colors={"A7532E","89919B","DF4958","FACE62"};
+        readonly Material template=Resources.Load<Material>("StoneAgeLit");
         readonly Shader shader=Shader.Find("Universal Render Pipeline/Lit");
         public static Vector3 Point(int id)=>new Vector3(id%13-6,0,id/13-5);
         public Vector3 Position(int i)=>figures[i].position;
@@ -22,7 +23,7 @@ namespace Lumen
         {
             if(palette.TryGetValue(code,out var m)) return m;
             ColorUtility.TryParseHtmlString("#"+code,out var c);
-            m=new Material(shader){name=code};
+            m=template!=null?new Material(template){name=code}:new Material(shader){name=code};
             m.SetColor("_BaseColor",c);
             m.SetFloat("_Smoothness",.08f);
             palette.Add(code,m);
