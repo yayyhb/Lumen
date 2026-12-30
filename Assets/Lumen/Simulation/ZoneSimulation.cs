@@ -61,6 +61,8 @@ namespace Lumen.Simulation
         public int WorkerId { get; internal set; } = -1;
         public UnitKind TrainingKind { get; internal set; }
         public int TrainingTicksLeft { get; internal set; }
+        public int NextResidentTick { get; internal set; }
+        internal int PlacesLeft;
         public bool IsTraining => TrainingTicksLeft > 0;
 
         public BuildingEntity(int id, BuildingKind kind, FactionId owner, int cell, int sectorId)
@@ -76,6 +78,15 @@ namespace Lumen.Simulation
     public sealed class CivilianEntity
     {
         internal int TravelLeft;
+        public int HomeId { get; internal set; }
+        public int PartnerId { get; internal set; }
+        public int PairedAt { get; internal set; }
+        public int ParentA { get; internal set; }
+        public int ParentB { get; internal set; }
+        public int BornAt { get; internal set; }
+        public bool Dependent { get; internal set; }
+        public int ReservedHomeId { get; internal set; }
+        public bool CanWork => IsActive && !Dependent;
         public int Id { get; }
         public FactionId Owner { get; }
         public int Cell { get; internal set; }
@@ -479,7 +490,7 @@ namespace Lumen.Simulation
         {
             int count = 0;
             for (int i = 0; i < civilians.Count; i++)
-                if (civilians[i].Owner == owner && civilians[i].IsActive) count++;
+                if (civilians[i].Owner == owner && civilians[i].CanWork) count++;
             return count;
         }
 
@@ -587,7 +598,7 @@ namespace Lumen.Simulation
                 if (secOwner != actor) return ZoneResult.WrongTerritory;
             }
 
-            if (kind == BuildingKind.Home && ActiveCivilianCount(actor) + Rules.perHome > Rules.populationLimit)
+            if (kind == BuildingKind.Home && Trails==null && ActiveCivilianCount(actor) + Rules.perHome > Rules.populationLimit)
                 return ZoneResult.Limit;
 
             return HasFreeStock(actor, cost) ? ZoneResult.Ok : ZoneResult.Cost;
@@ -654,7 +665,8 @@ namespace Lumen.Simulation
             DebitStock(actor, Rules.BuildingCost(kind));
             var b = CreateBuilding(kind, actor, cell);
 
-            if (kind == BuildingKind.Home)
+            if (kind == BuildingKind.Home && Trails!=null) SchedulePlace(b,Rules.perHome);
+            else if (kind == BuildingKind.Home)
             {
                 int spawnCell = DoorOf(b.Cell);
                 for (int i = 0; i < Rules.perHome; i++)
@@ -729,7 +741,7 @@ namespace Lumen.Simulation
         ZoneResult ExecuteAssignWorker(FactionId actor, int workerId, int resourceIndex)
         {
             var w = CivilianById(workerId);
-            if (w == null || !w.IsActive) return ZoneResult.Invalid;
+            if (w == null || !w.CanWork) return ZoneResult.Invalid;
             if (w.Owner != actor) return ZoneResult.WrongOwner;
             if (resourceIndex!=-1 && !CanGather(resourceIndex)) return ZoneResult.Invalid;
             w.PreferredResource = resourceIndex;
@@ -857,6 +869,7 @@ namespace Lumen.Simulation
 
         void AdvanceCivilians()
         {
+            if(Trails!=null) AdvanceFamilies();
             for (int i = 0; i < civilians.Count; i++)
             {
                 var c = civilians[i];
@@ -885,7 +898,7 @@ namespace Lumen.Simulation
 
                 if (c.Task == CivilianJob.Idle)
                 {
-                    AssignCivilian(c);
+                    if(c.CanWork) AssignCivilian(c);
                     if(Trails!=null && c.Task==CivilianJob.Idle) VisitVillage(c,ready);
                     continue;
                 }
@@ -1353,6 +1366,8 @@ namespace Lumen.Simulation
                     b.WorkerId = -1;
                 }
                 b.TrainingTicksLeft = 0;
+                b.NextResidentTick=0;
+                b.PlacesLeft=0;
                 b.Owner = newOwner;
                 newFaction.BuildingsCaptured++;
             }
@@ -1364,11 +1379,15 @@ namespace Lumen.Simulation
                 {
                     var c = civilians[i];
                     if (c.Owner != oldOwner || !c.IsActive) continue;
+                    if(c.Dependent && (BuildingById(c.HomeId)?.Owner!=oldOwner ||
+                       BuildingById(c.ReservedHomeId)?.Owner!=oldOwner)) { SendCivilianFleeing(c); continue; }
+                    if(c.HomeId!=0 && BuildingById(c.HomeId)?.Owner!=oldOwner) c.HomeId=0;
                     if (SectorAt(c.Cell) == sectorId || (c.TargetBuildingId != -1 && BuildingById(c.TargetBuildingId)?.Owner == newOwner))
                         SendCivilianFleeing(c);
                 }
             }
 
+            if(Trails!=null && oldFaction!=null) RehouseChildren(oldOwner);
             Emit("SectorCaptured", newOwner, sectorId, $"{oldOwner}->{newOwner}");
         }
 
@@ -1410,6 +1429,7 @@ namespace Lumen.Simulation
             if (!c.IsActive) return;
             ReleaseCivilianJobForFlee(c);
             c.Task = CivilianJob.Fleeing;
+            c.HomeId=c.ReservedHomeId=0;
             c.Target = NearestEdgeCell(c.Cell,MapHeight);
         }
 
@@ -1537,12 +1557,17 @@ namespace Lumen.Simulation
             {
                 var b = buildings[i];
                 Mix(b.Id); Mix((long)b.Owner); Mix((long)b.Kind); Mix(b.Cell); Mix(b.TrainingTicksLeft);
+                if(Trails!=null) { Mix(b.NextResidentTick); Mix(b.PlacesLeft); }
             }
             for (int i = 0; i < civilians.Count; i++)
             {
                 var c = civilians[i];
                 Mix(c.Id); Mix(c.Cell); Mix((long)c.Task); Mix(c.Target);
-                if(Trails!=null) Mix(c.TravelLeft);
+                if(Trails!=null)
+                {
+                    Mix(c.TravelLeft); Mix(c.HomeId); Mix(c.PartnerId); Mix(c.PairedAt);
+                    Mix(c.ParentA); Mix(c.ParentB); Mix(c.BornAt); Mix(c.Dependent?1:0); Mix(c.ReservedHomeId);
+                }
             }
             for (int i = 0; i < fighters.Count; i++)
             {

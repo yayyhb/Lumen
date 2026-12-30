@@ -124,6 +124,7 @@ Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollz
 | PC-6 | Größeres Flusstal im Solospiel, Trampelpfade und Straßenbau | Erreichbarkeit beider Ufer, diagonale Wegwahl, Bewuchs, Baukosten, Sichtgrenzen und Migration gespeicherter Spuren prüfen. |
 | PC-7 | Landschaft und Vegetation der ersten Solo-Zone | Wald, Wiese, Ressourcenabbau, Flussufer und Gewässer aus Augenhöhe prüfen. Sichtbarkeit der Wege und der Personen sowie Grenzen der Darstellung auf dem PC prüfen. |
 | PC-8 | Dorfleben und Tagesabläufe im Flusstal | Freie Treffen, Ruhe und Heimwege aus der Spieluhr ableiten. Arbeitsvorrang, laufende Aufträge, sichtbare Ladung und Fortsetzung nach dem Laden prüfen. |
+| PC-9 | [Familien der Dorfbewohner](docs/decisions/021-PC9-Familien.md) | Begegnungen und Platzvergabe im festen Simulationstakt. Personen, Hütte und reservierten Erwachsenenplatz getrennt speichern. Arbeitsbeginn, Flucht, Übernahme von PC-8 und Abgrenzung zur Nachfolge prüfen. |
 | M7, spätere Wiederaufnahme | Begehbare Kolonien, Cockpit, Orbitalstation, Herstellung und Warenrouten | Aus eigener Sicht starten, fliegen, landen und bauen. Wirtschaft läuft durch, Fracht bleibt beim Speichern im Flug erhalten. Kein Wechsel in die Übersicht. |
 | M8 | Windows-Veröffentlichung vorbereiten | Leistungsprofil, Rechte, Offline-Betrieb, Barrierefreiheit, Installation und Aktualisierung prüfen. Vertrieb nur nach separater Freigabe. |
 | M9 | PvP | Autorität, Wiederbeitritt, Fairness, kein Rücksprung. Artefakte und Impuls nur nach Entscheidung. |

@@ -10,14 +10,11 @@ namespace Lumen.Simulation
         public VillagePeriod Period=>(VillagePeriod)((Tick/PeriodTicks)%4);
         public int VillageDay=>Tick/(PeriodTicks*4)+1;
 
-        // A PC-6 hut and its two residents were created together, in contiguous entity order.
-        // Founders have a place at the store. A captured house never counts as home for a refugee.
         public BuildingEntity HomeOf(CivilianEntity person)
         {
-            foreach(var b in buildings)
-                if(b.Kind==BuildingKind.Home && b.Owner==person.Owner && person.Id>b.Id &&
-                   person.Id-b.Id<=Rules.perHome) return b;
-            return null;
+            if(person.HomeId==0 || !person.IsActive) return null;
+            var home=BuildingById(person.HomeId);
+            return home!=null && home.Owner==person.Owner && home.Kind==BuildingKind.Home?home:null;
         }
 
         int VillageStop(CivilianEntity person)

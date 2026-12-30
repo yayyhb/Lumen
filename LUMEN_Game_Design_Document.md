@@ -91,7 +91,7 @@ FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressource
 - Alle Figuren einzeln auswählbar: Bewohnerstatus und Funktion verständlich anzeigen; Kampfeinheiten ebenfalls. Bewohner erledigen Arbeitsabläufe eigenständig und der Spieler kann Aufgaben zuweisen.
 - Wohngebäude ermöglichen den Zuzug weiterer Expanders. Der Familienweg des Anführers ist davon getrennt. Ein Hausbau darf weder einen Erben erzeugen noch ein Familienmitglied verdoppeln.
 - **FEST für PC-8** · Wenn keine Arbeit verfügbar ist, können Bewohner einander treffen, ausruhen oder heimgehen. Verfügbare Arbeit hat Vorrang. Produktion und KI laufen weiter.
-- **FEST für den nächsten Ausbau nach PC-8** · Die übrigen Bewohner können eigene Familien gründen. Jede neue Hütte bietet zwei freie Wohnplätze. Zuerst werden heranwachsende Kinder aus dem Dorf berücksichtigt. Verbleibende Plätze stehen für Zuzug zur Verfügung. Freier Wohnraum begrenzt das Wachstum. Es gibt keine feste Kinderzahl je Paar. Für die Führung und ihre Nachfolge gelten weiterhin die eigenen Regeln.
+- **FEST für PC-9 im Flusstal** · Beide Dörfer starten mit drei Erwachsenen in zwei Hütten. Bei einer Begegnung unterwegs werden zwei freie, nicht verwandte Erwachsene mit 50 % Wahrscheinlichkeit ein Paar. Über beiden Köpfen erscheinen Herzen. Nachwuchs und Zuzug erfolgen zu zufälligen Zeitpunkten. Jede Hütte bietet zwei Erwachsenenplätze und darf höchstens so viele Kinder beherbergen, wie dort Erwachsene wohnen. Bei der Geburt wird ein freier Erwachsenenplatz reserviert. Erst danach kommt Zuzug in Frage. Kinder werden separat gezählt und arbeiten erst nach drei Dorftagen. Wohnraum begrenzt das Wachstum. Es gibt weder eine feste Dorfgröße noch eine feste Kinderzahl je Paar. Für die Führung und ihre Nachfolge gelten weiterhin die eigenen Regeln.
 - Arbeitsplätze mit Kapazität, Priorität und Anforderungen. Verfügbare Figuren übernehmen passende Aufgaben; keine zwingende manuelle Zuweisung. Bei Wegfall des Arbeitsplatzes Rückkehr in Pool.
 - Arbeit sichtbar: Figuren bewegen sich zu Aufgaben, sammeln, liefern, produzieren. Keine unnötige Klickpflicht oder Individualbedürfnisse.
 
@@ -258,7 +258,7 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | ID | Entscheidung | Spätestens |
 |---|---|---|
 | D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Regionale Kultur neu wählen. Militärische Niederlage hat Vorrang, Ergebnis behalten und zur Zonenauswahl | PC-4 fest |
-| D02 | Bis PC-8 drei Bewohner, zwei je neuem Haus, maximal zehn ohne kostenlosen Ersatz. Danach zwei Wohnplätze je Hütte, heranwachsende Kinder vor Zuzug, keine feste Kinderzahl je Paar. | Zeitpunkt für Paarbildung, Wohnplatzvergabe und Übergang ins Arbeitsleben vor Umsetzung klären. |
+| D02 | PC-9 im Flusstal gemäß [Entscheidung 021](docs/decisions/021-PC9-Familien.md). Zwei Plätze je Hütte, Reservierung bei Geburt, drei Dorftage bis zur Arbeit. | Zufallsintervall im freien Spiel prüfen. Frühere Prototypen behalten ihre bisherigen Regeln. |
 | D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
 | D04 | Übergabe und Reserve gemäß ADR 007. Expedition einmalig, zugestellte Importe verfallen beim Neustart, laufende Lieferungen bleiben erhalten | PC-4 fest |
 | D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |

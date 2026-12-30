@@ -27,12 +27,17 @@ namespace Lumen.Simulation
         public int workerId;
         public int trainingKind;
         public int trainingTicksLeft;
+        public int nextResidentTick;
+        public int placesLeft;
     }
 
     [Serializable]
     public sealed class CivilianDto
     {
         public int travelLeft;
+        public int homeId;
+        public int partnerId,pairedAt,parentA,parentB,bornAt,reservedHomeId;
+        public bool dependent;
         public int id;
         public int owner;
         public int cell;
@@ -93,6 +98,7 @@ namespace Lumen.Simulation
     public sealed class ZoneSimulationDto
     {
         public string trailGrid;
+        public int householdVersion;
         public int difficulty;
         public int enemyPersonality;
         public string seedHex = "000000000000002A";
@@ -179,6 +185,8 @@ namespace Lumen.Simulation
                     sectorId = b.SectorId,
                     workerId = b.WorkerId,
                     trainingKind = (int)b.TrainingKind,
+                    nextResidentTick = b.NextResidentTick,
+                    placesLeft = b.PlacesLeft,
                     trainingTicksLeft = b.TrainingTicksLeft
                 };
             }
@@ -194,6 +202,10 @@ namespace Lumen.Simulation
                     cell = c.Cell,
                     from = c.From,
                     travelLeft = c.TravelLeft,
+                    homeId = c.HomeId,
+                    partnerId=c.PartnerId, pairedAt=c.PairedAt, parentA=c.ParentA, parentB=c.ParentB,
+                    bornAt=c.BornAt, dependent=c.Dependent,
+                    reservedHomeId=c.ReservedHomeId,
                     target = c.Target,
                     task = (int)c.Task,
                     item = c.Item,
@@ -236,6 +248,7 @@ namespace Lumen.Simulation
             return new ZoneSimulationDto
             {
                 trailGrid=Trails?.Save(),
+                householdVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
                 seedHex = Seed.ToString("X16"),
@@ -257,10 +270,16 @@ namespace Lumen.Simulation
             };
         }
 
-        public static ZoneSimulation RestoreFromSnapshot(ZoneRules rules, ZoneSimulationDto dto, int players=1, int enemies=1)
+        public static ZoneSimulation RestoreFromSnapshot(ZoneRules rules, ZoneSimulationDto dto, int players=1, int enemies=1,
+            int leaderCell=-1)
         {
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if(!rules.RiverCrossing && (dto.householdVersion!=0 ||
+               (dto.civilians!=null && Array.Exists(dto.civilians,c=>c.dependent || c.partnerId!=0 || c.homeId!=0 ||
+                   c.parentA!=0 || c.parentB!=0 || c.bornAt!=0 || c.pairedAt!=0 || c.reservedHomeId!=0)) ||
+               (dto.buildings!=null && Array.Exists(dto.buildings,b=>b.nextResidentTick!=0 || b.placesLeft!=0))))
+                throw new ArgumentException("Unexpected river households");
 
             ulong seed = ParseHex(dto.seedHex);
             ulong rngState = ParseHex(dto.rngStateHex);
@@ -335,6 +354,8 @@ namespace Lumen.Simulation
                     {
                         WorkerId = b.workerId,
                         TrainingKind = (UnitKind)b.trainingKind,
+                        NextResidentTick = b.nextResidentTick,
+                        PlacesLeft = b.placesLeft,
                         TrainingTicksLeft = b.trainingTicksLeft
                     });
                 }
@@ -349,6 +370,10 @@ namespace Lumen.Simulation
                     {
                         From = c.from,
                         TravelLeft = c.travelLeft,
+                        HomeId = c.homeId,
+                        PartnerId=c.partnerId, PairedAt=c.pairedAt, ParentA=c.parentA, ParentB=c.parentB,
+                        BornAt=c.bornAt, Dependent=c.dependent,
+                        ReservedHomeId=c.reservedHomeId,
                         Target = c.target,
                         Task = (CivilianJob)c.task,
                         Item = c.item,
@@ -389,6 +414,7 @@ namespace Lumen.Simulation
             if(rules.RiverCrossing)
             {
                 sim.Trails.Load(dto.trailGrid);
+                sim.RestoreHouseholds(dto.householdVersion,leaderCell);
                 foreach(var c in sim.civilians)
                     if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target) ||
                         (uint)c.TravelLeft>TravelTicks(c.From,c.Cell,sim.Rules.workerStepTicks))
@@ -445,7 +471,8 @@ namespace Lumen.Simulation
             int spawnCell = store != null ? DoorOf(store.Cell) : Lane(sectors[HomeSector(faction)].CenterCell);
             for (int w = 0; w < extraWorkers; w++)
             {
-                if (ActiveCivilianCount(faction) >= Rules.populationLimit) break;
+                // The river is the origin of the expedition. Its beds are allocated locally.
+                if (Trails!=null || ActiveCivilianCount(faction) >= Rules.populationLimit) break;
                 SpawnCivilian(faction, spawnCell);
             }
             for (int m = 0; m < meleeFighters; m++)
@@ -505,7 +532,7 @@ namespace Lumen.Simulation
                 int remove = currentWorkers - legacyWorkerCount;
                 for (int i = civilians.Count - 1; i >= 0 && remove > 0; i--)
                 {
-                    if (civilians[i].Owner == FactionId.Player && civilians[i].IsActive)
+                    if (civilians[i].Owner == FactionId.Player && civilians[i].CanWork)
                     {
                         civilians[i].Task = CivilianJob.Exited;
                         remove--;

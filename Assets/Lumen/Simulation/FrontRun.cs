@@ -58,11 +58,11 @@ namespace Lumen.Simulation
         public DifficultyLevel LastDifficulty {get; private set;}
         public AiPersonality LastProfile {get; private set;}
 
-        public FrontRun Next(DifficultyLevel level,AiPersonality profile)
+        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42)
         {
             if(!Ended && !Peaceful) throw new InvalidOperationException("Match still active");
             if(Health==0) { level=Zone.Difficulty; profile=Zone.EnemyPersonality; }
-            var next=new FrontRun(Zone.Rules,level,profile)
+            var next=new FrontRun(Zone.Rules,level,profile,seed)
             {
                 Defeats=Defeats,LastDefeatTick=LastDefeatTick,LastDifficulty=LastDifficulty,LastProfile=LastProfile
             };
@@ -98,7 +98,7 @@ namespace Lumen.Simulation
                s.ai.personality!=s.zone.enemyPersonality || (uint)s.zone.difficulty>3 ||
                (uint)s.ai.personality>3 || s.zone.tick<0 || (uint)s.zone.outcome>2 ||
                s.ai.lastPlanTick>s.zone.tick) throw new ArgumentException("Invalid front data");
-            Zone=ZoneSimulation.RestoreFromSnapshot(rules,s.zone);
+            Zone=ZoneSimulation.RestoreFromSnapshot(rules,s.zone,leaderCell:CellAt(s.x,s.z));
             Zone.EnableNileSources(CellAt(s.x,s.z));
             carrier=new CivilianEntity(s.people?.version==2?s.people.leaderId:Founder,Player,0,Camp.Stock.Length);
             ai=ZoneAiController.RestoreFromState(s.ai);

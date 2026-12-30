@@ -2,23 +2,31 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-8 ergänzt Tagesabläufe für die Bewohner der ersten Solo-Zone und eine Dorfübersicht. Landschaft und Straßenbau bleiben erhalten. Die Raumfahrtetappe M7 ruht.
+**Stand am 30.12.2026** · PC-9 ergänzt Familien der Dorfbewohner und Wohnplätze in der ersten Solo-Zone. Die Dorfübersicht zeigt Erwachsene, Kinder, Beziehungen und reservierte Plätze. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-8 ausprobieren
+## PC-9 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC8.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-8 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC8/`. PC-8 schreibt die lokalen Solo-Spielstände aus PC-6 und PC-7 weiter.
+Das lokale Testpaket `Builds/LUMEN-PC9-Zufall.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-9 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC9/`. Die bisherigen Solo-Spielstände aus PC-6 bis PC-8 werden weiterverwendet.
 
 ### Das Dorf beobachten
 
-1. Mit **N** das Dorfleben öffnen. Die Liste zeigt Name, Tätigkeit, Ladung und Auftrag. Die Simulation läuft weiter. Eine Zeile anklicken, um den Auftrag zu ändern. Mit **E** geht das auch direkt bei einer Person im Dorf.
+1. Mit **N** das Dorfleben öffnen. Die Liste zeigt Name, Tätigkeit, Ladung, Auftrag und Wohnort. Die Simulation läuft weiter. Eine Zeile anklicken, um den Auftrag zu ändern. Mit **E** geht das auch direkt bei einer Person im Dorf.
 2. Zum Ausprobieren anfangs mehreren Personen Holz zuweisen. Ein einzelnes Vorkommen kann nur einmal gleichzeitig reserviert werden. Wer gerade keine Arbeit übernehmen kann, geht dem Tagesablauf nach.
 3. Freie Bewohner halten sich morgens am Lager auf, treffen sich mittags, ruhen sich nachmittags aus und gehen abends zur Hütte oder zum Lager. Im Versuch dauert jeder Abschnitt 15 Sekunden. Die Beleuchtung bleibt gleich.
 4. Einer freien Person einen verfügbaren Auftrag geben oder auf **Auto** zurückstellen. Freie Bewohner übernehmen Arbeit sofort. Wer bereits Waren trägt, liefert sie zuerst ab.
 
-Der Hausbau bringt in PC-8 weiterhin zwei Erwachsene. Familien der übrigen Bewohner und die Umstellung auf Wohnplätze sind für den nächsten Ausbau festgelegt. [Entscheidung 020](docs/decisions/020-PC8-Dorfleben.md) · [Prüfbericht](docs/test-reports/PC-8.md)
+### Eine Dorffamilie beobachten
+
+Beide Dörfer beginnen mit drei Erwachsenen und zwei Hütten. Ein Erwachsenenplatz ist frei. Lass die Bewohner arbeiten und achte am Lager auf Begegnungen. Wenn sich zwei ungebundene Erwachsene unterwegs füreinander entscheiden, erscheinen kurz rote Herzen. Für die eigene Partnerwahl mit **F** sind Personen in einer Beziehung und Kinder ausgeschlossen.
+
+Mit **B** eine weitere Hütte für zwei Erwachsene bauen. Für jeden neuen Platz wird die Wartezeit einzeln ausgelost, vorläufig zwischen 15 und 45 Spielsekunden. Jede neue Flusstal-Partie startet mit einer eigenen Zufallsfolge. Beim Laden bleiben die Termine erhalten. Nachwuchs aus dem Dorf hat Vorrang. Sind die Voraussetzungen dafür nicht erfüllt, zieht ein Erwachsener zu. Die frühere Zahl von zehn Bewohnern begrenzt das Flusstal nicht mehr.
+
+Mit **N** den Wohnort prüfen. Bei Kindern zeigt die Zahl hinter dem Pfeil die für später reservierte Hütte. Nach drei Dorftagen, aktuell drei Spielminuten, zieht das Kind dort als Erwachsener ein und kann arbeiten. Die eigene Nachfolge unter **J** und der Stammbaum unter **K** bleiben unabhängig.
+
+[Regeln der Dorffamilien](docs/decisions/021-PC9-Familien.md) · [Prüfbericht PC-8](docs/test-reports/PC-8.md) · [Prüfbericht PC-9](docs/test-reports/PC-9.md)
 
 ### Das Flusstal erkunden
 

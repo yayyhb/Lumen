@@ -100,7 +100,9 @@ namespace Lumen
                 return;
             }
             if(allianceMode) { LaunchAlliance(); return; }
-            var run=World.Ended || World.Peaceful?World.Next(level,profile):new FrontRun(rules,level,profile);
+            // Draw once at campaign creation. Checkpoints and saves retain the whole schedule.
+            ulong seed=rules.RiverCrossing?System.BitConverter.ToUInt64(System.Guid.NewGuid().ToByteArray(),0):42UL;
+            var run=World.Ended || World.Peaceful?World.Next(level,profile,seed):new FrontRun(rules,level,profile,seed);
             run.CreatePeople(draft);
             float yaw=rules.RiverCrossing?0:32;
             if(!Write(run,yaw,9)) return;

@@ -97,6 +97,8 @@ namespace Lumen
             }
             catch(Exception e) { loadError=true; Debug.LogWarning("Valley load: "+e.Message); }
             Present(new FrontRun(rules,level,profile),32,9,false);
+            if(riverCrossing && Application.isBatchMode && Array.IndexOf(Environment.GetCommandLineArgs(),"-lumenVillageCheck")>=0)
+                StartCoroutine(CheckVillagePanel());
         }
 
         void Present(FrontRun run,float yaw,float tilt,bool live)
@@ -237,6 +239,7 @@ namespace Lumen
             }
             if(aim==Aim.Worker && Zone.CivilianById(target).Owner==Own)
             {
+                if(Zone.CivilianById(target).Dependent) { Open(Page.Routine); return; }
                 worker=target;
                 Open(Page.Camp);
             }
@@ -311,7 +314,7 @@ namespace Lumen
             foreach(var cell in Zone.Rocks) Hit(Aim.None,-1,Point(cell),2.65f,1.27f);
             foreach(var c in Zone.Civilians)
                 if(c.IsActive && World.Visible(c.Cell)) Hit(Aim.Worker,c.Id,view.ActorPoint(c.Id),.85f,
-                    Zone.ActivityOf(c)==VillageActivity.Resting?1.19f:1.78f);
+                    (Zone.ActivityOf(c)==VillageActivity.Resting?1.19f:1.78f)*(c.Dependent?.62f:1f));
             foreach(var u in Zone.Fighters)
                 if(u.State==UnitState.Active && World.Visible(u.Cell)) Hit(Aim.Fighter,u.Id,view.ActorPoint(u.Id),.9f,1.9f);
         }

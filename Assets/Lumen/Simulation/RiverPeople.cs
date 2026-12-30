@@ -31,6 +31,7 @@ namespace Lumen.Simulation
     public sealed class Traveller
     {
         public int id,key,age;
+        public string partnerName;
         public string name,culture;
     }
 
@@ -49,7 +50,8 @@ namespace Lumen.Simulation
         {
             var copy=(PeopleState)MemberwiseClone();
             copy.look=look?.Copy();
-            copy.travellers=Array.ConvertAll(travellers,t=>new Traveller{id=t.id,key=t.key,name=t.name,age=t.age,culture=t.culture});
+            copy.travellers=Array.ConvertAll(travellers,t=>new Traveller{id=t.id,key=t.key,name=t.name,age=t.age,
+                culture=t.culture,partnerName=t.partnerName});
             copy.relatives=(int[])relatives.Clone();
             return copy;
         }
@@ -113,14 +115,17 @@ namespace Lumen.Simulation
             foreach(var t in data.travellers)
                 if(t==null || Zone.CivilianById(t.id)?.Owner!=Player || t.age<18 || t.key<=0 ||
                    t.key>=data.region*1000000 || !keys.Add(t.key) || !slots.Add(t.id) ||
-                   !RiverScenario.NameAllowed(t.name) || !RiverScenario.Known(t.culture))
+                   !RiverScenario.NameAllowed(t.name) || !RiverScenario.Known(t.culture) ||
+                   (!string.IsNullOrEmpty(t.partnerName) && (!RiverScenario.NameAllowed(t.partnerName) || data.companion==t.id)))
                     throw new ArgumentException("Invalid traveller");
             var c=Zone.CivilianById(data.companion);
-            if(data.companion!=-1 && (c==null || c.Owner!=Player || (!c.IsActive && !Ended && data.stage!=BondStage.Married)))
+            if(data.companion!=-1 && (c==null || c.Owner!=Player || c.Dependent || c.PartnerId!=0 ||
+               (!c.IsActive && !Ended && data.stage!=BondStage.Married)))
                 throw new ArgumentException("Missing resident");
             if(data.store!=-1 && Zone.BuildingById(data.store)?.Kind!=BuildingKind.Store)
                 throw new ArgumentException("Missing bench site");
             people=data.Copy();
+            if(Zone.Trails!=null) Zone.LeaderFamily=id=>Companion==id || IsRelative(id);
             if(data.companion>0 && IsRelative(data.companion)) throw new ArgumentException("Related partner");
         }
 
@@ -130,7 +135,21 @@ namespace Lumen.Simulation
             return people.region*1000000+id;
         }
 
-        public bool IsRelative(int id)=>people!=null && Array.IndexOf(people.relatives,ResidentKey(id))>=0;
+        public string PartnerName(int id)
+        {
+            if(people==null) return null;
+            foreach(var t in people.travellers) if(t.id==id) return t.partnerName;
+            var c=Zone.CivilianById(id);
+            return c!=null && c.PartnerId!=0?Person(c.PartnerId).Name:null;
+        }
+
+        public bool IsRelative(int id)
+        {
+            if(people==null) return false;
+            foreach(int relative in people.relatives)
+                if(relative==ResidentKey(id) || (Zone.Trails!=null && Zone.Related(id,relative))) return true;
+            return false;
+        }
 
         // Stable spawn order includes former residents, so a departure never renames anybody.
         public Resident Person(int id)
@@ -144,7 +163,10 @@ namespace Lumen.Simulation
                 {
                     foreach(var t in people.travellers) if(t.id==id) return new Resident(id,t.name,t.culture,t.age);
                     string culture=people.region!=2 && index%3==2?RiverScenario.Other(people.home):people.home;
-                    return new Resident(id,Names[(index+people.region*3)%Names.Length],culture,22+(index*7)%19);
+                    string name=Names[(index+people.region*3)%Names.Length];
+                    if(index>=Names.Length) name+=" "+(index/Names.Length+1);
+                    if(c.ParentA>0) culture=Person(c.ParentA).Culture;
+                    return new Resident(id,name,culture,c.Dependent?0:c.ParentA>0?18:22+(index*7)%19);
                 }
                 index++;
             }
@@ -189,7 +211,7 @@ namespace Lumen.Simulation
                 return ZoneResult.Ok;
             }
             if(!WithinReach(id) || Person(id).Age<18) return ZoneResult.BadSite;
-            if(IsRelative(id)) return ZoneResult.Invalid;
+            if(IsRelative(id) || !string.IsNullOrEmpty(PartnerName(id))) return ZoneResult.Invalid;
             if(action==VillageAction.Meet && Bond==BondStage.None)
             {
                 people.companion=id;

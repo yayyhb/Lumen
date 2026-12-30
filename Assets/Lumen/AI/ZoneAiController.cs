@@ -67,10 +67,11 @@ namespace Lumen.AI
         {
             int workshops = CountBuildings(obs, BuildingKind.Workshop);
             int homes = CountBuildings(obs, BuildingKind.Home);
+            if(sim.Trails!=null) homes=Math.Max(0,homes-2);
             int barracks = CountBuildings(obs, BuildingKind.Barracks);
             int desiredWorkshops = personality == AiPersonality.Economic ? 2 : 1;
             int desiredWorkers = personality == AiPersonality.Economic
-                ? Math.Min(sim.Rules.populationLimit, diff.targetWorkers + 2)
+                ? (sim.Trails==null?Math.Min(sim.Rules.populationLimit, diff.targetWorkers + 2):diff.targetWorkers+2)
                 : diff.targetWorkers;
             int desiredArmy = personality == AiPersonality.Defensive
                 ? diff.targetArmy + 1
@@ -128,7 +129,8 @@ namespace Lumen.AI
             }
 
             // 9. Additional housing up to difficulty worker target.
-            if (obs.ActiveCivilians < desiredWorkers && homes < 3 && TryBuildInOwnedSector(sim, obs, BuildingKind.Home))
+            bool needsHousing=sim.Trails!=null?sim.AdultCapacity(faction)<desiredWorkers:obs.ActiveCivilians<desiredWorkers && homes<3;
+            if (needsHousing && TryBuildInOwnedSector(sim, obs, BuildingKind.Home))
                 return;
 
             // 10. Further expansion into adjacent neutral sectors.

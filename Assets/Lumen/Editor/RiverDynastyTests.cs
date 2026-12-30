@@ -205,7 +205,7 @@ namespace Lumen.Editor
         internal static void Preview(Camera camera,string title)
         {
             var old=RenderTexture.active;
-            bool river=title.StartsWith("PC7-") || title.StartsWith("PC8-");
+            bool river=title.StartsWith("PC7-") || title.StartsWith("PC8-") || title.StartsWith("PC9-");
             int width=river?1280:960,height=width*9/16;
             var target=RenderTexture.GetTemporary(width,height,24);
             var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);

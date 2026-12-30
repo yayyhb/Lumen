@@ -20,10 +20,10 @@ namespace Lumen.Editor
             if(!ok) throw new InvalidOperationException("PC6 FAIL "+reason);
         }
 
-        static Dynasty Start()
+        static Dynasty Start(ulong seed=42)
         {
             var rules=ValleyFront.CrossingRules();
-            var run=new FrontRun(rules,0,0);
+            var run=new FrontRun(rules,0,0,seed);
             run.CreatePeople(new PeopleState{profileName="Test",leaderName="Ari",look=new LeaderLook(),
                 home=RiverScenario.Pfyn,rival=RiverScenario.Cortaillod});
             return new Dynasty(ValleyFront.ReadCatalog(),rules,run);
@@ -67,10 +67,12 @@ namespace Lumen.Editor
             save.Write(game,0,9,false);
             var restored=save.Load(out _);
             Check(restored.World.Zone.ComputeStateHash()==zone.ComputeStateHash(),"road save");
-            int original=zone.Trails.At(1200,1020);
+            // The route north now carries village traffic. Walk a separate spur for regrowth.
+            for(int i=0;i<14;i++) game.Step(100,0);
+            int original=zone.Trails.At(1710,70);
             for(int i=0;i<600;i++) zone.Advance();
             Check(zone.Trails.At(1200,220)==Footpaths.Road && original>0 &&
-                zone.Trails.At(1200,1020)<original,"persistent road and regrowth");
+                zone.Trails.At(1710,70)<original,"persistent road and regrowth");
             Debug.Log("PC6 PASS roads, migration, cost, regrowth, diagonal and corner");
         }
 
@@ -80,15 +82,20 @@ namespace Lumen.Editor
         static void TestVillage(DynastySave save)
         {
             var start=Start();
-            Check(start.World.Command(new ZoneCommand{Kind=ZoneCommandKind.Build,
-                Cell=Id(5,1),BuildingKind=BuildingKind.Home})==ZoneResult.Ok,"PC8 hut");
-            // A full timber store leaves all five residents free without a pause or artificial job.
             var data=start.Export();
-            data.active.zone.factions[0].stock[0]=start.World.Zone.CapacityOf(FactionId.Player);
+            // Isolate PC-8 routines from new arrivals. Add two adults on an old-style hut.
+            var prior=OldVillage();
+            var z=data.active.zone;
+            z.buildings=z.buildings.Append(prior.buildings.Last()).ToArray();
+            z.civilians=z.civilians.Concat(prior.civilians.Skip(6)).ToArray();
+            z.nextEntityId=prior.nextEntityId;
+            foreach(var b in z.buildings) b.nextResidentTick=b.placesLeft=0;
+            foreach(var c in z.civilians.Skip(6)) c.homeId=z.buildings.Last().id;
+            z.factions[0].stock[0]=start.World.Zone.CapacityOf(FactionId.Player);
             var game=new Dynasty(ValleyFront.ReadCatalog(),ValleyFront.CrossingRules(),data);
             var zone=game.World.Zone;
             var own=zone.Civilians.Where(c=>c.Owner==FactionId.Player).ToArray();
-            Check(own.Length==5 && own.Count(c=>zone.HomeOf(c)!=null)==2,"PC8 existing housing");
+            Check(own.Length==5 && own.All(c=>zone.HomeOf(c)!=null),"PC9 existing housing");
             foreach(var c in own) Check(game.World.Command(Priority(c,0))==ZoneResult.Ok,"PC8 priority");
             int span=ZoneSimulation.PeriodSeconds*zone.Rules.tickHz;
             void Until(int tick)
@@ -115,13 +122,150 @@ namespace Lumen.Editor
             Until(span*3+45);
             Check(game.World.Camp.Stock[1]==stone+1 && game.World.Camp.Incoming[1]==0,
                 "PC8 complete reserved job once");
-            Check(own.Count(c=>zone.ActivityOf(c)==VillageActivity.AtHome)==2 &&
-                  own.Count(c=>zone.ActivityOf(c)==VillageActivity.AtStore)==3,"PC8 homes and founders");
+            Check(own.All(c=>zone.ActivityOf(c)==VillageActivity.AtHome),"PC9 return to huts");
             Check(zone.Faction(FactionId.Enemy).CommandsExecuted>0,"PC8 AI still active");
             Debug.Log("PC8 PASS five residents, conversation, save, rest, work priority, cargo, homes and AI");
         }
 
-        [MenuItem("LUMEN/Test PC-8 Village")]
+        static ZoneSimulationDto OldVillage()
+        {
+            var run=Start().World;
+            Check(run.Command(new ZoneCommand{Kind=ZoneCommandKind.Build,Cell=Id(5,1),BuildingKind=BuildingKind.Home})==ZoneResult.Ok,"PC9 hut");
+            for(int i=0;i<5;i++) run.Zone.Advance();
+            var old=run.Zone.ExportSnapshot();
+            old.householdVersion=0;
+            old.buildings=old.buildings.Where(b=>b.kind!=(int)BuildingKind.Home || b.cell==Id(5,1)).ToArray();
+            foreach(var c in old.civilians) c.homeId=0;
+            var hut=old.buildings.Last();
+            hut.nextResidentTick=hut.placesLeft=0;
+            // PC-8 created both adults immediately after the new building.
+            int door=DoorOf(hut.cell);
+            foreach(int id in new[]{hut.id+1,hut.id+2})
+            {
+                old.civilians=old.civilians.Append(new CivilianDto{id=id,cell=door,from=door,target=door,
+                    item=-1,targetBuildingId=-1,targetDepositCell=-1,preferredResource=-1}).ToArray();
+                old.nextEntityId=id+1;
+            }
+            return old;
+        }
+
+        static void TestHousing()
+        {
+            var rules=ValleyFront.CrossingRules();
+            var old=OldVillage();
+            var occupied=RestoreFromSnapshot(rules,old,leaderCell:Id(1,3));
+            Check(occupied.IsPlotFree(Id(1,3)) && occupied.Civilians.All(c=>occupied.HomeOf(c)!=null),
+                "PC9 migration keeps leader location clear");
+            var migrated=RestoreFromSnapshot(rules,old);
+            var current=migrated.ExportSnapshot();
+            var hut=current.buildings.Single(b=>b.cell==Id(5,1));
+            Check(current.householdVersion==1 && current.civilians.Count(c=>c.homeId==hut.id)==2 &&
+                current.civilians.All(c=>c.homeId!=0 && c.partnerId==0 && !c.dependent) &&
+                current.civilians.Length==old.civilians.Length && current.civilians[0].task==old.civilians[0].task &&
+                current.factions[0].incoming.SequenceEqual(old.factions[0].incoming),"PC9 legacy households and reservations");
+            var copy=RestoreFromSnapshot(rules,current);
+            void Reject(string reason)
+            {
+                try { RestoreFromSnapshot(rules,current); }
+                catch(ArgumentException) { return; }
+                throw new InvalidOperationException("PC9 accepted "+reason);
+            }
+            int own=current.civilians[0].homeId;
+            current.civilians[0].homeId=hut.id;
+            Reject("overfilled hut");
+            current.civilians[0].homeId=own;
+            current.civilians[1].homeId=hut.id;
+            Reject("opposing owner");
+            current.civilians[1].homeId=copy.Civilians[1].HomeId;
+            current.householdVersion=99;
+            Reject("unknown household version");
+            for(int i=0;i<90;i++) { copy.Advance(); migrated.Advance(); }
+            Check(copy.ComputeStateHash()==migrated.ComputeStateHash(),"PC9 continued work after migration");
+            Debug.Log("PC9 PASS PC8 housing migration, capacity, owners, version and continued work");
+        }
+
+        static Dynasty Encounter()
+        {
+            var data=Start().Export();
+            var z=data.active.zone;
+            z.outcome=(int)ZoneOutcome.Victory;
+            z.outcomeTriggeredCount=1;
+            z.outcomeTick=0;
+            z.rngStateHex="2A";
+            z.civilians[0].from=Id(2,2);
+            z.civilians[0].travelLeft=1;
+            foreach(var home in z.buildings) if(home.nextResidentTick>0) home.nextResidentTick=8;
+            var game=new Dynasty(ValleyFront.ReadCatalog(),ValleyFront.CrossingRules(),data);
+            game.Step();
+            return game;
+        }
+
+        static void TestFamilies(DynastySave save)
+        {
+            var fresh=Start(810923);
+            int[] Schedule(Dynasty d)=>d.World.Zone.Buildings.Where(b=>b.NextResidentTick>0)
+                .Select(b=>b.NextResidentTick).ToArray();
+            var times=Schedule(fresh);
+            int period=PeriodSeconds*fresh.World.Zone.Rules.tickHz;
+            Check(times.Length==2 && times.All(t=>t>=period && t<=3*period) &&
+                !times.SequenceEqual(Schedule(Start())) && times.SequenceEqual(Schedule(Start(810923))),
+                "PC9 timing across seeds");
+            for(int i=0;i<30;i++) fresh.Step();
+            save.Write(fresh,0,9,false);
+            var loaded=save.Load(out _);
+            Check(loaded.World.Zone.Seed==810923 && times.SequenceEqual(Schedule(loaded)),"PC9 timing across save");
+            for(int i=30;i<=times.Max();i++) { fresh.Step(); loaded.Step(); }
+            Check(fresh.World.Zone.ComputeStateHash()==loaded.World.Zone.ComputeStateHash(),"PC9 timed arrivals after load");
+            Debug.Log("PC9 PASS random timing, repeatability and saved arrivals");
+            var game=Encounter();
+            var run=game.World;
+            var z=run.Zone;
+            const FactionId own=FactionId.Player;
+            Check(z.AdultCapacity(own)==4 && z.ActiveCivilianCount(own)==3 && z.Children(own)==0 &&
+                z.Civilians[0].PartnerId==z.Civilians[2].Id && z.Civilians[2].PartnerId==z.Civilians[0].Id,"PC9 encounter");
+            save.Write(game,0,9,false);
+            var copy=save.Load(out _);
+            while(z.Tick<8) { game.Step(); copy.Step(); }
+            Check(z.ComputeStateHash()==copy.World.Zone.ComputeStateHash(),"PC9 pending household");
+            var child=z.Civilians.Single(c=>c.Owner==own && c.Dependent);
+            Check(z.ActiveCivilianCount(own)==3 && child.ParentA==z.Civilians[0].Id &&
+                child.ReservedHomeId!=child.HomeId && child.ReservedHomeId!=0 &&
+                run.Command(Priority(child,0))==ZoneResult.Invalid && !child.CanWork && run.Person(child.Id).Age<18,
+                "PC9 protected child and separate adult place");
+            Check(z.Children(FactionId.Enemy)==0 && z.ActiveCivilianCount(FactionId.Enemy)==4,"PC9 immigration without pair");
+            Check(game.Heir==null && run.Bond==BondStage.None,"PC9 no automatic heir");
+            var travel=game.Plan();
+            travel.extraWorkers=1;
+            var highland=game.PrepareTravel(travel,0,0);
+            Check(highland!=null && highland.World.People.travellers.Length==1 &&
+                highland.World.People.travellers[0].partnerName==run.Person(z.Civilians[2].Id).Name &&
+                highland.Road.Workers(0)==2,"PC9 travel preserves partnership and counts only working adults");
+            save.Write(highland,0,9,false);
+            Check(save.Load(out _).Road.Workers(0)==2,"PC9 legacy count");
+            var broken=z.ExportSnapshot();
+            var invalid=broken.civilians.Single(c=>c.id==child.Id);
+            invalid.reservedHomeId=child.HomeId;
+            bool rejected=false;
+            try { RestoreFromSnapshot(z.Rules,broken); } catch(ArgumentException) { rejected=true; }
+            Check(rejected,"PC9 duplicate reservation");
+            invalid.reservedHomeId=child.ReservedHomeId;
+            invalid.parentB=child.Id;
+            rejected=false;
+            try { RestoreFromSnapshot(z.Rules,broken); } catch(ArgumentException) { rejected=true; }
+            Check(rejected,"PC9 cyclic ancestry");
+            save.Write(game,0,9,true);
+            copy=save.Load(out _);
+            int reserved=child.ReservedHomeId;
+            while(z.Tick<child.BornAt+z.ChildhoodTicks-1) { game.Step(); copy.Step(); }
+            Check(!child.CanWork && child.Task==CivilianJob.Idle && z.Children(own)==1,"PC9 full childhood");
+            game.Step(); copy.Step();
+            Check(z.ComputeStateHash()==copy.World.Zone.ComputeStateHash() && z.ActiveCivilianCount(own)==4 &&
+                child.CanWork && child.HomeId==reserved && child.ReservedHomeId==0 && z.Children(own)==0 &&
+                run.Command(Priority(child,1))==ZoneResult.Ok,"PC9 adult after three days");
+            Debug.Log("PC9 PASS couple, child, arrival, reservation, blocked work, three days and replay");
+        }
+
+        [MenuItem("LUMEN/Test PC-9 Village")]
         public static void CheckAll()
         {
             var game=Start();
@@ -197,6 +341,8 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS trail diagonal="+first+" repeat="+twice+" idle, branch, workers and fog");
             TestRoad(save);
             TestVillage(save);
+            TestHousing();
+            TestFamilies(save);
 
             var settled=Start().Export();
             settled.active.zone.outcome=1;
@@ -210,15 +356,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-8 Windows x64")]
+        [MenuItem("LUMEN/Build PC-9 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC8/LUMEN.exe";
+            const string path="Builds/Windows-PC9/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC8 PASS Windows x64");
+            Debug.Log("PC9 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -271,7 +417,7 @@ namespace Lumen.Editor
                 {
                     p.SendMessage("Sync");
                     camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,yaw,0));
-                    RiverDynastyTests.Preview(camera,"PC8-"+name);
+                    RiverDynastyTests.Preview(camera,"PC9-"+name);
                 }
                 Shot("village",3,-23);
                 var tiles=p.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Wildflower meadow").ToArray();
@@ -324,6 +470,25 @@ namespace Lumen.Editor
                 for(int i=0;i<18;i++) p.Campaign.Step(0,100);
                 Check(RiverMap.OnRiver(CellZ(p.World.Cell)),"bridge viewpoint");
                 Shot("river",9,83);
+                foreach(var o in p.GetComponentsInChildren<Transform>())
+                    if(o.name=="PC2 Valley" || o.name=="Hands") o.gameObject.SetActive(false);
+                var test=Encounter();
+                using(var village=new FrontView(p.transform,camera,test.World))
+                {
+                    void PreviewFamily(string label,float yaw)
+                    {
+                        village.Sync(0,BuildingKind.None,-1,false,new System.Collections.Generic.HashSet<int>(),-1);
+                        camera.transform.SetPositionAndRotation(FrontView.Feet(test.World)+Vector3.up*1.63f,Quaternion.Euler(5,yaw,0));
+                        RiverDynastyTests.Preview(camera,"PC9-"+label);
+                    }
+                    PreviewFamily("hearts",-29);
+                    Check(p.GetComponentsInChildren<Transform>().Count(t=>t.name=="Heart")==2,"PC9 two hearts");
+                    while(test.World.Zone.Tick<36) test.Step();
+                    PreviewFamily("child",-32);
+                    Check(!p.GetComponentsInChildren<Transform>().Any(t=>t.name=="Heart"),"PC9 hearts clear");
+                    Check(p.GetComponentsInChildren<Transform>().Any(t=>t.name.StartsWith("Resident ") && t.localScale.x<.7f),"PC9 child model");
+                    Debug.Log("PC9 PASS PlayMode hearts and child");
+                }
                 Debug.Log("PC8 PASS PlayMode residents, spacing, meadow, roads, bank and water. Active tiles "+active+" / "+riverTiles);
                 SessionState.SetBool(Key+"ok",true);
             }

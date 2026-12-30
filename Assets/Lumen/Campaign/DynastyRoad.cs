@@ -57,7 +57,11 @@ namespace Lumen.Campaign
                 var from=catalog.Zones[i];
                 var to=catalog.Zones[i+1];
                 if(dto==null || trip==null || dto.isMaterialized || dto.zoneId!=from.id || dto.epochId!=from.epochId ||
-                   dto.activeWorkers<1 || dto.activeWorkers>stone.populationLimit || dto.capacity<=0 ||
+                   dto.activeWorkers<1 || dto.capacity<=0 ||
+                   (i==0 && stone.RiverCrossing?dto.lastSimSnapshot?.civilians==null ||
+                       Array.FindAll(dto.lastSimSnapshot.civilians,c=>c!=null && c.owner==(int)Own &&
+                           !c.dependent && c.task<(int)CivilianJob.Fleeing).Length!=dto.activeWorkers:
+                       dto.activeWorkers>stone.populationLimit) ||
                    dto.reservePercent!=catalog.Legacy.reservePercent || !Amounts(dto.stock,4) ||
                    dto.exportEnabled?.Length!=4 || !Amounts(dto.totalGatheredLegacy,3) ||
                    !Amounts(dto.totalConsumedLegacy,4) || !Amounts(dto.totalExported,4) ||
