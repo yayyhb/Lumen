@@ -51,7 +51,7 @@ namespace Lumen.Editor
             return new CampaignSession(catalog, rules, flux, mgr, storage, "m4_save.json");
         }
 
-        static void WinActiveZoneQuickly(CampaignSession camp)
+        internal static void WinActiveZoneQuickly(CampaignSession camp)
         {
             var sim = camp.ActiveSession.Sim;
             // Ensure enough stock for Barracks + 1 Melee fighter via fair gathering or test startPackage
@@ -109,7 +109,7 @@ namespace Lumen.Editor
         static void TestCatalogValidationAndSecondZoneUnlock()
         {
             var catalog = LoadCatalog();
-            Expect(catalog.Zones.Count == 2, "Two Stone Age zones configured");
+            Expect(Array.FindAll(catalog.Data.zones,z=>z.epochId=="epoch_stone").Length == 2, "Two Stone Age zones configured");
             Expect(catalog.Epochs.Count == 2 && catalog.GetEpoch("epoch_stone").nextEpochId == "epoch_bronze", "Stone -> Bronze epoch configured");
 
             var rules = LoadZoneRules();

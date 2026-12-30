@@ -47,7 +47,7 @@ namespace Lumen.Campaign
 
     // Coordinates multi-zone campaign, epoch transition gating, voluntary legacy revisits,
     // real-surplus legacy exports, atomic expedition transfers, and D04c timeline-bound rewinds.
-    public sealed class CampaignSession
+    public sealed partial class CampaignSession
     {
         readonly ZoneRules baseZoneRules;
         readonly FluxRules fluxRules;
@@ -109,12 +109,14 @@ namespace Lumen.Campaign
         public bool IsZoneWon(string zoneId) => wonZoneIds.Contains(zoneId ?? "");
         public bool HasLegacy(string zoneId) => legacies.ContainsKey(zoneId ?? "");
 
-        ZoneRules BuildRulesForZone(ZoneDefinition zdef)
+        public static ZoneRules BuildRulesForZone(ZoneRules baseZoneRules, ZoneDefinition zdef)
         {
             // Clone base rules and apply zone-specific deposit & starting package data.
             var clone = new ZoneRules
             {
-                contentVersion = baseZoneRules.contentVersion,
+                contentVersion = zdef.metalwork==null ? baseZoneRules.contentVersion : "0.6.0-nile-1",
+                Metalwork = zdef.metalwork,
+                EpochId = zdef.epochId,
                 status = baseZoneRules.status,
                 tickHz = baseZoneRules.tickHz,
                 attackIntervalTicks = baseZoneRules.attackIntervalTicks,
@@ -138,7 +140,7 @@ namespace Lumen.Campaign
                 barracksCost = (int[])baseZoneRules.barracksCost.Clone(),
                 units = baseZoneRules.units,
                 formations = baseZoneRules.formations,
-                techs = baseZoneRules.techs,
+                techs = zdef.metalwork?.techs ?? baseZoneRules.techs,
                 difficulties = baseZoneRules.difficulties
             };
             clone.Validate();
@@ -196,11 +198,18 @@ namespace Lumen.Campaign
             var check = ValidateExpedition(effective);
             if (check != ExpeditionResult.Ok) return check;
 
-            var zoneRules = BuildRulesForZone(zdef);
+            var zoneRules = BuildRulesForZone(baseZoneRules,zdef);
             ulong seed = seedOverride ?? (ulong)zdef.defaultSeed;
+            var inherited=new List<string>();
+            foreach(var tech in zoneRules.techs)
+                if(completedKeyTechIds.Contains(tech.id)) inherited.Add(tech.id);
+            var prior=new List<string>();
+            foreach(var z in Catalog.Zones)
+                if(z.epochId==zdef.epochId && IsZoneWon(z.id) && z.id!=targetZoneId) prior.Add(z.id);
             var session = new TimelineSession(
                 zoneRules, fluxRules, saveManager, storage, savePath,
-                difficulty, personality, seed, GameMode.Campaign, targetZoneId, Meta);
+                difficulty, personality, seed, GameMode.Campaign, targetZoneId, Meta,
+                new FactionResearchDto { completedTechIds=inherited.ToArray() },prior);
 
             // Atomic Expedition transfer: debit source legacy, log unique TransactionId, credit destination!
             int totalGoods = effective.goods[0] + effective.goods[1] + effective.goods[2] + effective.goods[3];
@@ -242,8 +251,28 @@ namespace Lumen.Campaign
             ActiveZoneId = targetZoneId;
             ActiveZoneIsLegacyRevisit = false;
             campaignCheckpoints.Clear();
+            AttachCampaign();
             RecordCampaignCheckpoint();
             return ExpeditionResult.Ok;
+        }
+
+        public void ResumeZone(TimelineSession session)
+        {
+            if(ActiveSession!=null) throw new InvalidOperationException("Zone already active.");
+            var zone=Catalog.GetZone(session.ZoneId);
+            ActiveSession=session;
+            ActiveZoneId=zone.id;
+            AttachCampaign();
+            if(session.LoadedCampaign?.version==1) RestoreProgress(session.LoadedCampaign);
+            CurrentEpochId=zone.epochId;
+            unlockedZoneIds.Add(zone.id);
+            foreach(var id in session.CompletedZonesInEpoch) wonZoneIds.Add(id);
+            if(!string.IsNullOrEmpty(zone.unlockAfterZoneId)) wonZoneIds.Add(zone.unlockAfterZoneId);
+            foreach(var e in Catalog.Epochs)
+                if(e.nextEpochId==CurrentEpochId && !string.IsNullOrEmpty(e.transitionFilmId))
+                    watchedFilmIds.Add(e.transitionFilmId);
+            SyncCampaignProgressFromActive();
+            RecordCampaignCheckpoint();
         }
 
         // D04a: Explicit departure after victory (or after voluntary optimization) hands settlement off atomically to Legacy.
@@ -296,7 +325,7 @@ namespace Lumen.Campaign
             if (legacy.IsMaterialized) return false; // Invariant: cannot materialize twice!
 
             var zdef = Catalog.GetZone(zoneId);
-            var zoneRules = BuildRulesForZone(zdef);
+            var zoneRules = BuildRulesForZone(baseZoneRules,zdef);
             var sim = ZoneSimulation.RestoreFromSnapshot(zoneRules, legacy.LastSimSnapshot);
             sim.ApplyLegacyMaterialization(legacy.Stock, legacy.DepositRemaining, legacy.ActiveWorkers);
             var ai = ZoneAiController.RestoreFromState(legacy.LastAiSnapshot);
@@ -322,9 +351,16 @@ namespace Lumen.Campaign
             ActiveSession = TimelineSession.RestoreFromEnvelope(env, zoneRules, fluxRules, saveManager, storage, savePath);
             ActiveZoneId = zoneId;
             ActiveZoneIsLegacyRevisit = true;
+            AttachCampaign();
             campaignCheckpoints.Clear();
             RecordCampaignCheckpoint();
             return true;
+        }
+
+        public ZoneResult RequestSettlementResearch(string techId)
+        {
+            if(ActiveSession==null || ActiveSession.LifecycleHalted) return ZoneResult.Invalid;
+            return ActiveSession.Sim.RequestSettlementResearch(FactionId.Player,techId);
         }
 
         // Advances ONE active-play tick: steps active zone, steps non-materialized legacies (D04b active time only),
@@ -333,23 +369,22 @@ namespace Lumen.Campaign
         {
             if (ActiveSession == null || ActiveSession.LifecycleHalted) return;
 
-            // Active zone advances even after victory if optimizing, wait: ZoneSimulation stops ticking on Outcome != Ongoing,
-            // so legacy exports run strictly while actively playing an ongoing zone!
-            ActiveSession.AdvanceTick();
+            if(ActiveSession.Sim.Outcome==ZoneOutcome.Victory)
+            {
+                if(string.IsNullOrEmpty(ActiveSession.Sim.Faction(FactionId.Player).Research.ActiveTechId)) return;
+                ActiveSession.Sim.AdvancePeacefulSettlement();
+            }
+            else ActiveSession.AdvanceTick();
             SyncCampaignProgressFromActive();
 
             int tick = ActiveSession.Sim.Tick;
-            if (ActiveSession.Sim.Outcome == ZoneOutcome.Ongoing)
-            {
-                StepLegacyAggregatesAndDeliveries(tick);
-            }
-
-            if (tick % fluxRules.snapshotIntervalTicks == 0)
+            if (tick % fluxRules.snapshotIntervalTicks == 0 && ActiveSession.Sim.Outcome==ZoneOutcome.Ongoing)
                 RecordCampaignCheckpoint();
         }
 
-        void StepLegacyAggregatesAndDeliveries(int activeTick)
+        internal void StepLegacyAggregatesAndDeliveries(ZoneSimulation sim,string timeline)
         {
+            int activeTick=sim.Tick;
             // 1. Step every non-materialized legacy settlement at configured active-play interval (D04b).
             if (activeTick > 0 && activeTick % Catalog.Legacy.stepIntervalTicks == 0)
             {
@@ -370,7 +405,7 @@ namespace Lumen.Campaign
                             kind = (int)TradeTxKind.LegacyExport,
                             sourceZoneId = leg.ZoneId,
                             targetZoneId = ActiveZoneId,
-                            timelineId = ActiveSession.TimelineId,
+                            timelineId = timeline,
                             goods = exported,
                             dispatchTick = activeTick,
                             arrivalTick = activeTick + Catalog.Legacy.routeTravelTicks,
@@ -385,10 +420,10 @@ namespace Lumen.Campaign
             {
                 var tx = tradeLedger[i];
                 if (tx.status != (int)TradeTxStatus.Pending) continue;
-                if (tx.targetZoneId != ActiveZoneId || tx.timelineId != ActiveSession.TimelineId) continue;
+                if (tx.targetZoneId != ActiveZoneId || tx.timelineId != timeline) continue;
                 if (activeTick < tx.arrivalTick) continue;
 
-                var accepted = ActiveSession.Sim.CreditExternalDelivery(FactionId.Player, tx.goods, 0, 0, 0);
+                var accepted = sim.CreditExternalDelivery(FactionId.Player, tx.goods, 0, 0, 0);
                 if (legacies.TryGetValue(tx.sourceZoneId, out var src))
                 {
                     for (int r = 0; r < 4; r++)
@@ -414,80 +449,26 @@ namespace Lumen.Campaign
             var baseCp = FindCampaignCheckpoint(targetTick);
             if (baseCp == null) return RewindResult.NoCheckpoint;
 
-            var res = ActiveSession.CommitRewind(targetTick);
-            if (res != RewindResult.Ok) return res;
-
-            // Restore legacy settlements & trade ledger to exact state at baseCp.Tick, then replay intervals up to targetTick!
-            legacies.Clear();
-            foreach (var kv in baseCp.Legacies)
-                legacies[kv.Key] = LegacySettlementState.Restore(kv.Value.Clone());
-
-            tradeLedger.Clear();
-            foreach (var tx in baseCp.Ledger)
+            var staged=new CampaignSession(Catalog,baseZoneRules,fluxRules,saveManager,storage,savePath)
+                { ActiveZoneId=ActiveZoneId, CurrentEpochId=CurrentEpochId, nextTxId=baseCp.NextTxId };
+            foreach(var pair in baseCp.Legacies)
+                staged.legacies.Add(pair.Key,LegacySettlementState.Restore(pair.Value));
+            foreach(var tx in baseCp.Ledger)
             {
-                var copy = tx.Clone();
-                if (copy.status == (int)TradeTxStatus.Pending && copy.targetZoneId == ActiveZoneId)
-                    copy.timelineId = ActiveSession.TimelineId;
-                tradeLedger.Add(copy);
+                var copy=tx.Clone();
+                if(copy.status==(int)TradeTxStatus.Pending && copy.targetZoneId==ActiveZoneId)
+                    copy.timelineId="tl-"+(ActiveSession.TimelineCounter+1);
+                staged.tradeLedger.Add(copy);
             }
-            nextTxId = baseCp.NextTxId;
-
-            // Replay active-play legacy dispatch ticks from baseCp.Tick+1 .. targetTick bound to new TimelineId.
-            for (int t = baseCp.Tick + 1; t <= targetTick; t++)
-            {
-                if (t % Catalog.Legacy.stepIntervalTicks == 0)
-                {
-                    var orderedKeys = new List<string>(legacies.Keys);
-                    orderedKeys.Sort(StringComparer.Ordinal);
-                    for (int i = 0; i < orderedKeys.Count; i++)
-                    {
-                        var leg = legacies[orderedKeys[i]];
-                        if (leg.IsMaterialized || leg.ZoneId == ActiveZoneId) continue;
-                        var exported = leg.StepActivePlayInterval(baseZoneRules, Catalog.Legacy, t);
-                        int sum = exported[0] + exported[1] + exported[2] + exported[3];
-                        if (sum > 0)
-                        {
-                            tradeLedger.Add(new TradeTransactionDto
-                            {
-                                txId = $"leg-{nextTxId++}",
-                                kind = (int)TradeTxKind.LegacyExport,
-                                sourceZoneId = leg.ZoneId,
-                                targetZoneId = ActiveZoneId,
-                                timelineId = ActiveSession.TimelineId,
-                                goods = exported,
-                                dispatchTick = t,
-                                arrivalTick = t + Catalog.Legacy.routeTravelTicks,
-                                status = (int)TradeTxStatus.Pending
-                            });
-                        }
-                    }
-                }
-                // Rebind any pre-existing pending shipments from the old timeline onto the new timeline if still in flight.
-                for (int i = 0; i < tradeLedger.Count; i++)
-                {
-                    var tx = tradeLedger[i];
-                    if (tx.status == (int)TradeTxStatus.Pending && tx.targetZoneId == ActiveZoneId)
-                    {
-                        tx.timelineId = ActiveSession.TimelineId;
-                        if (t >= tx.arrivalTick)
-                        {
-                            var accepted = ActiveSession.Sim.CreditExternalDelivery(FactionId.Player, tx.goods, 0, 0, 0);
-                            if (legacies.TryGetValue(tx.sourceZoneId, out var src))
-                            {
-                                for (int r = 0; r < 4; r++)
-                                {
-                                    int overflow = tx.goods[r] - accepted[r];
-                                    if (overflow > 0) { src.Stock[r] += overflow; src.TotalExported[r] -= overflow; }
-                                }
-                            }
-                            tx.goods = accepted;
-                            tx.status = (int)TradeTxStatus.Delivered;
-                        }
-                    }
-                }
-            }
-
-            campaignCheckpoints.RemoveAll(c => c.Tick > targetTick);
+            staged.watchedFilmIds.UnionWith(watchedFilmIds);
+            foreach(var cp in campaignCheckpoints) if(cp.Tick<=targetTick) staged.campaignCheckpoints.Add(cp);
+            var result=ActiveSession.CommitRewind(targetTick,RewindScope.ActiveZoneOnly,staged);
+            if(result!=RewindResult.Ok) return result;
+            RestoreProgress(staged.ExportProgress(targetTick));
+            wonZoneIds.Remove(ActiveZoneId);
+            completedKeyTechIds.Clear();
+            foreach(var legacy in legacies.Values) completedKeyTechIds.UnionWith(legacy.CompletedTechIds);
+            SyncCampaignProgressFromActive();
             RecordCampaignCheckpoint();
             return RewindResult.Ok;
         }
@@ -575,6 +556,9 @@ namespace Lumen.Campaign
             var epoch = Catalog.GetEpoch(CurrentEpochId);
             completedEpochIds.Add(CurrentEpochId);
             CurrentEpochId = epoch.nextEpochId;
+            foreach(var zone in Catalog.Zones)
+                if(zone.epochId==CurrentEpochId && string.IsNullOrEmpty(zone.unlockAfterZoneId))
+                    unlockedZoneIds.Add(zone.id);
             if (!string.IsNullOrEmpty(epoch.transitionFilmId) && Catalog.TryGetFilm(epoch.transitionFilmId, out film))
                 PendingFilmId = film.id;
             return true;

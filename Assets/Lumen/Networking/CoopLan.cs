@@ -10,6 +10,8 @@ namespace Lumen.Networking
     [Serializable]
     public sealed class CoopRequest
     {
+        public const int CurrentProtocol=6;
+        public int protocol;
         public string invite;
         public bool submit;
         public CoopOrder order;
@@ -22,6 +24,11 @@ namespace Lumen.Networking
         public int seat, players, enemies, tick, sequence, revision, flux, target, cost, votes;
         public int barracks, buildCell, livingEnemies;
         public int[] stock, army;
+        public int[] available;
+        public int readyMask;
+        public string zone, destination;
+        public DifficultyLevel difficulty;
+        public bool canTravel;
         public string research;
         public bool connected, departed, accepted;
         public ZoneOutcome outcome;
@@ -34,6 +41,8 @@ namespace Lumen.Networking
             var own=s.GetAiObservation(id);
             int target=h.Proposal>=0?h.Proposal:h.LastCheckpoint;
             var v=new CoopView { seat=seat,players=s.PlayerCount,enemies=s.EnemyCount,tick=s.Tick,
+                zone=h.CampaignZone,destination=h.NextZone?.id,readyMask=h.ReadyMask,difficulty=h.NextDifficulty,
+                canTravel=h.CanTravel,available=h.AvailableCargo(seat),
                 sequence=h.Sequence(seat),revision=h.Revision,flux=h.Balance,target=target,cost=h.Quote(target),
                 votes=h.Votes,stock=own.Stock,army=own.OwnFighters.ConvertAll(u=>u.Id).ToArray(),
                 research=own.ActiveTechId,connected=h.EveryoneOnline,departed=h.Departed,
@@ -82,7 +91,8 @@ namespace Lumen.Networking
                 CoopRequest q;
                 try { q=JsonUtility.FromJson<CoopRequest>(Encoding.UTF8.GetString(bytes)); }
                 catch(ArgumentException) { continue; }
-                int seat=Array.IndexOf(invites,q?.invite);
+                if(q==null || q.protocol!=CoopRequest.CurrentProtocol) continue;
+                int seat=Array.IndexOf(invites,q.invite);
                 if(seat<=0) continue;
                 seen[seat]=now;
                 host.Connect(seat,true);
@@ -112,7 +122,7 @@ namespace Lumen.Networking
 
         public void Send(CoopOrder order=null)
         {
-            var q=new CoopRequest {invite=invite,submit=order!=null,order=order};
+            var q=new CoopRequest {protocol=CoopRequest.CurrentProtocol,invite=invite,submit=order!=null,order=order};
             byte[] data=Encoding.UTF8.GetBytes(JsonUtility.ToJson(q));
             socket.Send(data,data.Length);
         }
@@ -127,7 +137,7 @@ namespace Lumen.Networking
                 CoopView v;
                 try { v=JsonUtility.FromJson<CoopView>(Encoding.UTF8.GetString(bytes)); }
                 catch(ArgumentException) { continue; }
-                if(v==null || v.stock==null || v.stock.Length!=4 || v.army==null) continue;
+                if(v==null || v.stock==null || (v.stock.Length!=4 && v.stock.Length!=6) || v.army==null) continue;
                 if(View==null || v.revision>View.revision || (v.revision==View.revision &&
                     v.tick>=View.tick && v.sequence>=View.sequence)) View=v;
             }

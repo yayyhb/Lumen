@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Lumen.AI;
 using Lumen.Progression;
 using Lumen.Simulation;
+using Lumen.Campaign;
 
 namespace Lumen.Persistence
 {
@@ -24,7 +25,7 @@ namespace Lumen.Persistence
         public const string DefaultEpochId = "epoch_stone";
         public const string EpochFirstZoneId = "stone_zone_1";
 
-        readonly ZoneRules zoneRules;
+        ZoneRules zoneRules;
         readonly FluxRules fluxRules;
         readonly SaveManager saveManager;
         readonly ISaveStorage storage;
@@ -40,6 +41,9 @@ namespace Lumen.Persistence
         public MetaLedger Meta { get; private set; }
         public FluxRules FluxRules => fluxRules;
         public string CampaignId { get; private set; }
+        internal CampaignProgressDto LoadedCampaign { get; private set; }
+        internal Func<CampaignProgressDto> CaptureCampaign;
+        internal Action<ZoneSimulation,string> StepCampaign;
         public string EpochId { get; private set; }
         public string ZoneId { get; private set; }
         public string TimelineId { get; private set; }
@@ -65,7 +69,7 @@ namespace Lumen.Persistence
             ulong seed = 42UL,
             GameMode mode = GameMode.Campaign,
             string zoneId = EpochFirstZoneId,
-            MetaLedger existingMeta = null)
+            MetaLedger existingMeta = null, FactionResearchDto knowledge=null, IEnumerable<string> priorWins=null)
         {
             this.zoneRules = zoneRules ?? throw new ArgumentNullException(nameof(zoneRules));
             this.fluxRules = fluxRules ?? throw new ArgumentNullException(nameof(fluxRules));
@@ -77,7 +81,7 @@ namespace Lumen.Persistence
             fluxRules.Validate();
 
             CampaignId = DefaultCampaignId;
-            EpochId = DefaultEpochId;
+            EpochId = zoneRules.EpochId;
             ZoneId = string.IsNullOrWhiteSpace(zoneId) ? EpochFirstZoneId : zoneId;
             TimelineCounter = 1;
             TimelineId = "tl-1";
@@ -85,6 +89,8 @@ namespace Lumen.Persistence
             Meta = existingMeta ?? new MetaLedger();
 
             Sim = new ZoneSimulation(zoneRules, difficulty, personality, seed);
+            if(knowledge!=null) Sim.Faction(FactionId.Player).Research.RestoreState(knowledge);
+            if(priorWins!=null) completedZonesInEpoch.AddRange(priorWins);
             Ai = new ZoneAiController(FactionId.Enemy, personality);
             RecordCheckpoint();
         }
@@ -108,6 +114,7 @@ namespace Lumen.Persistence
             var s = new TimelineSession(zoneRules, fluxRules, saveManager, storage, savePath)
             {
                 CampaignId = env.campaignId,
+                LoadedCampaign = env.campaign,
                 EpochId = env.epochId,
                 ZoneId = env.zoneId,
                 TimelineId = env.timelineId,
@@ -152,6 +159,7 @@ namespace Lumen.Persistence
             var prevOutcome = Sim.Outcome;
             Sim.Advance();
             Ai.Step(Sim);
+            if(Sim.Outcome==ZoneOutcome.Ongoing) StepCampaign?.Invoke(Sim,TimelineId);
 
             if (prevOutcome == ZoneOutcome.Ongoing && Sim.Outcome == ZoneOutcome.Victory)
             {
@@ -276,6 +284,9 @@ namespace Lumen.Persistence
         }
 
         public RewindResult CommitRewind(int targetTick, RewindScope scope = RewindScope.ActiveZoneOnly)
+            => CommitRewind(targetTick,scope,null);
+
+        internal RewindResult CommitRewind(int targetTick, RewindScope scope, CampaignSession staged)
         {
             var preview = PreviewRewind(targetTick, scope);
             if (preview.Result != RewindResult.Ok) return preview.Result;
@@ -298,6 +309,7 @@ namespace Lumen.Persistence
             int cmdIdx = 0;
             while (candidateSim.Tick < targetTick)
             {
+                if(candidateSim.Outcome!=ZoneOutcome.Ongoing) return RewindResult.InvalidTarget;
                 while (cmdIdx < replayCommands.Count && replayCommands[cmdIdx].tick == candidateSim.Tick)
                 {
                     candidateSim.Execute(replayCommands[cmdIdx].ToCommand());
@@ -305,6 +317,8 @@ namespace Lumen.Persistence
                 }
                 candidateSim.Advance();
                 candidateAi.Step(candidateSim);
+                if(candidateSim.Outcome==ZoneOutcome.Ongoing)
+                    staged?.StepLegacyAggregatesAndDeliveries(candidateSim,"tl-"+(TimelineCounter+1));
             }
 
             // 2. Prepare irreversible MetaLedger debit and new TimelineId WITHOUT mutating live state yet.
@@ -337,6 +351,12 @@ namespace Lumen.Persistence
             var envelope = BuildEnvelope(
                 candidateSim, candidateAi, candidateMeta, newTimelineId, nextCounter,
                 ZoneId, completedZonesInEpoch, candidateRetired, candidateCheckpoints, candidateCommands);
+            if(staged!=null)
+            {
+                envelope.campaign=staged.ExportProgress(targetTick);
+                if(candidateSim.Outcome!=ZoneOutcome.Victory)
+                    envelope.completedZoneIdsInEpoch=Array.FindAll(envelope.completedZoneIdsInEpoch,id=>id!=ZoneId);
+            }
             try
             {
                 saveManager.SaveAtomic(storage, savePath, envelope);
@@ -349,6 +369,8 @@ namespace Lumen.Persistence
 
             // 4. Commit in memory only after atomic save succeeded.
             Sim = candidateSim;
+            completedZonesInEpoch.Clear();
+            completedZonesInEpoch.AddRange(envelope.completedZoneIdsInEpoch);
             Ai = candidateAi;
             Meta = candidateMeta;
             TimelineCounter = nextCounter;
@@ -386,12 +408,16 @@ namespace Lumen.Persistence
 
         // D01a: Without sufficient Flux on defeat, restart the current epoch while preserving the persistent MetaLedger.
         public bool RestartEpoch(DifficultyLevel difficulty, AiPersonality personality, ulong newSeed)
+            => RestartEpoch(difficulty,personality,newSeed,zoneRules,EpochId==DefaultEpochId?EpochFirstZoneId:ZoneId,null);
+
+        internal bool RestartEpoch(DifficultyLevel difficulty, AiPersonality personality, ulong newSeed,
+            ZoneRules initialRules,string firstZone,CampaignProgressDto progress)
         {
             int nextCounter = TimelineCounter + 1;
             string newTimelineId = $"tl-{nextCounter}";
             var newRetired = new List<string>(retiredTimelines) { TimelineId };
             var newCompleted = new List<string>(); // D01a: all zones in the current epoch reset!
-            var newSim = new ZoneSimulation(zoneRules, difficulty, personality, newSeed);
+            var newSim = new ZoneSimulation(initialRules, difficulty, personality, newSeed);
             var newAi = new ZoneAiController(FactionId.Enemy, personality);
             var newCheckpoints = new List<TimelineCheckpointDto>
             {
@@ -407,7 +433,8 @@ namespace Lumen.Persistence
 
             var envelope = BuildEnvelope(
                 newSim, newAi, Meta, newTimelineId, nextCounter,
-                EpochFirstZoneId, newCompleted, newRetired, newCheckpoints, newCommands);
+                firstZone, newCompleted, newRetired, newCheckpoints, newCommands);
+            envelope.campaign=progress;
             try
             {
                 saveManager.SaveAtomic(storage, savePath, envelope);
@@ -419,7 +446,9 @@ namespace Lumen.Persistence
 
             Sim = newSim;
             Ai = newAi;
-            ZoneId = EpochFirstZoneId;
+            ZoneId=firstZone;
+            zoneRules=initialRules;
+            LoadedCampaign=progress;
             TimelineCounter = nextCounter;
             TimelineId = newTimelineId;
             completedZonesInEpoch.Clear();
@@ -487,9 +516,10 @@ namespace Lumen.Persistence
             return new SaveEnvelopeDto
             {
                 schemaVersion = SaveEnvelopeDto.CurrentSchemaVersion,
-                contentVersion = zoneRules.contentVersion,
-                contentHash = zoneRules.ComputeContentHash(),
-                gameBuild = "0.3.0-m3",
+                contentVersion = sim.Rules.contentVersion,
+                contentHash = sim.Rules.ComputeContentHash(),
+                gameBuild = "0.6.0-nile-1",
+                campaign = CaptureCampaign?.Invoke() ?? LoadedCampaign,
                 campaignId = CampaignId,
                 epochId = EpochId,
                 zoneId = zoneId,

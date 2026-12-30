@@ -47,10 +47,24 @@
 - [x] `CampaignSession` mit Zone-2-Freischaltung, atomarem Expeditionstransfer inkl. Kapazitätsprüfung/Überlauf-Erstattung, D04a-Abreise, freiwilligem Rückbesuch, D04c-Zeitreise-Rollback laufender Lieferungen, Epochenwechsel-Gate (Pflichtzonensiege **und** Schlüsseltechnologien) sowie Chronik-Wiederholung.
 - [x] M4-HUD-Integration in `ZonePrototype.cs` (Zonenauswahl, Vermächtnis-Abreise & -Rückbesuch, Epochenwechsel-Schaltfläche, Film-Platzhalter-Modal mit Überspringen/Chronik, DE/EN-Lokalisierung) und vollständige Testsuite ([M4-Prüfbericht](test-reports/M4.md)).
 - [x] M4-Stand als Android-APK (`Builds/Android/LUMEN-M4.apk`) gebaut und im AVD (`Small_Phone`, API 36, `-gpu host`) verifiziert; Prüfung auf physischer Zielhardware bleibt offen.
-- [x] [D06](decisions/008-Coop.md) geklärt und M5 gestartet. Der Host prüft getrennte Zivilisationen, Lieferungen, Wiederbeitritt, Sieg und gemeinsame Zeitreise.
+## M5 · Koop
+
+- [x] [D06](decisions/008-Coop.md) geklärt und M5 vom Auftraggeber abgenommen. Der Host prüft getrennte Zivilisationen, Lieferungen, Wiederbeitritt, Sieg und gemeinsame Zeitreise.
 - [ ] M5 im LAN zwischen zwei Geräten testen. Latenz, Paketverlust, Hintergrundwechsel, Wiederbeitritt und Host-Neustart messen.
-- [ ] M5 um individuelle Expeditionen, Schlüsseltechnologien und gemeinsamen Übergang in die nächste M4-Zone ergänzen. 3D-Karte und Sicht pro Gast prüfen.
+- [x] Individuelle Expeditionen, Schlüsseltechnologien und gemeinsamer Zonenwechsel in M6.1 ergänzt.
+- [ ] 3D-Karte und Sicht pro Gast umsetzen und prüfen.
 - [ ] Vor öffentlichem Netzbetrieb Einladungsschutz, Transportverschlüsselung, Versionsabgleich und robuste Wiederherstellung beschädigter Speicherstände prüfen.
+
+## M6 · Kampagne und Koop
+
+- [x] [D12 für den ersten Abschnitt](decisions/009-Niltal.md) entschieden. Die Bronzezeit beginnt im Spiel mit Ägypten und dem Niltal.
+- [x] Niltal mit eigener Karte, lokalisierten Technologien, endlichen Metallbeständen, Gussrezept und zweisprachigem Textübergang spielbar. [M6-Prüfbericht](test-reports/M6.md)
+- [x] Epochenwechsel, Expeditionen, alte Lieferungen, Neustart und Spielstandübernahme testen.
+- [ ] Umfang und Balance der Bronzezeit erweitern. Insbesondere Metallnachschub, Forschung nach frühem Ausscheiden eines Koop-Sitzes und KI-Verhalten auf längeren Partien prüfen.
+- [ ] Übergang für die endgültige Filmfassung redaktionell prüfen, animieren, vertonen und untertiteln. Chronik im Koop ergänzen.
+- [ ] Kompletter Ablauf auf physischen Android-Geräten, WLAN-Test und Profiling. Keine Leistungs- oder Veröffentlichungsfreigabe.
+
+## Übergreifende Prüffälle
 
 | Fall | Eingabe | Erwartung |
 |---|---|---|

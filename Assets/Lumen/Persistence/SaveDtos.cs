@@ -2,6 +2,7 @@ using System;
 using Lumen.AI;
 using Lumen.Progression;
 using Lumen.Simulation;
+using Lumen.Campaign;
 
 namespace Lumen.Persistence
 {
@@ -65,7 +66,7 @@ namespace Lumen.Persistence
     [Serializable]
     public sealed class SaveEnvelopeDto
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         public int schemaVersion = CurrentSchemaVersion;
         public string contentVersion = "";
@@ -86,6 +87,7 @@ namespace Lumen.Persistence
         public TimedCommandDto[] commandLog = Array.Empty<TimedCommandDto>();
         public string worldStateHashHex = "";
         public string payloadChecksumHex = "";
+        public CampaignProgressDto campaign;
     }
 
     // Stored independently from save envelope so Flux rewinds never alter player preferences.

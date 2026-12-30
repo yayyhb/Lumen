@@ -26,8 +26,11 @@ namespace Lumen.Persistence
     {
         readonly ISaveSerializer serializer;
 
-        public SaveManager(ISaveSerializer serializer)
+        readonly Func<string,ZoneRules> resolveZone;
+
+        public SaveManager(ISaveSerializer serializer, Func<string,ZoneRules> resolveZone=null)
         {
+            this.resolveZone=resolveZone;
             this.serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         }
 
@@ -192,6 +195,14 @@ namespace Lumen.Persistence
             if (string.IsNullOrWhiteSpace(env.payloadChecksumHex)) { error = "Missing checksum"; return null; }
 
             string computed = ComputePayloadChecksum(env);
+            // Schema 1/2 never serialized campaign progress. Verify those original
+            // bytes with only the checksum value cleared, before migration.
+            if(env.schemaVersion<=2 && !rawJson.Contains("\"campaign\":") && env.payloadChecksumHex.Length==16)
+            {
+                string marker="\"payloadChecksumHex\":\""+env.payloadChecksumHex+"\"";
+                if(rawJson.Contains(marker))
+                    computed=ComputeFnv1a64Hex(rawJson.Replace(marker,"\"payloadChecksumHex\":\"\""));
+            }
             if (!string.Equals(computed, env.payloadChecksumHex, StringComparison.OrdinalIgnoreCase))
             {
                 error = $"Checksum mismatch (stored {env.payloadChecksumHex}, computed {computed})";
@@ -219,6 +230,14 @@ namespace Lumen.Persistence
                 migrated = true;
             }
 
+            if(env.schemaVersion==2) env.schemaVersion=SaveEnvelopeDto.CurrentSchemaVersion;
+            if(resolveZone!=null)
+            {
+                var matching=resolveZone(env.zoneId);
+                if(matching==null) return new SaveLoadResult {Status=LoadStatus.ContentMismatch,Detail="Unknown campaign zone."};
+                currentRules=matching;
+                expectedContentHash=matching.ComputeContentHash();
+            }
             if (!string.IsNullOrEmpty(env.contentHash) &&
                 !string.Equals(env.contentHash, expectedContentHash, StringComparison.OrdinalIgnoreCase))
             {

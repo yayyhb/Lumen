@@ -128,41 +128,47 @@ namespace Lumen.Campaign
         }
 
         public static LegacySettlementState CaptureFromConqueredZone(
-            string zoneId, string epochId, ZoneSimulation sim, ZoneAiController ai, int reservePercent)
+            string zoneId, string epochId, ZoneSimulation sim, ZoneAiController ai, int reservePercent,
+            FactionId owner = FactionId.Player)
         {
             if (sim == null) throw new ArgumentNullException(nameof(sim));
             if (sim.Outcome != ZoneOutcome.Victory)
                 throw new InvalidOperationException("Only a conquered zone can transition to Economic Legacy.");
 
-            var pf = sim.Faction(FactionId.Player);
+            var pf = sim.Faction(owner);
             var legacy = new LegacySettlementState(zoneId, epochId)
             {
                 IsMaterialized = false,
-                Capacity = sim.CapacityOf(FactionId.Player),
-                ActiveWorkers = sim.ActiveCivilianCount(FactionId.Player),
+                Capacity = sim.CapacityOf(owner),
+                ActiveWorkers = sim.ActiveCivilianCount(owner),
                 ReservePercent = reservePercent,
                 LastActiveTick = sim.Tick,
-                LastSimSnapshot = sim.ExportSnapshot(),
+                LastSimSnapshot = sim.PlayerCount==1 ? sim.ExportSnapshot() : null,
                 LastAiSnapshot = ai != null ? ai.ExportState() : new ZoneAiDto { faction = (int)FactionId.Enemy, personality = (int)sim.EnemyPersonality }
             };
 
             for (int r = 0; r < 4; r++) legacy.Stock[r] = Math.Max(0, pf.Stock[r]);
+            // A departing co-op map has no live jobs. Return carried goods exactly once.
+            if (sim.PlayerCount>1)
+                foreach (var c in sim.Civilians)
+                    if (c.Owner==owner && c.IsActive)
+                        for (int r=0;r<4;r++) legacy.Stock[r]+=c.Cargo(r);
 
             foreach (var dep in sim.Deposits)
             {
-                if (sim.Sectors[dep.SectorId].Owner == FactionId.Player && dep.Remaining > 0)
+                if (sim.Sectors[dep.SectorId].Owner == owner && dep.Remaining > 0)
                     legacy.DepositRemaining[dep.ResourceIndex] += dep.Remaining;
             }
 
             foreach (var b in sim.Buildings)
             {
-                if (b.Owner != FactionId.Player) continue;
+                if (b.Owner != owner) continue;
                 if (b.Kind == BuildingKind.Workshop) legacy.WorkshopCount++;
                 else if (b.Kind == BuildingKind.Home) legacy.HomeCount++;
             }
 
             foreach (var s in sim.Sectors)
-                if (s.Owner == FactionId.Player) legacy.OwnedSectorCount++;
+                if (s.Owner == owner) legacy.OwnedSectorCount++;
 
             var researchDto = pf.Research.ExportState();
             if (researchDto.completedTechIds != null)

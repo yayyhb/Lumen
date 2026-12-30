@@ -100,7 +100,7 @@ namespace Lumen
             fluxRules.Validate();
             campaignCatalog = new CampaignCatalog(JsonUtility.FromJson<CampaignCatalogDto>(Resources.Load<TextAsset>("CampaignM4").text));
 
-            saveManager = new SaveManager(new UnityJsonSerializer());
+            saveManager = new SaveManager(new UnityJsonSerializer(), RulesForSave);
             storage = StorageOverride ?? (Application.isBatchMode ? (ISaveStorage)new InMemorySaveStorage() : new FileSaveStorage());
             savePath = Path.Combine(Application.persistentDataPath, "lumen_save.json");
             settingsPath = Path.Combine(Application.persistentDataPath, "lumen_settings.json");
@@ -162,12 +162,25 @@ namespace Lumen
             RebuildViewFromSession();
         }
 
+        ZoneRules RulesForSave(string id)
+        {
+            foreach(var z in campaignCatalog.Zones)
+                if(z.id==id) return CampaignSession.BuildRulesForZone(rules,z);
+            return null;
+        }
+
+        string TechName(MetalworkProfile profile,int index) => profile==null ? L.techNames[index]
+            : (english ? profile.namesEn : profile.namesDe)[index];
+
         public void DepartToCampaignLobby()
         {
             if (Campaign == null || Campaign.ActiveSession == null) return;
             if (Campaign.DepartActiveZoneToLegacy())
             {
                 Session = null;
+                initialLoad=null;
+                foreach(var z in campaignCatalog.Zones)
+                    if(Campaign.IsZoneUnlocked(z.id) && !Campaign.IsZoneWon(z.id)) {selectedZoneId=z.id; break;}
                 ZoneStarted = false;
                 CleanupView();
             }
@@ -177,11 +190,27 @@ namespace Lumen
         {
             if (initialLoad == null || initialLoad.Envelope == null) return false;
             Session = TimelineSession.RestoreFromEnvelope(
-                initialLoad.Envelope, rules, fluxRules, saveManager, storage, savePath);
+                initialLoad.Envelope, RulesForSave(initialLoad.Envelope.zoneId), fluxRules, saveManager, storage, savePath);
+            Campaign.ResumeZone(Session);
+            selectedZoneId=Session.ZoneId;
             SelectedDifficulty = Session.Sim.Difficulty;
             SelectedPersonality = Session.Sim.EnemyPersonality;
             RebuildViewFromSession();
             return true;
+        }
+
+        public bool AdvanceCampaignEpoch()
+        {
+            if(ZoneStarted || !Campaign.TryAdvanceEpoch(out var film)) return false;
+            activeFilmModal=film;
+            selectedZoneId=campaignCatalog.GetEpoch(Campaign.CurrentEpochId).requiredZoneIds[0];
+            return true;
+        }
+
+        public void CloseChronicle()
+        {
+            Campaign.CompleteOrSkipPendingFilm();
+            activeFilmModal=null;
         }
 
         void RebuildViewFromSession()
@@ -620,8 +649,9 @@ namespace Lumen
                 return;
             }
 
-            DrawPanel(new Rect(8, 8, 220, 42), L.title, true, 18);
-            if (DrawButton(new Rect(W - 235, 8, 153, 42), english ? "Co-op LAN · M5" : "Koop LAN · M5")) coopMenu=true;
+            var epoch=campaignCatalog.GetEpoch(Campaign.CurrentEpochId);
+            DrawPanel(new Rect(8, 8, 220, 42), "LUMEN · "+(english?epoch.nameEn:epoch.nameDe), true, 18);
+            if (DrawButton(new Rect(W - 235, 8, 153, 42), english ? "Co-op LAN" : "Koop LAN")) coopMenu=true;
             int lobbyFlux = Campaign != null ? Campaign.Meta.Balance
                 : (initialLoad != null && initialLoad.Envelope != null ? initialLoad.Envelope.meta.fluxBalance : 0);
             DrawPanel(new Rect(236, 8, 120, 42), $"{L.ui.flux}: {lobbyFlux}", false, 15);
@@ -642,16 +672,16 @@ namespace Lumen
                     DrawPanel(new Rect(cx - 260, 56, 520, 26), L.ui.corruptedSave, true, 13);
             }
 
-            // Zone selector (stone_zone_1, stone_zone_2) + voluntary legacy revisit
+            // Current campaign and previously settled regions.
             if (campaignCatalog != null && Campaign != null)
             {
-                for (int i = 0; i < campaignCatalog.Zones.Count && i < 2; i++)
+                for (int i = 0; i < campaignCatalog.Zones.Count; i++)
                 {
                     var z = campaignCatalog.Zones[i];
                     bool unlocked = Campaign.IsZoneUnlocked(z.id);
                     bool legacy = Campaign.HasLegacy(z.id);
                     string zName = (english ? z.nameEn : z.nameDe) + (legacy ? $" ({L.ui.legacyActive})" : (!unlocked ? $" ({L.ui.zoneLocked})" : ""));
-                    if (DrawButton(new Rect(cx - 260 + i * 266, 88, 254, 40), zName, selectedZoneId == z.id && unlocked, 13) && unlocked)
+                    if (DrawButton(new Rect(cx - 405 + i * 270, 88, 264, 40), zName, selectedZoneId == z.id && unlocked, 13) && unlocked)
                     {
                         if (legacy && Campaign.RevisitLegacyZone(z.id))
                         {
@@ -686,12 +716,12 @@ namespace Lumen
                 if (DrawButton(new Rect(cx - 260, 326, 250, 52), L.ui.continueSave, true, 16))
                     ContinueSavedZone();
                 if (DrawButton(new Rect(cx + 10, 326, 250, 52), L.ui.startZone, false, 16))
-                    StartZone(SelectedDifficulty, SelectedPersonality);
+                    StartZone(SelectedDifficulty, SelectedPersonality,(ulong)campaignCatalog.GetZone(selectedZoneId).defaultSeed);
             }
             else
             {
                 if (DrawButton(new Rect(cx - 140, 326, 280, 52), L.ui.startZone, true, 17))
-                    StartZone(SelectedDifficulty, SelectedPersonality);
+                    StartZone(SelectedDifficulty, SelectedPersonality,(ulong)campaignCatalog.GetZone(selectedZoneId).defaultSeed);
             }
 
             // Epoch transition gate (requires BOTH zone wins AND key techs!)
@@ -699,7 +729,7 @@ namespace Lumen
             {
                 if (DrawButton(new Rect(cx - 180, 392, 360, 48), L.ui.epochAdvance, true, 16))
                 {
-                    if (Campaign.TryAdvanceEpoch(out var film)) activeFilmModal = film;
+                    AdvanceCampaignEpoch();
                 }
             }
         }
@@ -713,8 +743,7 @@ namespace Lumen
             DrawPanel(new Rect(cx - 380, 332, 760, 62), english ? activeFilmModal.editorialNoteEn : activeFilmModal.editorialNoteDe, false, 12);
             if (DrawButton(new Rect(cx - 140, 410, 280, 50), L.ui.skipFilm, true, 16))
             {
-                Campaign?.CompleteOrSkipPendingFilm();
-                activeFilmModal = null;
+                CloseChronicle();
             }
         }
 
@@ -735,6 +764,11 @@ namespace Lumen
             DrawPanel(new Rect(750, 8, 68, 40), $"{L.ui.sectors} {ownedSectors}/6", false, 12);
             DrawPanel(new Rect(824, 8, 56, 40), $"{L.ui.flux} {Session.Meta.Balance}", true, 12);
             if (DrawButton(new Rect(W - 74, 8, 66, 40), L.languageButton, false, 15)) ToggleLanguage();
+            if(Sim.Rules.Metalwork!=null)
+                DrawPanel(new Rect(8,54,212,38),TextFor("Kupfer ","Copper ")+pf.Free(4)+
+                    TextFor(" · Zinn "," · Tin ")+pf.Free(5),true,14);
+            if(Sim.Rules.Metalwork!=null && activeTab==2 && Sim.Outcome==ZoneOutcome.Ongoing)
+                DrawPanel(new Rect(228,54,652,38),english?Sim.Rules.Metalwork.hintEn:Sim.Rules.Metalwork.hintDe,false,13);
 
             // Victory / Defeat banner with D01 Flux Rewind or Epoch Restart
             if (Sim.Outcome != ZoneOutcome.Ongoing)
@@ -749,7 +783,8 @@ namespace Lumen
                         activeTab = 3;
                     if (DrawButton(new Rect(W * 0.5f + 10, 134, 230, 46), L.ui.restartEpoch, false, 15))
                     {
-                        Session.RestartEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
+                        if(!Campaign.RestartCurrentEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1)) return;
+                        selectedZoneId=Campaign.ActiveZoneId;
                         RebuildViewFromSession();
                     }
                 }
@@ -763,7 +798,8 @@ namespace Lumen
                 {
                     if (Sim.Outcome == ZoneOutcome.Defeat)
                     {
-                        Session.RestartEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
+                        if(!Campaign.RestartCurrentEpoch(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1)) return;
+                        selectedZoneId=Campaign.ActiveZoneId;
                         RebuildViewFromSession();
                     }
                     else StartZone(SelectedDifficulty, SelectedPersonality, Sim.Seed + 1);
@@ -835,16 +871,17 @@ namespace Lumen
             }
             else if (activeTab == 2)
             {
-                for (int i = 0; i < L.techIds.Length; i++)
+                for (int i = 0; i < Sim.Rules.techs.Length; i++)
                 {
-                    string tid = L.techIds[i];
+                    string tid = Sim.Rules.techs[i].id;
                     bool done = pf.Research.IsCompleted(tid);
                     bool act = pf.Research.ActiveTechId == tid;
                     string suffix = done ? $" ({L.ui.done})" : act ? $" ({pf.Research.ActiveProgressTicks}/{pf.Research.ActiveRequiredTicks})" : "";
-                    if (DrawButton(new Rect(8 + i * 228, row2Y, 220, 44), L.techNames[i] + suffix, done || act, 13))
+                    if (DrawButton(new Rect(8 + i * 228, row2Y, 220, 44), TechName(Sim.Rules.Metalwork,i) + suffix, done || act, 13))
                     {
                         if (!done && !act)
-                            ShowResult(Session.ExecutePlayerCommand(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.StartResearch, TechId = tid }));
+                            ShowResult(Sim.Outcome==ZoneOutcome.Victory ? Campaign.RequestSettlementResearch(tid) :
+                                Session.ExecutePlayerCommand(new ZoneCommand { Actor = FactionId.Player, Kind = ZoneCommandKind.StartResearch, TechId = tid }));
                     }
                 }
             }

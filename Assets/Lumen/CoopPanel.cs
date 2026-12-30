@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using Lumen.Networking;
+using Lumen.Campaign;
 using Lumen.Persistence;
 using Lumen.Simulation;
 using UnityEngine;
@@ -19,6 +20,9 @@ namespace Lumen
         CoopOrder pending;
         CoopView summary;
         int players=2, opponents=4, recipient, item, slot=1;
+        readonly int[] cargo=new int[7];
+        int planRevision=-1;
+        DifficultyLevel travelDifficulty;
         string address="", invitation="", status="";
         float accumulator;
         double nextPoll;
@@ -42,6 +46,7 @@ namespace Lumen
             authority=null;
             pending=null;
             summary=null;
+            planRevision=-1;
             launched=coopMenu=false;
             accumulator=0;
             nextPoll=0;
@@ -63,8 +68,9 @@ namespace Lumen
                         while(accumulator>=rules.TickDuration)
                         {
                             accumulator-=rules.TickDuration;
-                            if(authority.Sim.Outcome!=ZoneOutcome.Ongoing) break;
+                            int previousTick=authority.Sim.Tick;
                             authority.Advance();
+                            if(previousTick==authority.Sim.Tick) break;
                             if(authority.Sim.Tick%(rules.tickHz*15)==0) SaveCoop();
                         }
                     }
@@ -106,7 +112,8 @@ namespace Lumen
                 DrawButton(new Rect(x+col*236,8+row*52,228,44),label,active,14);
             void Label(int col,int row,string label,int span=1) =>
                 DrawPanel(new Rect(x+col*236,8+row*52,236*span-8,44),label,false,14);
-            Label(0,0,english?"Co-op LAN · M5":"Koop LAN · M5");
+            var current=string.IsNullOrEmpty(summary?.zone)?null:campaignCatalog.GetZone(summary.zone);
+            Label(0,0,current==null?TextFor("Koop LAN","Co-op LAN"):(english?current.nameEn:current.nameDe));
             Label(1,0,saveFailed?TextFor("Speichern fehlgeschlagen","Save failed"):status,2);
             if(Button(3,0,L.ui.back)) { CloseCoop(); return; }
             if(server==null && guest==null)
@@ -123,9 +130,9 @@ namespace Lumen
                     try
                     {
                         var json=new UnityJsonSerializer();
-                        var h=resume?CoopHost.Resume(rules,fluxRules,json,storage,CoopPath):
+                        var h=resume?CoopHost.Resume(rules,fluxRules,json,storage,CoopPath,campaignCatalog):
                             new CoopHost(new ZoneSimulation(rules,SelectedDifficulty,AiPersonality.Expansionist,42,players,opponents),
-                                fluxRules,json,storage,CoopPath);
+                                fluxRules,json,storage,CoopPath,campaignCatalog);
                         server=new CoopLan(h,IPAddress.Any,CoopPort);
                         authority=h;
                         recipient=1;
@@ -192,7 +199,57 @@ namespace Lumen
                 for(int i=1;i<v.players;i++)
                     if(Button(i-1,9,TextFor("Einladung kopieren P","Copy invite P")+(i+1)))
                         GUIUtility.systemCopyBuffer=server.Invite(i);
-            if(v.outcome==ZoneOutcome.Victory && Button(3,3,TextFor("Gemeinsam aufbrechen","Depart together")))
+            if(v.outcome==ZoneOutcome.Victory && !string.IsNullOrEmpty(v.destination))
+            {
+                var target=campaignCatalog.GetZone(v.destination);
+                if(planRevision!=v.revision)
+                {
+                    planRevision=v.revision;
+                    Array.Clear(cargo,0,cargo.Length);
+                    travelDifficulty=v.difficulty;
+                }
+                if(v.readyMask!=0) travelDifficulty=v.difficulty;
+                if(!v.canTravel)
+                {
+                    Label(0,4,TextFor("Jede Zivilisation benötigt Feuer und Steinwerkzeuge.",
+                        "Each civilization needs Fire and Stone Tools."),4);
+                    for(int i=0;i<2;i++)
+                        if(Button(i,5,L.techNames[i],v.research==L.techIds[i]))
+                            Command(new ZoneCommand{Kind=ZoneCommandKind.StartResearch,TechId=L.techIds[i]});
+                    return;
+                }
+                bool ready=(v.readyMask & (1<<v.seat))!=0;
+                Label(0,4,"→ "+(english?target.nameEn:target.nameDe));
+                if(Button(1,4,L.difficulties[(int)travelDifficulty]) && v.readyMask==0)
+                    travelDifficulty=(DifficultyLevel)(((int)travelDifficulty+1)%4);
+                int count=0;
+                for(int i=0;i<v.players;i++) if((v.readyMask & (1<<i))!=0) count++;
+                Label(2,4,TextFor("Bereit ","Ready ")+count+"/"+v.players);
+                if(Button(3,4,ready?TextFor("Zurückziehen","Withdraw"):TextFor("Aufbruch bestätigen","Confirm departure"),ready))
+                {
+                    var plan=v.NewOrder(ready?CoopAction.WithdrawDeparture:CoopAction.Depart);
+                    plan.destination=target.id;
+                    plan.cargo=(int[])cargo.Clone();
+                    plan.difficulty=travelDifficulty;
+                    Issue(plan);
+                }
+                for(int i=0;i<7;i++)
+                {
+                    int remaining=i<4?target.expeditionCapGoods-cargo[0]-cargo[1]-cargo[2]-cargo[3]:
+                        i==4?target.expeditionCapPeople-cargo[4]:target.expeditionCapFighters-cargo[5]-cargo[6];
+                    int max=Math.Min(v.available[i],cargo[i]+remaining);
+                    if(i<4) max=Math.Min(max,rules.baseCapacity-target.startPackage[i]);
+                    string name=i<4?L.resources[i]:i==4?L.ui.people:L.units[i-5];
+                    if(Button(i%4,5+i/4,name+" "+cargo[i]+"/"+max,cargo[i]>0) && !ready && pending==null)
+                        cargo[i]=cargo[i]>=max?0:cargo[i]+1;
+                }
+                Label(0,7,TextFor("Antippen erhöht die Menge. Nach dem Maximum folgt null.",
+                    "Tap to increase the amount. Tap again at the limit to reset."),4);
+                if(target.epochId!=current.epochId && campaignCatalog.TryGetFilm(campaignCatalog.GetEpoch(current.epochId).transitionFilmId,out var film))
+                    Label(0,8,english?film.titleEn:film.titleDe,4);
+                return;
+            }
+            if(v.outcome==ZoneOutcome.Victory && !v.departed && Button(3,3,TextFor("Gemeinsam aufbrechen","Depart together")))
                 Issue(v.NewOrder(CoopAction.Depart));
             if(v.outcome!=ZoneOutcome.Ongoing) return;
             for(int i=0;i<3;i++)
@@ -201,9 +258,15 @@ namespace Lumen
                 if(Button(i,4,L.buildings[(int)k])) Command(new ZoneCommand{Kind=ZoneCommandKind.Build,BuildingKind=k,Cell=v.buildCell});
             }
             if(Button(3,4,L.ui.trainMelee)) Command(new ZoneCommand{Kind=ZoneCommandKind.TrainUnit,EntityId=v.barracks});
-            for(int i=0;i<L.techIds.Length && i<4;i++)
-                if(Button(i,5,L.techNames[i],v.research==L.techIds[i]))
-                    Command(new ZoneCommand{Kind=ZoneCommandKind.StartResearch,TechId=L.techIds[i]});
+            var metal=current?.metalwork;
+            if(metal!=null && v.stock.Length==6)
+                Label(3,3,TextFor("Kupfer ","Copper ")+v.stock[4]+TextFor(" · Zinn "," · Tin ")+v.stock[5]);
+            for(int i=0;i<4;i++)
+            {
+                string tech=metal==null?L.techIds[i]:metal.techs[i].id;
+                if(Button(i,5,TechName(metal,i),v.research==tech))
+                    Command(new ZoneCommand{Kind=ZoneCommandKind.StartResearch,TechId=tech});
+            }
             Label(0,6,TextFor("Armee ins gewählte Gebiet schicken","Send army to the selected sector"),4);
             for(int i=0;i<8;i++)
                 if(Button(i/2,8-i%2,TextFor("Gebiet ","Sector ")+(i+1)))

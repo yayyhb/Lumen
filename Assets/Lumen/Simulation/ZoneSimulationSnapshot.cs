@@ -307,14 +307,14 @@ namespace Lumen.Simulation
             {
                 var src = dto.factions[fi];
                 var dst = sim.factions[fi];
-                Copy4(src.stock, dst.Stock);
-                Copy4(src.reserved, dst.Reserved);
-                Copy4(src.incoming, dst.Incoming);
-                Copy4(src.spent, dst.Spent);
-                Copy4(src.gathered, dst.Gathered);
-                Copy4(src.fledCargo, dst.FledCargo);
+                CopyStock(src.stock, dst.Stock);
+                CopyStock(src.reserved, dst.Reserved);
+                CopyStock(src.incoming, dst.Incoming);
+                CopyStock(src.spent, dst.Spent);
+                CopyStock(src.gathered, dst.Gathered);
+                CopyStock(src.fledCargo, dst.FledCargo);
                 if (src.externalReceived != null && src.externalReceived.Length == 4)
-                    Copy4(src.externalReceived, dst.ExternalReceived);
+                    CopyStock(src.externalReceived, dst.ExternalReceived);
                 dst.ProducedTools = src.producedTools;
                 dst.BuildingsCaptured = src.buildingsCaptured;
                 dst.CommandsExecuted = src.commandsExecuted;
@@ -341,7 +341,7 @@ namespace Lumen.Simulation
             {
                 foreach (var c in dto.civilians)
                 {
-                    var civ = new CivilianEntity(c.id, (FactionId)c.owner, c.cell)
+                    var civ = new CivilianEntity(c.id, (FactionId)c.owner, c.cell, sim.factions[c.owner].Stock.Length)
                     {
                         From = c.from,
                         Target = c.target,
@@ -352,7 +352,7 @@ namespace Lumen.Simulation
                         PreferredResource = c.preferredResource,
                         Timer = c.timer
                     };
-                    Copy4(c.bag, civ.Bag);
+                    CopyStock(c.bag, civ.Bag);
                     sim.civilians.Add(civ);
                 }
             }
@@ -388,10 +388,10 @@ namespace Lumen.Simulation
         static ulong ParseHex(string hex) =>
             ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong v) ? v : 42UL;
 
-        static void Copy4(int[] src, int[] dst)
+        static void CopyStock(int[] src, int[] dst)
         {
-            if (src == null || src.Length != 4) throw new ArgumentException("Expected length-4 resource array.");
-            for (int i = 0; i < 4; i++) dst[i] = src[i];
+            if (src == null || src.Length != dst.Length) throw new ArgumentException("Unexpected inventory length.");
+            Array.Copy(src,dst,dst.Length);
         }
 
         // Credits an authorized expedition or legacy shipment atomically up to storage capacity; returns exact accepted goods.
@@ -405,7 +405,7 @@ namespace Lumen.Simulation
                 for (int r = 0; r < 4; r++)
                 {
                     if (goods[r] <= 0) continue;
-                    int room = Math.Max(0, cap - f.Stock[r]);
+                    int room = Math.Max(0, cap - f.Stock[r] - f.Incoming[r]);
                     int qty = Math.Min(goods[r], room);
                     if (qty <= 0) continue;
                     f.Stock[r] += qty;

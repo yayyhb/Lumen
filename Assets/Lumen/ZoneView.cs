@@ -8,6 +8,7 @@ namespace Lumen
     internal sealed class ZoneView
     {
         readonly Transform root;
+        readonly bool nile;
         readonly Material template = Resources.Load<Material>("StoneAgeLit");
         readonly Shader fallbackShader = Shader.Find("Universal Render Pipeline/Lit");
         readonly Dictionary<string, Material> palette = new Dictionary<string, Material>();
@@ -24,7 +25,7 @@ namespace Lumen
         readonly List<Transform> sectorTiles = new List<Transform>();
         readonly List<int> plotCells = new List<int>();
         readonly List<Transform> plotPads = new List<Transform>();
-        readonly string[] resourceColors = { "A7532E", "89919B", "DF4958", "FACE62" };
+        readonly string[] resourceColors = { "A7532E", "89919B", "DF4958", "FACE62", "C46C43", "B7C7DA" };
 
         public static Vector3 Point(int cell) =>
             new Vector3(ZoneSimulation.CellX(cell) - ZoneSimulation.Width * 0.5f + 0.5f, 0f,
@@ -33,11 +34,13 @@ namespace Lumen
         public ZoneView(Transform parent, ZoneSimulation sim)
         {
             root = parent;
+            nile = sim.Rules.Metalwork!=null;
             cubeMesh = ExtractPrimitiveMesh(PrimitiveType.Cube);
             sphereMesh = ExtractPrimitiveMesh(PrimitiveType.Sphere);
 
             // Water & Island Base
-            Box(root, 0, -0.48f, 0, 95, 0.15f, 75, "489DA6");
+            Box(root, 0, -0.48f, 0, 95, 0.15f, 75, nile?"E6C28A":"489DA6");
+            if(nile) BuildRiverBank();
             Box(root, 0, -0.28f, 0, ZoneSimulation.Width + 0.8f, 0.45f, ZoneSimulation.Height + 0.8f, "BB905E");
             Box(root, 0, -0.07f, 0, ZoneSimulation.Width + 0.3f, 0.15f, ZoneSimulation.Height + 0.3f, "96BC6B");
 
@@ -136,9 +139,27 @@ namespace Lumen
             return t;
         }
 
-        static string SectorColor(FactionId owner, bool dimmed)
+        void BuildRiverBank()
+        {
+            Box(root,0,-0.28f,-10.65f,94,0.12f,6.1f,"338996");
+            Box(root,0,-0.34f,-14.5f,94,0.2f,1.7f,"83A65F");
+            for(int i=0;i<20;i++)
+                Box(root,-15+i*1.6f,-0.21f,-8.6f-(i*7%11)*0.4f,0.8f,0.01f,0.05f,"87C6BA");
+            for(int i=0;i<3;i++)
+            {
+                var boat=Anchor(new Vector3(-9+i*9,-0.18f,-9.6f-i%2),"Reed boat");
+                Box(boat,0,0,0,1.9f,0.18f,0.58f,"9F633F");
+                for(int sign=-1;sign<=1;sign+=2)
+                    Box(boat,sign,0.1f,0,0.48f,0.16f,0.42f,"C8864F").localRotation=Quaternion.Euler(0,0,sign*28);
+                Box(boat,0,0.8f,0,0.06f,1.7f,0.06f,"784729");
+                Box(boat,0,1.07f,0,1.3f,0.8f,0.055f,"FFF0CA").localRotation=Quaternion.Euler(0,22,6);
+            }
+        }
+
+        string SectorColor(FactionId owner, bool dimmed)
         {
             if (dimmed) return "4E5B59";
+            if(nile) return owner==FactionId.Player?"AAC176":owner==FactionId.Enemy?"CE8B63":"DABA81";
             if (owner == FactionId.Player) return "88B874";
             if (owner == FactionId.Enemy) return "B4796B";
             return "9BB676";
@@ -146,6 +167,23 @@ namespace Lumen
 
         void BuildDepositVisual(Transform p, int resourceIndex)
         {
+            if(nile && resourceIndex==0)
+            {
+                Box(p,0,0.66f,0,0.18f,1.32f,0.18f,"95613A");
+                for(int i=0;i<7;i++)
+                {
+                    float a=i*2*Mathf.PI/7;
+                    Box(p,Mathf.Sin(a)*0.32f,1.25f,Mathf.Cos(a)*0.32f,0.21f,0.08f,0.82f,i%2==0?"437E51":"618F49")
+                        .localRotation=Quaternion.Euler(18,a*Mathf.Rad2Deg,0);
+                }
+                return;
+            }
+            if(nile && resourceIndex==2)
+            {
+                for(int i=0;i<5;i++)
+                    Box(p,0.18f*i-0.36f,0.18f,0,0.13f,0.38f,0.84f,i%2==0?"DDA642":"F2CD65");
+                return;
+            }
             if (resourceIndex == 0) // Wood
             {
                 for (int n = -1; n <= 1; n++)
@@ -187,7 +225,13 @@ namespace Lumen
 
             Box(p, 0, 0.25f, 0, 0.86f, 0.5f, 0.76f, wall);
             Box(p, 0, 0.17f, -0.39f, 0.24f, 0.34f, 0.04f, "59372D");
-            for (int n = -1; n <= 1; n += 2)
+            if(nile)
+            {
+                Box(p,0,0.53f,0,0.95f,0.09f,0.84f,roof);
+                Box(p,0,0.61f,0.32f,0.86f,0.14f,0.1f,wall);
+                Box(p,-0.24f,0.34f,-0.39f,0.13f,0.14f,0.04f,"714933");
+            }
+            else for (int n = -1; n <= 1; n += 2)
                 Box(p, n * 0.24f, 0.6f, 0, 0.68f, 0.13f, 1.02f, roof).localRotation = Quaternion.Euler(0, 0, -n * 34);
 
             if (kind == BuildingKind.Workshop)

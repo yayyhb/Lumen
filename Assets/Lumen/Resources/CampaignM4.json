@@ -1,5 +1,5 @@
 {
-  "contentVersion": "0.4.0-m4-draft",
+  "contentVersion": "0.6.0-nile-1",
   "status": "ENTWURF",
   "legacy": {
     "reservePercent": 25,
@@ -21,8 +21,8 @@
       "id": "epoch_bronze",
       "nameDe": "Bronzezeit",
       "nameEn": "Bronze Age",
-      "requiredZoneIds": [],
-      "requiredKeyTechIds": [],
+      "requiredZoneIds": ["bronze_nile_1"],
+      "requiredKeyTechIds": ["copper_work", "tin_bronze"],
       "nextEpochId": "",
       "transitionFilmId": ""
     }
@@ -55,20 +55,50 @@
       "expeditionCapGoods": 16,
       "expeditionCapPeople": 2,
       "expeditionCapFighters": 2
+    },
+    {
+      "id": "bronze_nile_1",
+      "epochId": "epoch_bronze",
+      "nameDe": "Niltal · Ägypten",
+      "nameEn": "Nile Valley · Egypt",
+      "unlockedByDefault": false,
+      "unlockAfterZoneId": "",
+      "defaultSeed": 306,
+      "depositAmounts": [32, 38, 56],
+      "startPackage": [10, 8, 8, 3],
+      "expeditionCapGoods": 16,
+      "expeditionCapPeople": 2,
+      "expeditionCapFighters": 2,
+      "metalwork": {
+        "initialMetals": [12, 6],
+        "recipe": [1, 0, 0, 0, 2, 1],
+        "castingTicks": 12,
+        "castingTech": "tin_bronze",
+        "hintDe": "Werkstatt nach Zinnbronze · 1 Holz + 2 Kupfer + 1 Zinn → 1 Werkzeug. Ohne Metall wieder Holz + Stein.",
+        "hintEn": "Workshop after Tin bronze · 1 wood + 2 copper + 1 tin → 1 tool. Without metal, workers use wood and stone.",
+        "namesDe": ["Kupferarbeit", "Zinnbronze", "Kornspeicher", "Bogenbau"],
+        "namesEn": ["Copperworking", "Tin bronze", "Granaries", "Bow making"],
+        "techs": [
+          {"id":"copper_work","isKeyTech":true,"prerequisites":[],"cost":[2,1,1,0],"researchTicks":50,"discoveryTrigger":"build","discoveryBonusTicks":5,"unlocksMilitaryOutpost":true},
+          {"id":"tin_bronze","isKeyTech":true,"prerequisites":["copper_work"],"cost":[1,2,1,1],"researchTicks":65,"discoveryTrigger":"craft","discoveryBonusTicks":8,"attackBonus":2},
+          {"id":"granary","prerequisites":[],"cost":[2,3,2,0],"researchTicks":55,"discoveryTrigger":"gather","discoveryBonusTicks":5,"capacityBonus":10},
+          {"id":"bow_making","prerequisites":["copper_work"],"cost":[3,1,1,1],"researchTicks":60,"discoveryTrigger":"combat","discoveryBonusTicks":5,"unlocksRanged":true}
+        ]
+      }
     }
   ],
   "films": [
     {
       "id": "film_stone_to_bronze",
       "status": "ENTWURF_PLATZHALTER",
-      "titleDe": "Übergang: Steinzeit → Bronzezeit (Platzhalter)",
-      "titleEn": "Transition: Stone Age → Bronze Age (Placeholder)",
-      "historicalFactsDe": "[Historischer Kontext · Entwurf] In mehreren Weltregionen entwickelte sich der Übergang von Stein- zu Metallwerkzeugen zeitlich versetzt: frühe Kupferverarbeitung, später Legierungen wie Bronze, Vorratshaltung und überregionale Handelsnetze in Flusstälern und Küstenregionen. Keine universelle Zeitleiste für alle Kulturen.",
-      "historicalFactsEn": "[Historical Context · Draft] Across different world regions, the transition from stone to metal tools unfolded at different paces: early copper working, later bronze alloys, organized storage, and regional trade networks along river valleys and coasts. No single universal timeline applies to all cultures.",
-      "expandersFictionDe": "[Fiktion · Expanders] Deine Expanders sichern die Überschüsse aus Flusstal und Hochland als wirtschaftliches Vermächtnis und bereiten die Expedition in metallreiche Regionen vor.",
-      "expandersFictionEn": "[Fiction · Expanders] Your Expanders leave River Valley and Highland Ridge as a self-sustaining economic legacy and prepare their expedition toward ore-rich regions.",
-      "editorialNoteDe": "Redaktionshinweis: Text-/Storyboard-Platzhalter. Quellen, Faktenprüfung, Vertonung und Bildlizenzen folgen vor Veröffentlichung.",
-      "editorialNoteEn": "Editorial note: Text/storyboard placeholder. Sources, historical review, voiceover, and media licenses are pending before release."
+      "titleDe": "Ägypten · Am Ufer des Nils",
+      "titleEn": "Egypt · On the banks of the Nile",
+      "historicalFactsDe": "Geschichte · Die Menschen im Niltal bewässerten Felder mit Flusswasser und formten aus Schlamm Ziegel. In ägyptischen Werkstätten verarbeiteten sie Kupfer. Schon aus dem Mittleren Reich kennen wir Gegenstände aus Zinnbronze. Erst im Neuen Reich wurde diese Legierung verbreitet. Kupfer blieb daneben in Gebrauch.",
+      "historicalFactsEn": "History · People in the Nile Valley irrigated fields with river water and shaped mud into bricks. Egyptian craftspeople worked copper. Tin bronze objects survive from the Middle Kingdom. The alloy came into widespread use in the New Kingdom, while copper remained in use alongside it.",
+      "expandersFictionDe": "Fiktion · Die Expanders landen mit einer kleinen Metallladung am Ufer. Reicht das Zinn für die nächsten Werkzeuge? In der Werkstatt warten schon die ersten Gussformen.",
+      "expandersFictionEn": "Fiction · The Expanders bring a small cargo of metal ashore. Will the tin last through the next batch of tools? The first moulds are waiting in the workshop.",
+      "editorialNoteDe": "Textentwurf nach British Museum und UCL Digital Egypt · Die Spielzonen bilden keine historische Reiseroute ab.",
+      "editorialNoteEn": "Draft based on the British Museum and UCL Digital Egypt · The game zones do not depict a historical itinerary."
     }
   ]
 }

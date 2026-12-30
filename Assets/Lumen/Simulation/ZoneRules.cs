@@ -80,8 +80,31 @@ namespace Lumen.Simulation
     }
 
     [Serializable]
+    public sealed class MetalworkProfile
+    {
+        public int[] initialMetals, recipe;
+        public int castingTicks;
+        public string castingTech;
+        public string hintDe, hintEn;
+        public string[] namesDe, namesEn;
+        public TechDefinition[] techs;
+
+        public void Validate()
+        {
+            if(initialMetals==null || initialMetals.Length!=2 || Array.Exists(initialMetals,n=>n<=0) ||
+               recipe==null || recipe.Length!=6 || Array.Exists(recipe,n=>n<0) || recipe[4]==0 || recipe[5]==0 ||
+               castingTicks<1 || techs==null || techs.Length!=4 || namesDe?.Length!=4 || namesEn?.Length!=4 ||
+               Array.Exists(namesDe,string.IsNullOrWhiteSpace) || Array.Exists(namesEn,string.IsNullOrWhiteSpace) ||
+               !new ResearchGraph(techs).TryGet(castingTech,out _))
+                throw new ArgumentException("Invalid metalworking profile.");
+        }
+    }
+
+    [Serializable]
     public sealed class ZoneRules
     {
+        public MetalworkProfile Metalwork { get; set; }
+        public string EpochId { get; set; } = "epoch_stone";
         public string contentVersion = "0.2.0-m2-draft";
         public string status = "ENTWURF";
         public int tickHz = 10;
@@ -195,6 +218,13 @@ namespace Lumen.Simulation
             var sb = new StringBuilder(512);
             sb.Append(contentVersion).Append('|').Append(tickHz).Append('|').Append(attackIntervalTicks).Append('|');
             AppendArr(sb, startStock);
+            if(Metalwork!=null)
+            {
+                AppendArr(sb,Metalwork.initialMetals);
+                AppendArr(sb,Metalwork.recipe);
+                AppendArr(sb,depositAmounts);
+                sb.Append(Metalwork.castingTicks).Append('|').Append(Metalwork.castingTech);
+            }
             AppendArr(sb, workshopCost);
             AppendArr(sb, homeCost);
             AppendArr(sb, civilOutpostCost);

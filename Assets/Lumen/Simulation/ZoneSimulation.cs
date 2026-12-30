@@ -85,10 +85,11 @@ namespace Lumen.Simulation
         public int TargetDepositCell { get; internal set; } = -1;
         public int PreferredResource { get; internal set; } = -1;
         internal int Timer;
-        internal int[] Bag = new int[4];
+        internal int[] Bag;
 
-        public CivilianEntity(int id, FactionId owner, int cell)
+        public CivilianEntity(int id, FactionId owner, int cell, int resourceCount=4)
         {
+            Bag = new int[resourceCount];
             Id = id;
             Owner = owner;
             Cell = cell;
@@ -165,11 +166,11 @@ namespace Lumen.Simulation
     {
         public FactionId Id { get; }
         public int[] Stock { get; }
-        public int[] Reserved { get; } = new int[4];
-        public int[] Incoming { get; } = new int[4];
-        public int[] Spent { get; } = new int[4];
+        public int[] Reserved { get; }
+        public int[] Incoming { get; }
+        public int[] Spent { get; }
         public int[] Gathered { get; } = new int[4];
-        public int[] FledCargo { get; } = new int[4];
+        public int[] FledCargo { get; }
         public int[] ExternalReceived { get; } = new int[4];
         public int ProducedTools { get; internal set; }
         public int BuildingsCaptured { get; internal set; }
@@ -181,6 +182,10 @@ namespace Lumen.Simulation
         {
             Id = id;
             Stock = (int[])startStock.Clone();
+            Reserved = new int[Stock.Length];
+            Spent = new int[Stock.Length];
+            FledCargo = new int[Stock.Length];
+            Incoming = new int[Stock.Length];
             Research = new FactionResearch(graph);
         }
 
@@ -269,11 +274,18 @@ namespace Lumen.Simulation
             Seed = seed;
             rng = new DeterministicRng(seed);
 
+            var initial = Rules.startStock;
+            if(Rules.Metalwork!=null)
+            {
+                initial = new int[6];
+                Array.Copy(Rules.startStock,initial,4);
+                Array.Copy(Rules.Metalwork.initialMetals,0,initial,4,2);
+            }
             factions = new FactionState[players + enemies];
             visibility = new VisibilityState[factions.Length][];
             for (int i=0; i<factions.Length; i++)
             {
-                factions[i] = new FactionState((FactionId)i, Rules.startStock, ResearchGraph);
+                factions[i] = new FactionState((FactionId)i, initial, ResearchGraph);
                 visibility[i] = new VisibilityState[CellCount];
             }
             if (factions.Length > 2)
@@ -296,7 +308,24 @@ namespace Lumen.Simulation
             };
 
             SetupMap();
+            if(Rules.Metalwork!=null) SetupNileFields();
             RecomputeVisibility();
+        }
+
+        void SetupNileFields()
+        {
+            // Cultivated plots face the southern bank. Keep matching access to lanes.
+            deposits.Clear();
+            foreach(int x in new[]{1,11,19})
+            {
+                AddDeposit(Id(x,1),2);
+                AddDeposit(Id(x+2,5),0);
+                AddDeposit(Id(x+4,5),1);
+                AddDeposit(Id(24-x,9),2);
+                AddDeposit(Id(22-x,13),0);
+                AddDeposit(Id(20-x,13),1);
+            }
+            rocks.RemoveWhere(cell=>deposits.ContainsKey(cell));
         }
 
         void SetupMap()
@@ -339,7 +368,7 @@ namespace Lumen.Simulation
 
         CivilianEntity SpawnCivilian(FactionId owner, int cell)
         {
-            var c = new CivilianEntity(nextEntityId++, owner, cell);
+            var c = new CivilianEntity(nextEntityId++, owner, cell, Faction(owner).Stock.Length);
             civilians.Add(c);
             return c;
         }
@@ -483,7 +512,7 @@ namespace Lumen.Simulation
         bool HasFreeStock(FactionId owner, int[] cost)
         {
             var f = Faction(owner);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < cost.Length; i++)
                 if (f.Free(i) < cost[i]) return false;
             return true;
         }
@@ -770,6 +799,21 @@ namespace Lumen.Simulation
             EvaluateOutcome();
         }
 
+        internal ZoneResult RequestSettlementResearch(FactionId owner,string techId)
+        {
+            if(Outcome!=ZoneOutcome.Victory || !IsHuman(owner)) return ZoneResult.Invalid;
+            return ExecuteStartResearch(owner,techId);
+        }
+
+        internal void AdvancePeacefulSettlement()
+        {
+            if(Outcome!=ZoneOutcome.Victory) return;
+            Tick++;
+            AdvanceCivilians();
+            AdvanceProductionAndResearch();
+            RecomputeVisibility();
+        }
+
         void AdvanceCivilians()
         {
             for (int i = 0; i < civilians.Count; i++)
@@ -839,11 +883,12 @@ namespace Lumen.Simulation
                         }
                         break;
                     case CivilianJob.Collect:
-                        for (int r = 0; r < 4; r++)
+                        var inputs=JobRecipe(c);
+                        for (int r = 0; r < inputs.Length; r++)
                         {
-                            f.Reserved[r] -= Rules.recipeTool[r];
-                            f.Stock[r] -= Rules.recipeTool[r];
-                            c.Bag[r] = Rules.recipeTool[r];
+                            f.Reserved[r] -= inputs[r];
+                            f.Stock[r] -= inputs[r];
+                            c.Bag[r] = inputs[r];
                         }
                         var shop = BuildingById(c.TargetBuildingId);
                         if (shop != null && shop.Owner == c.Owner)
@@ -854,7 +899,7 @@ namespace Lumen.Simulation
                         else
                         {
                             // Refund to stock if workshop ownership changed before arrival
-                            for (int r = 0; r < 4; r++) { f.Stock[r] += c.Bag[r]; c.Bag[r] = 0; }
+                            for (int r = 0; r < c.Bag.Length; r++) { f.Stock[r] += c.Bag[r]; c.Bag[r] = 0; }
                             f.Incoming[3]--;
                             c.TargetBuildingId = -1;
                             c.Task = CivilianJob.Idle;
@@ -862,11 +907,11 @@ namespace Lumen.Simulation
                         break;
                     case CivilianJob.Supply:
                         c.Task = CivilianJob.Craft;
-                        c.Timer = Rules.workTicks;
+                        c.Timer = c.Item==CastingJob ? Rules.Metalwork.castingTicks : Rules.workTicks;
                         break;
                     case CivilianJob.Craft:
-                        for (int r = 0; r < 4; r++) f.Spent[r] += c.Bag[r];
-                        Array.Clear(c.Bag, 0, 4);
+                        for (int r = 0; r < c.Bag.Length; r++) f.Spent[r] += c.Bag[r];
+                        Array.Clear(c.Bag, 0, c.Bag.Length);
                         c.Item = 3;
                         c.Bag[3] = 1;
                         f.ProducedTools++;
@@ -889,6 +934,10 @@ namespace Lumen.Simulation
             }
         }
 
+        // Pin the recipe at reservation time, even if research completes mid-trip.
+        const int CastingJob = 4;
+        int[] JobRecipe(CivilianEntity c) => c.Item==CastingJob ? Rules.Metalwork.recipe : Rules.recipeTool;
+
         void AssignCivilian(CivilianEntity c)
         {
             var f = Faction(c.Owner);
@@ -898,7 +947,10 @@ namespace Lumen.Simulation
 
             // Try workshop crafting when tools are needed without starving raw materials for construction.
             bool toolPriority = f.Stock[3] + f.Incoming[3] < 4 || (f.Free(0) >= 5 && f.Free(1) >= 4);
-            if (c.PreferredResource < 0 && toolPriority && f.Stock[3] + f.Incoming[3] < cap && HasFreeStock(c.Owner, Rules.recipeTool))
+            var metal = Rules.Metalwork;
+            bool casting = metal!=null && f.Research.IsCompleted(metal.castingTech) && HasFreeStock(c.Owner,metal.recipe);
+            var recipe = casting ? metal.recipe : Rules.recipeTool;
+            if (c.PreferredResource < 0 && toolPriority && f.Stock[3] + f.Incoming[3] < cap && HasFreeStock(c.Owner, recipe))
             {
                 for (int i = 0; i < buildings.Count; i++)
                 {
@@ -906,7 +958,8 @@ namespace Lumen.Simulation
                     if (b.Owner != c.Owner || b.Kind != BuildingKind.Workshop || b.WorkerId != -1) continue;
                     b.WorkerId = c.Id;
                     f.Incoming[3]++;
-                    for (int r = 0; r < 4; r++) f.Reserved[r] += Rules.recipeTool[r];
+                    c.Item = casting ? CastingJob : -1;
+                    for (int r = 0; r < recipe.Length; r++) f.Reserved[r] += recipe[r];
                     c.TargetBuildingId = b.Id;
                     c.Task = CivilianJob.Collect;
                     c.Target = DoorOf(store.Cell);
@@ -1271,20 +1324,21 @@ namespace Lumen.Simulation
             var f = Faction(c.Owner);
             if (c.Task == CivilianJob.Collect)
             {
-                for (int r = 0; r < 4; r++) f.Reserved[r] -= Rules.recipeTool[r];
+                var recipe=JobRecipe(c);
+                for (int r = 0; r < recipe.Length; r++) f.Reserved[r] -= recipe[r];
                 f.Incoming[3]--;
             }
             else if (c.Task == CivilianJob.Supply || c.Task == CivilianJob.Craft || c.Task == CivilianJob.Return)
             {
                 f.Incoming[3]--;
-                for (int r = 0; r < 4; r++) { f.FledCargo[r] += c.Bag[r]; c.Bag[r] = 0; }
+                for (int r = 0; r < c.Bag.Length; r++) { f.FledCargo[r] += c.Bag[r]; c.Bag[r] = 0; }
             }
             else if (c.Task == CivilianJob.Out || c.Task == CivilianJob.Gather || c.Task == CivilianJob.Deliver)
             {
                 if (c.TargetDepositCell >= 0 && deposits.TryGetValue(c.TargetDepositCell, out var dep) && dep.ReservedByWorkerId == c.Id)
                     dep.ReservedByWorkerId = -1;
                 if (c.Item >= 0) f.Incoming[c.Item]--;
-                for (int r = 0; r < 4; r++) { f.FledCargo[r] += c.Bag[r]; c.Bag[r] = 0; }
+                for (int r = 0; r < c.Bag.Length; r++) { f.FledCargo[r] += c.Bag[r]; c.Bag[r] = 0; }
             }
 
             if (c.TargetBuildingId != -1)
@@ -1421,7 +1475,7 @@ namespace Lumen.Simulation
             for (int fi = 0; fi < factions.Length; fi++)
             {
                 var f = factions[fi];
-                for (int r = 0; r < 4; r++) { Mix(f.Stock[r]); Mix(f.Reserved[r]); Mix(f.Incoming[r]); }
+                for (int r = 0; r < f.Stock.Length; r++) { Mix(f.Stock[r]); Mix(f.Reserved[r]); Mix(f.Incoming[r]); }
                 Mix(f.ProducedTools);
                 Mix(f.Research.CompletedCount);
             }

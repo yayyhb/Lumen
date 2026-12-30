@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Lumen.Simulation;
 
 namespace Lumen.Campaign
 {
@@ -41,6 +42,7 @@ namespace Lumen.Campaign
         public string nameEn = "";
         public bool unlockedByDefault;
         public string unlockAfterZoneId = "";
+        public MetalworkProfile metalwork;
         public long defaultSeed = 42;
         public int[] depositAmounts = { 40, 32, 24 };
         public int[] startPackage = { 8, 6, 4, 1 };
@@ -117,6 +119,8 @@ namespace Lumen.Campaign
                     throw new ArgumentException($"Invalid startPackage for zone: {z.id}");
                 if (z.expeditionCapGoods < 0 || z.expeditionCapPeople < 0 || z.expeditionCapFighters < 0)
                     throw new ArgumentException($"Negative expedition cap for zone: {z.id}");
+                if(z.metalwork?.initialMetals?.Length>0) z.metalwork.Validate();
+                else z.metalwork=null;
                 zonesById.Add(z.id, z);
             }
 

@@ -198,6 +198,8 @@ namespace Lumen.AI
                     order = new[] { "fire", "stone_tools", "storage_craft", "spear_tactics" };
                     break;
             }
+            if(sim.Rules.Metalwork!=null)
+                order=Array.ConvertAll(sim.Rules.techs,t=>t.id);
             for (int i = 0; i < order.Length; i++)
             {
                 if (sim.Execute(new ZoneCommand

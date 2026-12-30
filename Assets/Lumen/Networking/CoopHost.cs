@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Lumen.AI;
+using Lumen.Campaign;
 using Lumen.Persistence;
 using Lumen.Progression;
 using Lumen.Simulation;
 
 namespace Lumen.Networking
 {
-    public enum CoopAction { Command, SendGoods, Rewind, Depart }
+    public enum CoopAction { Command, SendGoods, Rewind, Depart, WithdrawDeparture }
 
     [Serializable]
     public sealed class CoopOrder
@@ -16,6 +17,9 @@ namespace Lumen.Networking
         public int sequence, revision, tick, recipient, resource, amount, targetTick, cost;
         public CoopAction action;
         public ZoneCommand command;
+        public int[] cargo;
+        public DifficultyLevel difficulty;
+        public string destination;
     }
 
     [Serializable]
@@ -32,6 +36,7 @@ namespace Lumen.Networking
         public ZoneSimulationDto zone;
         public ZoneAiDto[] bots;
         public Shipment[] shipments;
+        public CoopSettlement[] settlements;
     }
 
     [Serializable]
@@ -39,6 +44,7 @@ namespace Lumen.Networking
     {
         public int schema, generation, revision;
         public string content, zoneId;
+        public string campaignZone, catalogVersion;
         public MetaLedgerDto ledger;
         public CoopFrame current;
         public CoopFrame[] history;
@@ -47,7 +53,7 @@ namespace Lumen.Networking
     }
 
     // Only the host advances the clock. Commands run serially between fixed ticks.
-    public sealed class CoopHost
+    public sealed partial class CoopHost
     {
         public ZoneSimulation Sim { get; private set; }
         public int Revision { get; private set; }
@@ -62,7 +68,8 @@ namespace Lumen.Networking
         readonly FluxRules flux;
         readonly ISaveSerializer json;
         readonly ISaveStorage disk;
-        readonly string path, content;
+        readonly string path;
+        string content;
         readonly bool[] online;
         readonly List<CoopFrame> history = new List<CoopFrame>();
         string zoneId = Guid.NewGuid().ToString("N");
@@ -72,7 +79,8 @@ namespace Lumen.Networking
         List<Shipment> shipments = new List<Shipment>();
         MetaLedger ledger = new MetaLedger();
 
-        public CoopHost(ZoneSimulation sim, FluxRules rules, ISaveSerializer serializer, ISaveStorage storage, string savePath)
+        public CoopHost(ZoneSimulation sim, FluxRules rules, ISaveSerializer serializer, ISaveStorage storage, string savePath,
+            CampaignCatalog campaign=null)
         {
             if(sim.PlayerCount<2) throw new ArgumentException("Coop requires allied seats.");
             rules.Validate();
@@ -81,6 +89,9 @@ namespace Lumen.Networking
             json=serializer;
             disk=storage;
             path=savePath;
+            catalog=campaign;
+            campaignZone=campaign?.Zones[0].id;
+            plans=new int[sim.PlayerCount][];
             content=sim.Rules.ComputeContentHash()+"/"+flux.contentVersion;
             sequences=new int[sim.PlayerCount];
             online=new bool[sim.PlayerCount];
@@ -101,6 +112,7 @@ namespace Lumen.Networking
         {
             Proposal=-1;
             Votes=departures=0;
+            Array.Clear(plans,0,plans.Length);
         }
 
         public bool Submit(int seat, CoopOrder o)
@@ -113,16 +125,26 @@ namespace Lumen.Networking
             switch(o.action)
             {
                 case CoopAction.Command:
+                    if(departures!=0) return false;
                     var c=o.command;
+                    if(catalog!=null && Sim.Outcome==ZoneOutcome.Victory && c!=null && c.Actor==id &&
+                        c.Kind==ZoneCommandKind.StartResearch)
+                        return Sim.RequestSettlementResearch(id,c.TechId)==ZoneResult.Ok;
                     return c!=null && c.Actor==id && (uint)c.Cell<ZoneSimulation.CellCount &&
                         (uint)c.Formation<=3 && (uint)c.UnitKind<=1 && (uint)c.BuildingKind<=6 &&
                         (c.UnitIds==null || c.UnitIds.Length<=128) && Sim.Execute(c)==ZoneResult.Ok;
                 case CoopAction.SendGoods:
                     return Send(id,o);
                 case CoopAction.Rewind:
+                    if(departures!=0) return false;
                     return Vote(seat,o.targetTick,o.cost);
+                case CoopAction.WithdrawDeparture:
+                    departures &= ~(1<<seat);
+                    plans[seat]=null;
+                    return true;
                 case CoopAction.Depart:
                     if(!EveryoneOnline || Sim.Outcome!=ZoneOutcome.Victory) return false;
+                    if(NextZone!=null) return PrepareDeparture(seat,o);
                     departures |= 1<<seat;
                     if(departures==(1<<online.Length)-1)
                     {
@@ -153,9 +175,20 @@ namespace Lumen.Networking
 
         public void Advance()
         {
+            if(Sim.Outcome==ZoneOutcome.Victory && catalog!=null && departures==0 && !Departed)
+            {
+                for(int seat=0;seat<online.Length;seat++)
+                    if(!string.IsNullOrEmpty(Sim.Faction(Sim.PlayerAt(seat)).Research.ActiveTechId))
+                    {
+                        Sim.AdvancePeacefulSettlement();
+                        break;
+                    }
+                return;
+            }
             if(Sim.Outcome!=ZoneOutcome.Ongoing) return;
             foreach(var bot in bots) bot.Step(Sim);
             Sim.Advance();
+            AdvanceSettlements();
             for(int j=shipments.Count-1;j>=0;j--)
             {
                 var s=shipments[j];
@@ -203,6 +236,7 @@ namespace Lumen.Networking
             Sim=restored;
             bots=ai;
             shipments=new List<Shipment>(frame.shipments);
+            RestoreSettlements(frame);
             ledger=next;
             Revision++;
             history.Clear();
@@ -212,13 +246,14 @@ namespace Lumen.Networking
 
         CoopFrame Frame() => new CoopFrame {players=Sim.PlayerCount,enemies=Sim.EnemyCount,
             zone=Sim.ExportSnapshot(),bots=Array.ConvertAll(bots,b=>b.ExportState()),
-            shipments=shipments.ToArray()};
+            shipments=shipments.ToArray(),settlements=CaptureSettlements()};
 
         public void Save() => Persist(Frame(),ledger,Revision,history.ToArray(),Departed);
 
         void Persist(CoopFrame frame, MetaLedger meta, int rev, CoopFrame[] past, bool done)
         {
-            var data=new CoopSave {schema=1,content=content,generation=generation+1,zoneId=zoneId,
+            var data=new CoopSave {schema=catalog==null?1:2,content=content,generation=generation+1,zoneId=zoneId,
+                campaignZone=campaignZone,catalogVersion=catalog?.Data.contentVersion,
                 ledger=meta.Export(),current=frame,history=past,sequences=sequences,revision=rev,departed=done};
             string file=path+"."+((generation+1)%2);
             disk.WriteTemp(file+".tmp",json.ToJson(data));
@@ -226,7 +261,8 @@ namespace Lumen.Networking
             generation++;
         }
 
-        public static CoopHost Resume(ZoneRules rules, FluxRules flux, ISaveSerializer json, ISaveStorage disk,string path)
+        public static CoopHost Resume(ZoneRules rules, FluxRules flux, ISaveSerializer json, ISaveStorage disk,string path,
+            CampaignCatalog campaign=null)
         {
             CoopSave best=null;
             for(int i=0;i<2;i++)
@@ -236,18 +272,30 @@ namespace Lumen.Networking
                 try
                 {
                     var data=json.FromJson<CoopSave>(disk.ReadAllText(file));
-                    if(data!=null && data.schema==1 && data.content==rules.ComputeContentHash()+"/"+flux.contentVersion &&
-                        (best==null || data.generation>best.generation)) best=data;
+                    if(data!=null && data.generation>0 && (best==null || data.generation>best.generation)) best=data;
                 }
                 catch(ArgumentException) { } // incomplete JSON, try the other generation
             }
             if(best==null) throw new InvalidDataException("No compatible cooperative save.");
+            if(best.schema==2)
+            {
+                if(campaign==null || campaign.Data.contentVersion!=best.catalogVersion ||
+                    !Array.Exists(campaign.Data.zones,z=>z.id==best.campaignZone))
+                    throw new InvalidDataException("Incompatible campaign.");
+                rules=CampaignSession.BuildRulesForZone(rules,campaign.GetZone(best.campaignZone));
+            }
+            else if(best.schema!=1) throw new InvalidDataException("Unknown cooperative save version.");
+            if(best.content!=rules.ComputeContentHash()+"/"+flux.contentVersion)
+                throw new InvalidDataException("Incompatible zone rules.");
             var sim=ZoneSimulation.RestoreFromSnapshot(rules,best.current.zone,best.current.players,best.current.enemies);
-            var host=new CoopHost(sim,flux,json,disk,path) {
+            var host=new CoopHost(sim,flux,json,disk,path,campaign) {
                 ledger=MetaLedger.Restore(best.ledger),generation=best.generation,zoneId=best.zoneId,
                 sequences=best.sequences,Revision=best.revision+1,Departed=best.departed,
                 bots=Array.ConvertAll(best.current.bots,ZoneAiController.RestoreFromState),
                 shipments=new List<Shipment>(best.current.shipments)};
+            if(best.schema==2) host.campaignZone=best.campaignZone;
+            if(best.schema==1 && host.NextZone!=null) host.Departed=false;
+            host.RestoreSettlements(best.current);
             host.history.Clear();
             host.history.AddRange(best.history);
             return host;
