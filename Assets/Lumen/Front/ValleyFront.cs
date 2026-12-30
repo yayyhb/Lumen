@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Lumen.Simulation;
 using Lumen.Persistence;
+using Lumen.Campaign;
 using static Lumen.FrontView;
 
 namespace Lumen
@@ -11,7 +12,13 @@ namespace Lumen
     public sealed partial class ValleyFront : MonoBehaviour
     {
         const FactionId Own=FactionId.Player;
-        enum Page { Start, Field, Camp, Build, Tech, Army, Result }
+        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy }
+        [SerializeField] bool campaignMode;
+        public Dynasty Campaign { get; private set; }
+        DynastySave dynastySave;
+        CampaignCatalog catalog;
+        ZoneRules stone;
+        [SerializeField] bool characterMode;
         enum Aim { None, Deposit, Worker, Fighter, Building }
         Page page;
         Aim aim;
@@ -36,10 +43,10 @@ namespace Lumen
         bool unfocused,background,loadError,writeError,started,skipFrame;
         int skipLook;
 
-        public static ZoneRules LoadRules()
+        public static ZoneRules LoadRules(bool people=false)
         {
             var data=JsonUtility.FromJson<ZoneRules>(Resources.Load<TextAsset>("StoneAgeM2").text);
-            data.contentVersion+="-pc2-1";
+            data.contentVersion+=people?"-pc3-1":"-pc2-1";
             return data;
         }
 
@@ -51,13 +58,25 @@ namespace Lumen
             eye.farClipPlane=210;
             eye.clearFlags=CameraClearFlags.SolidColor;
             eye.backgroundColor=new Color32(123,196,211,255);
-            rules=LoadRules();
+            rules=LoadRules(characterMode);
             LoadText();
             if(Application.isBatchMode) StorageOverride=new InMemorySaveStorage();
-            save=new FrontSave(Application.persistentDataPath,StorageOverride ?? new FileSaveStorage(),new UnityJsonSerializer(),rules);
+            save=new FrontSave(Application.persistentDataPath,StorageOverride ?? new FileSaveStorage(),new UnityJsonSerializer(),rules,characterMode);
             try
             {
-                var old=save.Load(out var state);
+                FrontSnapshot state;
+                FrontRun old;
+                if(campaignMode)
+                {
+                    stone=rules;
+                    catalog=ReadCatalog();
+                    dynastySave=new DynastySave(Application.persistentDataPath,StorageOverride ?? new FileSaveStorage(),
+                        new UnityJsonSerializer(),catalog,stone);
+                    Campaign=dynastySave.Load(out var data);
+                    old=Campaign?.World;
+                    state=data==null?null:new FrontSnapshot{heading=data.heading,pitch=data.pitch,english=data.english};
+                }
+                else old=save.Load(out state);
                 if(old!=null)
                 {
                     English=state.english;
@@ -65,7 +84,7 @@ namespace Lumen
                     return;
                 }
             }
-            catch(Exception e) { loadError=true; Debug.LogWarning("PC-2 load: "+e.Message); }
+            catch(Exception e) { loadError=true; Debug.LogWarning("Valley load: "+e.Message); }
             Present(new FrontRun(rules,level,profile),32,9,false);
         }
 
@@ -73,39 +92,55 @@ namespace Lumen
         {
             view?.Dispose();
             World=run;
+            rules=Zone.Rules;
             level=Zone.Difficulty;
             profile=Zone.EnemyPersonality;
             started=live;
             heading=yaw;
             pitch=tilt;
             selected.Clear();
+            visitor=-1;
             site=worker=-1;
             preview=BuildingKind.None;
             last=Feet(World);
             noticeUntil=accumulator=0;
             held.Clear();
-            view=new FrontView(transform,eye,World);
+            view=new FrontView(transform,eye,World,Campaign?.Region==1);
+            if(Campaign!=null) ResetCampaignPanel();
             Open(!live || Zone.Outcome==ZoneOutcome.Defeat?Page.Start:World.Ended || World.Peaceful?Page.Result:Page.Field);
+            if(Campaign?.ShowFilm==true && !World.Ended) Open(Page.Film);
             Sync();
         }
 
         void Begin()
         {
             if(loadError || (page!=Page.Start && World.Health!=0)) return;
+            if(Campaign!=null && World.Ended) { RestartZone(); return; }
+            if(characterMode && World.Health!=0) { StartCreator(); return; }
             var fresh=World.Ended || World.Peaceful?World.Next(level,profile):new FrontRun(rules,level,profile);
             if(Write(fresh,32,9)) Present(fresh,32,9,true);
         }
 
         bool Write(FrontRun run,float yaw,float tilt)
         {
-            try { save.Write(run,yaw,tilt,English); writeError=false; }
-            catch(Exception e) { writeError=true; Debug.LogWarning("PC-2 save: "+e.Message); }
+            try
+            {
+                if(campaignMode)
+                {
+                    var game=Campaign ?? new Dynasty(catalog,stone,run);
+                    dynastySave.Write(game,yaw,tilt,English);
+                    Campaign=game;
+                }
+                else save.Write(run,yaw,tilt,English);
+                writeError=false;
+            }
+            catch(Exception e) { writeError=true; Debug.LogWarning("Valley save: "+e.Message); }
             return !writeError;
         }
 
         void SaveGame() { if(started) Write(World,heading,pitch); }
         void OnApplicationQuit() => SaveGame();
-        void OnDestroy() { view?.Dispose(); CursorMode(false); }
+        void OnDestroy() { EndStudio(); view?.Dispose(); CursorMode(false); }
         void CursorMode(bool locked)
         {
             skipLook=2;
@@ -171,6 +206,7 @@ namespace Lumen
 
         void Interact()
         {
+            if(Campaign!=null && PickUpParcel()) return;
             if(World.GatherLeft>0) { World.CancelGather(); return; }
             if(aim==Aim.Fighter)
             {
@@ -253,6 +289,7 @@ namespace Lumen
             eye.transform.SetPositionAndRotation(Vector3.Lerp(last,Feet(World),t)+Vector3.up*1.63f,Quaternion.Euler(pitch,heading,0));
             site=preview==BuildingKind.None?-1:Plot();
             view.Sync(t,preview,site,site>=0 && World.CheckSite(preview,site)==ZoneResult.Ok,selected,worker);
+            if(Campaign!=null) view.SyncFamily(Campaign);
             AimAt();
         }
 
@@ -279,16 +316,40 @@ namespace Lumen
             }
             bool left=Edge(mouse?.leftButton,ref downLeft),right=Edge(mouse?.rightButton,ref downRight);
             if(skipFrame) { skipFrame=false; return; }
+            if(page==Page.Creator)
+            {
+                studio.Position();
+                if(Press(Key.Escape)) BackFromCreator();
+                else if(Press(Key.Enter)) LaunchPeople();
+                else if(Press(Key.Backspace)) Erase();
+                else if(Press(Key.Tab)) SelectSection((section+1)%3);
+                return;
+            }
             if(Press(Key.L)) { English=!English; noticeUntil=0; }
             if(page==Page.Start) { if(Press(Key.Enter)) Begin(); return; }
             if(World.Ended) return;
             bool won=World.Peaceful;
-            if(page!=Page.Result)
+            if(Campaign!=null && Press(Key.J) && page!=Page.Film) Open(page==Page.Family?Page.Field:Page.Family);
+            if(page==Page.Film)
+            {
+                if(Press(Key.Escape) || Press(Key.Enter)) EndFilm();
+            }
+            else if(page!=Page.Result)
             {
                 if(Press(Key.Tab) | Press(Key.Escape)) Open(PanelOpen || preview!=BuildingKind.None?Page.Field:Page.Camp);
                 else if(Press(Key.B)) Open(page==Page.Build?Page.Field:Page.Build);
                 else if(Press(Key.T)) Open(page==Page.Tech?Page.Field:Page.Tech);
                 else if(Press(Key.G)) Open(World.Peaceful?Page.Result:page==Page.Army?Page.Field:Page.Army);
+                else if(characterMode && Press(Key.F))
+                {
+                    if(page==Page.Village) Open(Page.Field);
+                    else
+                    {
+                        if(aim==Aim.Worker && World.Person(target).Id>0) visitor=target;
+                        else if(World.Companion>0) visitor=World.Companion;
+                        Open(Page.Village);
+                    }
+                }
             }
             int digit=-1;
             for(int i=0;i<5;i++) if(Press(Key.Digit1+i)) digit=i;
@@ -310,7 +371,14 @@ namespace Lumen
             while(accumulator>=rules.TickDuration && !World.Ended)
             {
                 last=Feet(World);
-                World.Step(x,z);
+                if(Campaign==null) World.Step(x,z);
+                else if(Campaign.Step(x,z))
+                {
+                    Present(Campaign.World,0,9,true);
+                    SaveGame();
+                    Say(T("Die Führung übernimmt ","Now leading   ")+World.People.leaderName);
+                    return;
+                }
                 accumulator-=rules.TickDuration;
             }
             if(before!=Zone.Tick)
@@ -318,6 +386,7 @@ namespace Lumen
                 if(World.Health<hp) Say(T("Unter Angriff    /    Leben   ","Under attack    /    Health   ")+World.Health);
                 selected.RemoveWhere(id=>Zone.FighterById(id)?.State!=UnitState.Active);
                 if(Zone.CivilianById(worker)?.IsActive!=true) worker=-1;
+                if(characterMode && visitor>0 && Zone.CivilianById(visitor)?.IsActive!=true) visitor=-1;
             }
             bool resolved=World.Ended || (!won && World.Peaceful);
             if(resolved)

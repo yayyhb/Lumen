@@ -19,18 +19,18 @@ namespace Lumen
                     j==0?0x275958:j==1?0x337763:0x588C57,8);
         }
 
-        public static Model Landscape()
+        public static Model Landscape(bool highland=false)
         {
             var m=new Model();
-            var rand=new System.Random(247);
+            var rand=new System.Random(highland?202:247);
             float R(float a,float b) => a+(b-a)*(float)rand.NextDouble();
             m.Globe(0,0,0,185,new[]{Cream,Cream,Cream,Cream,Cream,Cream},38);
-            m.Box(0,-.7f,0,74,1.38f,45,0x9EBC51);
+            m.Box(0,-.7f,0,74,1.38f,45,highland?0xB6A859:0x9EBC51);
             m.Box(0,-.98f,0,130,1.4f,98,0x439EAB);
             for(int i=0;i<60;i++)
             {
                 float a=i*2.39f,x=Mathf.Cos(a)*54,z=Mathf.Sin(a)*44;
-                float r=R(5,15),h=R(6,23);
+                float r=R(5,15),h=highland?R(20,40):R(6,23);
                 m.Drum(x,-2,z,r,r*.18f,h,i%2==0?0x52798A:0x45736A,7);
                 m.Drum(x,h-2,z,r*.18f,0,h*.22f,h>16?Cream:0x689263,7);
                 if(i%3==0)
@@ -65,14 +65,14 @@ namespace Lumen
             return m;
         }
 
-        public static Model Deposit(int item)
+        public static Model Deposit(int item,bool nile=false)
         {
             var m=new Model();
             Oval(m,0,.022f,0,1.56f,1.44f,0x809143);
             if(item==0)
             {
-                Pine(m,-.69f,.64f,4.7f);
-                Pine(m,.6f,.63f,3.8f);
+                if(nile) NileArt.Palm(m,0,.81f,4.1f);
+                else { Pine(m,-.69f,.64f,4.7f); Pine(m,.6f,.63f,3.8f); }
                 for(int i=0;i<3;i++)
                     Beam(m,P((i-1)*.52f,.28f,-1.03f),P((i-1)*.52f,.28f,.42f),.26f,Wood,true);
                 Beam(m,P(-.26f,.71f,-1.03f),P(-.26f,.71f,.42f),.26f,Dark,true);
@@ -92,7 +92,7 @@ namespace Lumen
             return m;
         }
 
-        public static Model Building(BuildingKind kind,int team,bool ghost=false)
+        public static Model Building(BuildingKind kind,int team,bool ghost=false,bool nile=false)
         {
             var m=new Model();
             int timber=ghost?team:Wood, dark=ghost?team:Dark,roof=ghost?team:0xEBAC47;
@@ -111,19 +111,27 @@ namespace Lumen
                 for(int j=-1;j<=1;j+=2) m.Drum(side*1.06f,0,j,.114f,.098f,y+2.18f,dark);
                 for(int i=0;i<(tower?3:kind==BuildingKind.Home?9:5);i++)
                     Beam(m,P(1.07f*side,y+.3f+i*.18f,-1),P(1.07f*side,y+.3f+i*.18f,1),.093f,timber,true);
-                for(int i=0;i<5;i++)
+                if(nile)
+                {
+                    int clay=ghost?team:0xD7995C;
+                    m.Box(side*1.08f,y+1,0,.28f,2,2.38f,clay);
+                    m.Box(side*.65f,y+2.2f,0,1.32f,.27f,2.59f,ghost?team:Cream);
+                    m.Box(side*1.18f,y+2.46f,0,.19f,.32f,2.52f,clay);
+                    m.Box(side*.86f,y+1.12f,-1.06f,.62f,2.14f,.22f,clay);
+                }
+                else for(int i=0;i<5;i++)
                 {
                     float t=.1f+i*.2f;
                     m.Box(side*1.44f*t,y+3.01f-t*1.15f,0,.57f,.21f,2.95f,roof,0,-side*39);
                     Beam(m,P(side*1.44f*t-.13f,y+3.11f-t*1.15f,-1.48f),
                         P(side*1.44f*t+.13f,y+3.11f-t*1.15f,-1.48f),.048f,ghost?team:Gold);
                 }
-                Beam(m,P(0,y+3.08f,-1.48f),P(side*1.63f,y+1.79f,-1.48f),.107f,dark,true);
+                if(!nile) Beam(m,P(0,y+3.08f,-1.48f),P(side*1.63f,y+1.79f,-1.48f),.107f,dark,true);
                 m.Drum(side*1.06f,y+1.57f,-1,.123f,.123f,.27f,team);
             }
             m.Box(0,y+2.08f,-1,2.52f,.23f,.16f,dark);
             m.Box(0,y+2.13f,-1.38f,.76f,.81f,.08f,team);
-            Beam(m,P(0,y+3.05f,-1.6f),P(0,y+3.05f,1.58f),.11f,dark,true);
+            if(!nile) Beam(m,P(0,y+3.05f,-1.6f),P(0,y+3.05f,1.58f),.11f,dark,true);
             if(!tower)
                 for(int j=0;j<9;j++) m.Box(0,.35f+j*.18f,1.03f,2.08f,.167f,.21f,dark);
             if(kind==BuildingKind.Home)
@@ -167,20 +175,30 @@ namespace Lumen
             return m;
         }
 
-        public static Model Person(int color,bool fighter,bool ranged)
+        public static Model Person(int color,bool fighter,bool ranged,int variant=-1)
         {
             var m=new Model();
             Oval(m,0,.04f,0,.36f,.3f,0x79773E);
             m.Drum(0,.62f,0,.314f,.238f,.63f,color);
             m.Drum(0,.88f,0,.3f,.29f,.08f,Dark);
             m.Drum(0,1.22f,0,.28f,.118f,.15f,fighter?Gold:Cream);
-            m.Globe(0,1.53f,0,.228f,new[]{0xb7744b,0xdf945f,0xe29b69,0xe29b69,Dark,Dark},10);
+            int hair=variant<0?Dark:LeaderStudio.Hair[variant%5];
+            int skin=variant<0?0xe29b69:LeaderStudio.Skin[1+variant%5];
+            m.Globe(0,1.53f,0,.228f,variant<0?new[]{0xb7744b,0xdf945f,0xe29b69,0xe29b69,Dark,Dark}:
+                new[]{skin,skin,skin,skin,hair,hair},10);
             m.Drum(0,1.61f,0,.242f,.22f,.09f,fighter?Gold:color);
-            m.Drum(0,1.69f,0,.23f,.13f,.128f,Dark);
+            m.Drum(0,1.69f,0,.23f,.13f,.128f,hair);
+            if(variant>=0)
+            {
+                m.Drum(0,1.2f,0,.286f,.286f,.047f,LeaderStudio.Cloth[variant%5]);
+                if(variant%3==0) m.Globe(0,1.83f,-.044f,.122f,new[]{hair,hair,hair,hair},9);
+                if(variant%3==1)
+                    for(int i=-1;i<=1;i+=2) Beam(m,P(i*.2f,1.65f,0),P(i*.235f,1.29f,.08f),.055f,hair);
+            }
             for(int j=-1;j<=1;j+=2)
             {
                 m.Box(j*.082f,1.55f,.203f,.034f,.046f,.024f,Dark);
-                Beam(m,P(j*.25f,1.2f,0),P(j*.35f,.85f,.18f),.086f,0xCD875D);
+                Beam(m,P(j*.25f,1.2f,0),P(j*.35f,.85f,.18f),.086f,variant<0?0xCD875D:skin);
             }
             if(fighter)
             {

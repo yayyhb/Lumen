@@ -18,19 +18,27 @@
 
 [Entscheidung 011](decisions/011-PC1-Flusstal.md) · [Prüfbericht](test-reports/PC-1.md)
 
-### PC-2 · Steinzeitsiedlung im Flusstal (zur Abnahme)
+### PC-2 · Steinzeitsiedlung im Flusstal (abgenommen)
 
 - [x] [D01, D02 und D14 für PC-2](decisions/012-PC2-Flusstal.md) festhalten. Militärische Niederlage, Tod ohne Erben und Sieg getrennt behandeln.
 - [x] [Spielszene](../Assets/Scenes/ValleyFrontPC2.unity) mit Ego-Steuerung, Sichtprüfung, Bauvorschau, Bewohneraufträgen, Versorgung der Werkstatt, Forschung und Ausbildung.
 - [x] Nahkampf des Anführers, Gegenangriffe, Einzel- und Gruppenbefehle, vier Formationen und aktive KI.
 - [x] Eigene Sicherungen, Fokuswechsel, Sieg, militärische Niederlage und Rückkehr zur Zonenauswahl automatisiert prüfen.
-- [ ] Bedienung, Übersicht im Gefecht und Spieltempo durch den Auftraggeber prüfen. [Prüfbericht](test-reports/PC-2.md)
+- [x] PC-2 vom Auftraggeber abgenommen. [Prüfbericht](test-reports/PC-2.md)
+
+### PC-3 · Menschen im Flusstal (zur Abnahme)
+
+- [x] [D16, D17 und D18](decisions/013-PC3-Flusstal.md) für das Schweizer Mittelland eingrenzen und die historische Einordnung belegen.
+- [x] [Eigene Szene](../Assets/Scenes/RiverPeoplePC3.unity) mit lokalem Profil, deutscher und englischer Anzeige, drehbarer Vorschau und Figur je Partie.
+- [x] Beide Dörfer aus derselben Liste besetzen, getrennte Bestände erhalten und unzulässige Kombinationen ablehnen.
+- [x] Erwachsene persönlich ansprechen, Holz übergeben, Bank errichten und gegenseitige Zustimmung zur Ehe einholen. Einheimische und Zugewanderte berücksichtigen.
+- [x] Fortsetzung und fehlerhafte Sicherungen prüfen. [Prüfbericht](test-reports/PC-3.md)
+- [ ] Persönliche Abnahme der Figurengestaltung und Partneraufgaben.
 
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |
 |---|---|---|
-| PC-3 | Profil, 3D-Charakter, historische Besetzung und persönliche Partnerwahl | D16, D17 und D18 |
 | PC-4 | Tatsächliche Erbfolge, Zonen-Neustart und Niltal | D01, D04 und D17 einschließlich junger Erben |
 | PC-5 | Koop mit getrennten Führungspersonen und Fortschritt | D06 beim Tod eines Anführers |
 | M7 | Cockpit und Raumhandel in der Ego-Perspektive | Wiederaufnahme gesondert freigeben. D19 vor Nutzung von Flux klären. |

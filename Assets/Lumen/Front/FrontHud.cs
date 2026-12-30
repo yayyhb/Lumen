@@ -83,6 +83,8 @@ namespace Lumen
                     "E   "+(selected.Contains(target)?T("Abwählen","Deselect"):T("Auswählen","Select")):
                     T("Links   Zuschlagen    ·    Rechts   Angriff befehlen","Left   Strike    ·    Right   Order attack"));
             }
+            if(characterMode && aim==Aim.Worker && World.Person(target).Id>0)
+                return World.Person(target).Name+T("    /    F   Ansprechen     ·     E   Arbeitsauftrag","    /    F   Talk     ·     E   Assign work");
             if(aim==Aim.Worker) return Zone.CivilianById(target).Owner==Own?
                 T("E   Arbeitsauftrag","E   Assign work")+"    /    #"+target:L.errors[(int)ZoneResult.CivilianProtected];
             if(aim==Aim.Building)
@@ -124,6 +126,8 @@ namespace Lumen
             string owner=sector.Owner==Own?T("Eigen","Own"):sector.Owner==FactionId.None?"Neutral":T("Gegner","Enemy");
             Text(42,32,310,25,"L U M E N    /    "+compass[Mathf.RoundToInt(heading/45)%8]+"   "+Mathf.RoundToInt(heading)+"°     /     "+(sector.Id+1)+"   "+owner,15,Mint,true);
             Text(42,62,318,30,Goal(),18,Paper,true);
+            if(characterMode) FamilyHint();
+            if(Campaign!=null) CampaignHint();
             if(!World.Peaceful)
             {
                 Box(24,118,348,57,Ink);
@@ -150,7 +154,7 @@ namespace Lumen
 
         void Options(float x,float y)
         {
-            Text(x,y+10,720,38,T("Zonenauswahl    /    Flusstal","Zone selection    /    River Valley"),24,Paper);
+            Text(x,y+10,720,38,T("Zonenauswahl    /    ","Zone selection    /    ")+(Campaign!=null?Place(Campaign.Location):T("Flusstal","River Valley")),24,Paper);
             if(World.Defeats>0) Text(x,y+44,720,26,T("Niederlagen   ","Defeats   ")+World.Defeats+
                 T("     ·     Zuletzt   ","     ·     Last   ")+L.difficulties[(int)World.LastDifficulty]+
                 "   /   "+L.personalities[(int)World.LastProfile]+"   /   "+World.LastDefeatTick/rules.tickHz+" s",16,Amber);
@@ -167,7 +171,7 @@ namespace Lumen
                 "Defend your store and capture the enemy settlement."),18,Paper);
             Text(x,y+373,720,30,T("WASD   Gehen     ·     Maus   Blick     ·     Tab   Siedlung",
                 "WASD   Walk     ·     Mouse   Look     ·     Tab   Settlement"),17,Mint);
-            if(!loadError && Button(x+16,y+434,688,L.ui.startZone+"     /     Enter",true)) Begin();
+            if(!loadError && Button(x+16,y+434,688,(characterMode && Campaign==null?T("Figur gestalten","Create leader"):L.ui.startZone)+"     /     Enter",true)) Begin();
             if(Button(x+16,y+510,500,T("Beenden","Exit"))) Application.Quit();
             if(loadError) Text(x,y+434,720,42,T("Spielstand nicht lesbar. Dateien bleiben erhalten.","Cannot read save. Files preserved."),17,Amber);
         }
@@ -177,7 +181,8 @@ namespace Lumen
             Text(x,y+68,720,30,T("Freier Bestand    /    Unterwegs","Available    /    In transit"),17,Mint);
             for(int i=0;i<4;i++)
                 Text(x+i*180,y+104,180,35,L.resources[i]+"   "+World.Camp.Free(i)+" / "+World.Camp.Incoming[i],17,Paper);
-            Text(x,y+155,720,34,T("Werkstatt    ·    1 Holz + 1 Stein pro Werkzeug     /     Gefertigt  ",
+            if(rules.Metalwork!=null) Text(x,y+141,720,59,T("Guss    /    1 Holz + 2 Kupfer + 1 Zinn pro Werkzeug","Casting    /    1 wood + 2 copper + 1 tin per tool"),16,Amber);
+            else Text(x,y+155,720,34,T("Werkstatt    ·    1 Holz + 1 Stein pro Werkzeug     /     Gefertigt  ",
                 "Workshop    ·    1 wood + 1 stone per tool     /     Made  ")+World.Camp.ProducedTools,18,Amber);
             var c=Zone.CivilianById(worker);
             int count=Zone.ActiveCivilianCount(Own);
@@ -222,7 +227,8 @@ namespace Lumen
             if(Button(x+365,y+350,337,"R    "+L.ui.retreat)) Order(ZoneCommandKind.RetreatUnits);
             Text(x,y+410,720,32,T("E   Einzeln auswählen     ·     Rechtsklick   Marsch oder Angriff",
                 "E   Select individually     ·     Right click   Move or attack"),17,Paper);
-            Text(x,y+443,720,32,T("Leertaste   Bei mir sammeln     ·     Wurfkämpfer brauchen Wurftaktik",
+            if(rules.Metalwork!=null) Text(x,y+443,720,32,L.units[1]+"   /   "+L.techNames[3],16,Mint);
+            else Text(x,y+443,720,32,T("Leertaste   Bei mir sammeln     ·     Wurfkämpfer brauchen Wurftaktik",
                 "Space   Rally here     ·     Ranged units require spear tactics"),16,Mint);
         }
 
@@ -237,10 +243,12 @@ namespace Lumen
                 Text(x,y+98,720,68,won?L.ui.victory:T("Der Anführer ist gefallen","The leader has fallen"),30,Amber);
                 Text(x,y+174,720,45,won?T("Die gegnerische Siedlung ist erobert.","The enemy settlement has fallen."):
                     T("Ohne Erben beginnt nur diese Zone neu.","Without an heir, only this zone restarts."),18,Paper);
-                Text(x,y+252,720,40,L.resources[3]+"   "+World.Camp.ProducedTools+"    /    "+L.ui.research+"   "+World.Camp.Research.CompletedCount,19,Mint);
-                if(won && Button(x+16,y+319,688,T("Im Tal weiterspielen","Stay in the valley"),true)) Open(Page.Field);
+                if(!won && Campaign!=null) ChooseRetryCulture(x,y);
+                else Text(x,y+252,720,40,L.resources[3]+"   "+World.Camp.ProducedTools+"    /    "+L.ui.research+"   "+World.Camp.Research.CompletedCount,19,Mint);
+                if(won && Button(x+16,y+319,688,T("Hier weiterspielen","Stay here"),true)) Open(Page.Field);
                 if(!won && Button(x+16,y+382,688,T("Zone neu beginnen","Restart zone"),true)) Begin();
-                if(won && Button(x+16,y+382,688,T("Zur Zonenauswahl","Return to zone selection")))
+                if(won && Campaign!=null && Button(x+16,y+382,688,T("Familie und Aufbruch","Family and departure"))) Open(Page.Family);
+                if(won && Campaign==null && Button(x+16,y+382,688,T("Zur Zonenauswahl","Return to zone selection")))
                 {
                     SaveGame();
                     if(!writeError) Open(Page.Start);
@@ -287,8 +295,12 @@ namespace Lumen
                             if(Button(x+16,y+126+i*63,688,label,active) && !done && !active)
                                 Send(new ZoneCommand{Kind=ZoneCommandKind.StartResearch,TechId=tech.id});
                         }
-                        Text(x,y+391,720,31,"*   "+L.ui.keyTech+"     ·     "+L.techNames[0]+"   >   "+L.techNames[1]+"   >   "+L.techNames[3],17,Mint);
-                        Text(x,y+426,720,31,L.techNames[0]+"   >   "+L.techNames[2],17,Paper);
+                        if(rules.Metalwork!=null) Paragraph(x+22,y+374,676,105,English?rules.Metalwork.hintEn:rules.Metalwork.hintDe,Mint);
+                        else
+                        {
+                            Text(x,y+391,720,31,"*   "+L.ui.keyTech+"     ·     "+L.techNames[0]+"   >   "+L.techNames[1]+"   >   "+L.techNames[3],17,Mint);
+                            Text(x,y+426,720,31,L.techNames[0]+"   >   "+L.techNames[2],17,Paper);
+                        }
                     }
                 }
                 if(Button(x+16,y+510,500,T("Zurück ins Tal","Return to valley")+"     /     Tab")) Open(Page.Field);
@@ -302,7 +314,10 @@ namespace Lumen
             if(textStyle==null) textStyle=new GUIStyle(GUI.skin.label){padding=new RectOffset(),clipping=TextClipping.Clip};
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            if(PanelOpen) Panel(); else FieldHud();
+            if(page==Page.Creator) CreatorPanel();
+            else if(page==Page.Village) VillagePanel();
+            else if(page>=Page.Family) CampaignPanel();
+            else if(PanelOpen) Panel(); else FieldHud();
             if(writeError || Time.unscaledTime<noticeUntil)
             {
                 float y=PanelOpen?H*.5f+299:H-164;

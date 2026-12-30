@@ -2,10 +2,10 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-2 verbindet Siedlungsbau, Wirtschaft und Kampf in einer einzelnen Steinzeit-Zone. PC-1 bleibt als eigener Transportversuch erhalten. M6 ist abgenommen, M7 ruht. Die bisherigen Szenen mit Kamerawahl und Flux sind separat verfügbar. Dynastie und Ego-Kampagne stehen noch aus.
+**Stand am 30.12.2026** · PC-2 ist abgenommen. PC-3 ergänzt das Flusstal um ein lokales Profil, den 3D-Editor, Kulturwahl und persönliche Partneraufgaben. PC-1 und PC-2 bleiben als eigenständige Versuche erhalten. M6 ist abgenommen, M7 ruht. PC-4 verbindet das Flusstal mit dem Hochland und dem Niltal.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
-- [Backlog](docs/Backlog.md) · [PC-2-Prüfbericht](docs/test-reports/PC-2.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
+- [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
 ## Windows vorbereiten
 
@@ -16,6 +16,29 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1 -Re
 ```
 
 Der Standardlauf ohne Schalter prüft Projektdateien, Git-Regeln, lokale README-Links, URP, Input System und die Zuordnung des PC-Renderers. `-RequireUnity` prüft zusätzlich die passende Editorversion und lokale Windows-x64-Dateien für Mono. Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. `-IncludeAndroid` und `-IncludeIOS` ergänzen jeweils optionale Modulprüfungen. Der Test startet keinen Editor und baut keine Anwendung.
+
+## PC-4 · Familie und Aufbruch ins Niltal
+
+Die [PC-4-Szene](Assets/Scenes/RiverDynastyPC4.unity) verwendet einen eigenen Kampagnenspielstand. **Enter** startet den Editor. Die Schritte für Profil, Figur und Hochzeit unter PC-3 gelten auch hier. **J** öffnet die Familie und zeigt die noch fehlenden Ziele. Die Zeit läuft weiter.
+
+- Nach dem ersten Sieg über **J** eine Expedition ins Hochland vorbereiten. Waren, Bewohner und Truppen wählen und vor dem Aufbruch die Schwierigkeit festlegen. Eine bestehende Ehe bleibt erhalten.
+- Unter **Vermächtnis und Chronik** lassen sich die Bestände der früheren Siedlungen prüfen und Überschusslieferungen umschalten.
+- Für die Bronzezeit müssen beide Steinzeitzonen gewonnen, Feuer und Steinwerkzeuge erforscht und ein Erbe vorhanden sein. Beim bestätigten Aufbruch ins Niltal übernimmt der Erbe. Die Übergangstafeln lassen sich mit **Enter** schließen und in der Chronik erneut aufrufen.
+- Stirbt die Führung mit Erben, geht das Spiel am Standort des Erben weiter. **J** zeigt die Richtung zu zurückgelassener Ladung. Mit **E** am Todesort aufheben.
+
+**LUMEN → Build PC-4 Windows x64** erstellt `Builds/Windows-PC4/LUMEN.exe`. Die Sicherungen `lumen_pc4.0` und `lumen_pc4.1` liegen getrennt von älteren Versuchen unter `Application.persistentDataPath`. [Entscheidungen](docs/decisions/014-PC4-Dynastie.md) · [Prüfbericht](docs/test-reports/PC-4.md)
+
+## PC-3 · Menschen im Flusstal
+
+Starte `Builds/Windows-PC3/LUMEN.exe` mit dem zugehörigen Datenordner und den Bibliotheken. Alternativ die [PC-3-Szene](Assets/Scenes/RiverPeoplePC3.unity) in Unity öffnen. Die Grundsteuerung von PC-2 gilt weiter.
+
+1. **Enter** öffnet nach der Wahl der Schwierigkeit und der KI den 3D-Editor. Namen anklicken und tippen. Mit **Tab** zwischen Identität, Gesicht und Körper wechseln. Der Regler unter der Figur dreht die Vorschau. Die Porträtansicht zeigt die Gesichtszüge im Detail.
+2. Für beide Dörfer **Pfyn** oder **Cortaillod** wählen. Gleiche Herkunft ist erlaubt. Die fiktive Zone liegt im Schweizer Mittelland um 3800 v. Chr. [Hintergrund und historische Quellen](docs/decisions/013-PC3-Flusstal.md).
+3. **Enter** startet die Partie. **F** öffnet die Dorfübersicht. Eine erwachsene Person auswählen und in ihre Nähe gehen. Die Richtungsangabe hilft beim Wiederfinden. Die Zeit läuft während des Gesprächs weiter.
+4. Gemeinsam beginnen. Am eigenen Lager mit **F** ein Holz abholen oder selbst mit **E** sammeln. Das Holz der gewählten Person mit **F** übergeben. Am Lager mit **F** die Sitzbank für einen Stein bauen. Die Aktionsschaltfläche erscheint jeweils in Reichweite.
+5. Die Person erneut aufsuchen und nach einer Ehe fragen. Erst nach der Antwort die eigene Entscheidung treffen. Auch nach dem Sieg ist dieser Weg noch möglich. **E** bleibt für Arbeitsaufträge verfügbar.
+
+Es gibt ein lokales Profil und eine aktive Partie. Beim nächsten Start lädt die Anwendung den letzten Stand. Eine neue Partie nach Sieg oder Niederlage ersetzt die abgeschlossene Partie. Die Sicherungen `lumen_pc3.0` und `lumen_pc3.1` liegen unter `Application.persistentDataPath`. **LUMEN → Build PC-3 Windows x64** baut die Szene. **LUMEN → Test PC-3 River People** prüft die Simulation.
 
 ## PC-2 · Die Siedlung im Flusstal
 
