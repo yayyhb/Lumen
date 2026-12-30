@@ -11,7 +11,7 @@ namespace Lumen
         const int Wood=0x905330, Dark=0x56372B, Rock=0x849498;
         public static Vector3 P(float x,float y,float z) => new Vector3(x,y,z);
 
-        static void Pine(Model m,float x,float z,float h)
+        internal static void Pine(Model m,float x,float z,float h)
         {
             m.Drum(x,-.1f,z,h*.055f,h*.018f,h*.8f,Wood,7);
             for(int j=0;j<3;j++)

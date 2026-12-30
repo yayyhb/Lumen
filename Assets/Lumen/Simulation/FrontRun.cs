@@ -76,7 +76,7 @@ namespace Lumen.Simulation
             return next;
         }
         public static int CellAt(int x,int z) => ZoneSimulation.Id((x+150)/Spacing,(z+150)/Spacing);
-        public bool Visible(int cell) => (uint)cell<ZoneSimulation.CellCount &&
+        public bool Visible(int cell) => (uint)cell<Zone.MapCells &&
             Zone.VisibilityAt(Player,cell)==VisibilityState.Visible;
 
         public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42)
@@ -86,7 +86,7 @@ namespace Lumen.Simulation
             Zone.EnableNileSources();
             carrier=new CivilianEntity(Founder,Player,0,Camp.Stock.Length);
             ai=new ZoneAiController(FactionId.Enemy,personality);
-            X=3*Spacing;
+            X=(rules.RiverCrossing?4:3)*Spacing;
             Z=70;
             leader=new CombatUnit(PersonalId,Player,UnitKind.Melee,Cell,rules.UnitFor(UnitKind.Melee).maxHp,0);
             Zone.PlaceObserver(Cell);
@@ -198,16 +198,18 @@ namespace Lumen.Simulation
 
         bool Near(int cell,int distance)
         {
-            if((uint)cell>=ZoneSimulation.CellCount) return false;
+            if((uint)cell>=Zone.MapCells) return false;
             int dx=X-ZoneSimulation.CellX(cell)*Spacing,dz=Z-ZoneSimulation.CellZ(cell)*Spacing;
             return dx*dx+dz*dz<=distance*distance;
         }
 
         bool Walkable(int x,int z)
         {
-            if(x< -100 || x>7300 || z< -100 || z>4300) return false;
+            if(x< -100 || x>7300 || z< -100 || z>(Zone.MapHeight-1)*Spacing+100) return false;
             int cell=CellAt(x,z);
-            if(!ZoneSimulation.Plot(cell) || Zone.IsPlotFree(cell)) return true;
+            if(Zone.Rules.RiverCrossing && RiverMap.OnRiver(ZoneSimulation.CellZ(cell)))
+                return RiverMap.Bridge(ZoneSimulation.CellX(cell)) && Math.Abs(x-ZoneSimulation.CellX(cell)*Spacing)<=110;
+            if(!Zone.IsLandPlot(cell) || Zone.IsPlotFree(cell)) return true;
             return Math.Abs(x-ZoneSimulation.CellX(cell)*Spacing)>144 ||
                    Math.Abs(z-ZoneSimulation.CellZ(cell)*Spacing)>144;
         }
@@ -295,8 +297,10 @@ namespace Lumen.Simulation
             if(Math.Abs((long)x)>100 || Math.Abs((long)z)>100) throw new ArgumentOutOfRangeException();
             int denom=Math.Max(100,(int)Math.Sqrt(x*x+z*z))*Zone.Rules.tickHz;
             int nx=X+x*510/denom,nz=Z+z*510/denom;
+            int beforeX=X,beforeZ=Z;
             if(Walkable(nx,Z)) X=nx;
             if(Walkable(X,nz)) Z=nz;
+            Zone.Trails?.Walk(beforeX,beforeZ,X,Z);
             leader.Cell=Cell;
             if(Cooldown>0) leader.AttackCooldown--;
             Zone.PlaceObserver(Cell);

@@ -102,9 +102,10 @@ namespace Lumen
             if(allianceMode) { LaunchAlliance(); return; }
             var run=World.Ended || World.Peaceful?World.Next(level,profile):new FrontRun(rules,level,profile);
             run.CreatePeople(draft);
-            if(!Write(run,32,9)) return;
+            float yaw=rules.RiverCrossing?0:32;
+            if(!Write(run,yaw,9)) return;
             EndStudio();
-            Present(Campaign?.World ?? run,32,9,true);
+            Present(Campaign?.World ?? run,yaw,9,true);
         }
 
         string Culture(string id)=>id==RiverScenario.Egypt?T("Ägypten","Egypt"):id==RiverScenario.Pfyn?"Pfyn":"Cortaillod";

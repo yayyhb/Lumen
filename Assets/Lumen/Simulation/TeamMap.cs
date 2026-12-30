@@ -18,7 +18,7 @@ namespace Lumen.Simulation
 
         int HomeSector(FactionId id)
         {
-            if(factions.Length==2) return id==FactionId.Player?0:5;
+            if(factions.Length==2) return id==FactionId.Player?0:sectors.Length-1;
             for(int i=0;i<PlayerCount;i++) if(PlayerAt(i)==id) return 2*i;
             for(int i=0;i<EnemyCount;i++) if(EnemyAt(i)==id) return 7-2*i;
             throw new ArgumentOutOfRangeException(nameof(id));

@@ -91,6 +91,7 @@ namespace Lumen.Simulation
     [Serializable]
     public sealed class ZoneSimulationDto
     {
+        public string trailGrid;
         public int difficulty;
         public int enemyPersonality;
         public string seedHex = "000000000000002A";
@@ -121,8 +122,8 @@ namespace Lumen.Simulation
             var visMaps = new string[factions.Length];
             for (int fi = 0; fi < factions.Length; fi++)
             {
-                var sb = new StringBuilder(CellCount);
-                for (int c = 0; c < CellCount; c++) sb.Append((char)('0' + (int)visibility[fi][c]));
+                var sb = new StringBuilder(MapCells);
+                for (int c = 0; c < MapCells; c++) sb.Append((char)('0' + (int)visibility[fi][c]));
                 visMaps[fi] = sb.ToString();
             }
 
@@ -232,6 +233,7 @@ namespace Lumen.Simulation
 
             return new ZoneSimulationDto
             {
+                trailGrid=Trails?.Save(),
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
                 seedHex = Seed.ToString("X16"),
@@ -282,9 +284,9 @@ namespace Lumen.Simulation
             for (int fi = 0; fi < sim.factions.Length; fi++)
             {
                 string map = dto.visibilityMaps[fi];
-                if (map == null || map.Length != CellCount)
+                if (map == null || map.Length != sim.MapCells)
                     throw new ArgumentException("Invalid visibility map length in snapshot.");
-                for (int c = 0; c < CellCount; c++)
+                for (int c = 0; c < sim.MapCells; c++)
                     sim.visibility[fi][c] = (VisibilityState)(map[c] - '0');
             }
 
@@ -381,6 +383,20 @@ namespace Lumen.Simulation
                 }
             }
 
+            if(rules.RiverCrossing)
+            {
+                sim.Trails.Load(dto.trailGrid);
+                foreach(var c in sim.civilians)
+                    if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target))
+                        throw new ArgumentException("Invalid river worker path");
+                foreach(var u in sim.fighters)
+                    if(!RiverMap.Path(u.Cell) || !RiverMap.Path(u.From) || !RiverMap.Path(u.TargetCell) || !RiverMap.Path(u.AnchorCell))
+                        throw new ArgumentException("Invalid river unit path");
+                foreach(var b in sim.buildings)
+                    if(!sim.IsLandPlot(b.Cell) || sim.SectorAt(b.Cell)!=b.SectorId) throw new ArgumentException("Invalid river building");
+                foreach(var d in sim.deposits.Values)
+                    if(!sim.IsLandPlot(d.Cell) || sim.SectorAt(d.Cell)!=d.SectorId) throw new ArgumentException("Invalid river deposit");
+            }
             sim.events.Clear();
             return sim;
         }
@@ -422,7 +438,7 @@ namespace Lumen.Simulation
             }
 
             var store = PrimaryStoreOf(faction);
-            int spawnCell = store != null ? DoorOf(store.Cell) : NearestLane(sectors[HomeSector(faction)].CenterCell);
+            int spawnCell = store != null ? DoorOf(store.Cell) : Lane(sectors[HomeSector(faction)].CenterCell);
             for (int w = 0; w < extraWorkers; w++)
             {
                 if (ActiveCivilianCount(faction) >= Rules.populationLimit) break;

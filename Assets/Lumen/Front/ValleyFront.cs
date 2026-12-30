@@ -15,6 +15,7 @@ namespace Lumen
         const FactionId Own=FactionId.Player;
         enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy, Tree, Lobby, Team }
         [SerializeField] bool campaignMode;
+        [SerializeField] bool riverCrossing;
         public Dynasty Campaign { get; private set; }
         DynastySave dynastySave;
         CampaignCatalog catalog;
@@ -51,6 +52,14 @@ namespace Lumen
             return data;
         }
 
+        public static ZoneRules CrossingRules()
+        {
+            var data=LoadRules(true);
+            data.RiverCrossing=true;
+            data.contentVersion+="-"+RiverMap.Version;
+            return data;
+        }
+
         void Start()
         {
             eye=Camera.main;
@@ -59,7 +68,7 @@ namespace Lumen
             eye.farClipPlane=210;
             eye.clearFlags=CameraClearFlags.SolidColor;
             eye.backgroundColor=new Color32(123,196,211,255);
-            rules=LoadRules(characterMode);
+            rules=riverCrossing?CrossingRules():LoadRules(characterMode);
             LoadText();
             if(Application.isBatchMode) StorageOverride=new InMemorySaveStorage();
             if(allianceMode) { InitAlliance(); return; }
@@ -242,8 +251,8 @@ namespace Lumen
         {
             var r=Sight;
             var pos=r.GetPoint(r.direction.y<-.01f?Mathf.Min(16,-r.origin.y/r.direction.y):16);
-            return ZoneSimulation.NearestLane(ZoneSimulation.Id(
-                Mathf.Clamp(Mathf.RoundToInt(pos.x/3)+12,0,24),Mathf.Clamp(Mathf.RoundToInt(pos.z/3)+7,0,14)));
+            return Zone.Lane(ZoneSimulation.Id(
+                Mathf.Clamp(Mathf.RoundToInt(pos.x/3)+12,0,24),Mathf.Clamp(Mathf.RoundToInt(pos.z/3)+7,0,Zone.MapHeight-1)));
         }
 
         int Plot()
@@ -251,10 +260,11 @@ namespace Lumen
             var r=Sight;
             float best=.88f;
             int choice=-1;
-            for(int z=1;z<15;z+=2)
-            for(int x=1;x<25;x+=2)
+            for(int z=1;z<Zone.MapHeight;z+=2)
+            for(int x=1;x<ZoneSimulation.Width;x+=2)
             {
                 int cell=ZoneSimulation.Id(x,z);
+                if(!Zone.IsLandPlot(cell)) continue;
                 var delta=Point(cell)-Feet(World);
                 if(delta.sqrMagnitude>110.25f || delta.sqrMagnitude<4.9f || !World.Visible(cell)) continue;
                 float score=Vector3.Dot((Point(cell)-r.origin).normalized,r.direction);
@@ -443,7 +453,7 @@ namespace Lumen
             if(digit>=0 && digit<4) Order(ZoneCommandKind.SetFormation,formation:(FormationType)digit);
             if(defend) Order(ZoneCommandKind.DefendPosition,Ground());
             if(retreat) Order(ZoneCommandKind.RetreatUnits);
-            if(gather) Order(ZoneCommandKind.MoveUnits,ZoneSimulation.NearestLane(World.Cell));
+            if(gather) Order(ZoneCommandKind.MoveUnits,Zone.Lane(World.Cell));
             bool enemy=aim==Aim.Fighter && Zone.FighterById(target).Owner!=Own;
             if(left && enemy)
             {
