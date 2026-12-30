@@ -4,7 +4,7 @@ LUMEN ist ein bestehendes Unity-Projekt. Die Entwicklung wechselt auf Windows un
 
 1. Im [README](README.md) den technischen Stand und den lokalen Windows-Dateitest nachlesen.
 2. [Spieldesign](LUMEN_Game_Design_Document.md) und [Entwicklungsplan](LUMEN_Technik_und_Entwicklungsplan.md) vollständig lesen. [Entscheidung 010](docs/decisions/010-PC-Ego.md) ordnet die Änderungen gegenüber älteren Beschlüssen ein.
-3. [Projektregeln](AGENTS.md) und [Backlog](docs/Backlog.md) berücksichtigen. Für PC-1 die [Flusstal-Szene](Assets/Scenes/RiverCampPC1.unity) starten und die Holzlieferung selbst sowie per Auftrag testen.
+3. [Projektregeln](AGENTS.md) und [Backlog](docs/Backlog.md) berücksichtigen. Für PC-2 die [Siedlung im Flusstal](Assets/Scenes/ValleyFrontPC2.unity) öffnen. Der [PC-1-Transportversuch](Assets/Scenes/RiverCampPC1.unity) bleibt separat spielbar.
 4. Der [ursprüngliche Master-Prompt](LUMEN_Codex_Master_Prompt.md) dokumentiert den Auftrag für M0 und M1. Die darin enthaltenen Mobil-, Kamera- und Flux-Vorgaben gehören zum früheren Stand.
 
 Offene Entscheidungen stehen in Abschnitt 18 des Spieldesigns. Preis, Early Access, Store-Integration und Veröffentlichung sind offen.

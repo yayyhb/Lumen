@@ -1,0 +1,194 @@
+using UnityEngine;
+using Lumen.Simulation;
+using Model=Lumen.Space.OrbitMesh;
+using static Lumen.ValleyView;
+
+namespace Lumen
+{
+    internal static class FrontArt
+    {
+        public const int Teal=0x16786D, Red=0xC24434, Gold=0xFFC458, Cream=0xFFEAC1;
+        const int Wood=0x905330, Dark=0x56372B, Rock=0x849498;
+        public static Vector3 P(float x,float y,float z) => new Vector3(x,y,z);
+
+        static void Pine(Model m,float x,float z,float h)
+        {
+            m.Drum(x,-.1f,z,h*.055f,h*.018f,h*.8f,Wood,7);
+            for(int j=0;j<3;j++)
+                m.Drum(x,h*(.22f+j*.19f),z,h*(.266f-j*.045f),.03f,h*.42f,
+                    j==0?0x275958:j==1?0x337763:0x588C57,8);
+        }
+
+        public static Model Landscape()
+        {
+            var m=new Model();
+            var rand=new System.Random(247);
+            float R(float a,float b) => a+(b-a)*(float)rand.NextDouble();
+            m.Globe(0,0,0,185,new[]{Cream,Cream,Cream,Cream,Cream,Cream},38);
+            m.Box(0,-.7f,0,74,1.38f,45,0x9EBC51);
+            m.Box(0,-.98f,0,130,1.4f,98,0x439EAB);
+            for(int i=0;i<60;i++)
+            {
+                float a=i*2.39f,x=Mathf.Cos(a)*54,z=Mathf.Sin(a)*44;
+                float r=R(5,15),h=R(6,23);
+                m.Drum(x,-2,z,r,r*.18f,h,i%2==0?0x52798A:0x45736A,7);
+                m.Drum(x,h-2,z,r*.18f,0,h*.22f,h>16?Cream:0x689263,7);
+                if(i%3==0)
+                    for(int j=0;j<4;j++) Bush(m,x+j*2,16+i%7,z,R(1,2.7f),0xFFF9E6);
+            }
+            for(int i=0;i<300;i++)
+            {
+                float x=R(-40,40),z=R(-28,28);
+                if(Mathf.Abs(x)<35 && Mathf.Abs(z)<21) continue;
+                if(z>21 && Mathf.Abs(x)<31) m.Box(x,-.26f,z,1.7f,.02f,.096f,0xA4E8DE);
+                else Pine(m,x,z,R(3,10));
+            }
+            for(int i=-12;i<=12;i+=2) m.Box(i*3,-.03f,0,1.52f,.06f,44,0xD6B271);
+            for(int i=-6;i<=6;i+=2) m.Box(0,-.025f,i*3,74,.06f,1.7f,0xD6B271);
+            for(int i=0;i<6900;i++)
+            {
+                float x=R(-36,36),z=R(-21,21);
+                if(Mathf.Abs(x-Mathf.Round(x/6)*6)<R(.62f,.98f) ||
+                    Mathf.Abs(z-Mathf.Round(z/6)*6)<R(.69f,1.07f))
+                {
+                    if(i%3==0) Oval(m,x,.014f,z,R(.03f,.2f),.069f,i%2==0?0xBE8B50:0xF5CE8B,5);
+                    continue;
+                }
+                float h=R(.075f,.28f);
+                for(int j=-1;j<2;j++)
+                {
+                    Vector3 a=P(x+.06f*j,0,z),b=a+P(j*.094f,h,.028f);
+                    m.Face(a-Vector3.right*.032f,a+Vector3.right*.032f,b,b,i%2==0?0x789836:0xC2D354);
+                }
+                if(i%19==0) m.Drum(x,h*.75f,z,.025f,.075f,.067f,i%2==0?0xFFEEDC:0xFFAF21,5);
+            }
+            return m;
+        }
+
+        public static Model Deposit(int item)
+        {
+            var m=new Model();
+            Oval(m,0,.022f,0,1.56f,1.44f,0x809143);
+            if(item==0)
+            {
+                Pine(m,-.69f,.64f,4.7f);
+                Pine(m,.6f,.63f,3.8f);
+                for(int i=0;i<3;i++)
+                    Beam(m,P((i-1)*.52f,.28f,-1.03f),P((i-1)*.52f,.28f,.42f),.26f,Wood,true);
+                Beam(m,P(-.26f,.71f,-1.03f),P(-.26f,.71f,.42f),.26f,Dark,true);
+            }
+            else if(item==2)
+            {
+                for(int j=-1;j<2;j++) Bush(m,j*.53f,0,j*.22f,.75f,0x558B42);
+                for(int j=0;j<31;j++)
+                {
+                    float t=j*2.4f;
+                    var point=P(Mathf.Sin(t)*1.02f,.57f+.14f*(j%3),Mathf.Cos(t)*.67f);
+                    m.Drum(point.x,point.y,point.z,.09f,.074f,.14f,j%3==0?0xff9637:Red,6);
+                }
+            }
+            else for(int i=0;i<6;i++) Bush(m,Mathf.Sin(i*2.4f)*.7f,-.2f,Mathf.Cos(i*2.4f)*.68f,
+                .55f+i*.17f,i%2==0?Rock:0xA4ADAA);
+            return m;
+        }
+
+        public static Model Building(BuildingKind kind,int team,bool ghost=false)
+        {
+            var m=new Model();
+            int timber=ghost?team:Wood, dark=ghost?team:Dark,roof=ghost?team:0xEBAC47;
+            Oval(m,.17f,.024f,.09f,1.76f,1.63f,ghost?team:0x7E7C43);
+            bool tower=kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost;
+            float y=tower?1.86f:0;
+            if(tower)
+            {
+                for(int n=0;n<6;n++) m.Box(0,.27f+n*.29f,-1.16f,.66f,.082f,.112f,timber);
+                for(int side=-1;side<=1;side+=2)
+                    Beam(m,P(side*.3f,0,-1.16f),P(side*.3f,2,-1.16f),.052f,dark);
+            }
+            m.Box(0,y+.105f,0,2.37f,.21f,2.36f,timber);
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int j=-1;j<=1;j+=2) m.Drum(side*1.06f,0,j,.114f,.098f,y+2.18f,dark);
+                for(int i=0;i<(tower?3:kind==BuildingKind.Home?9:5);i++)
+                    Beam(m,P(1.07f*side,y+.3f+i*.18f,-1),P(1.07f*side,y+.3f+i*.18f,1),.093f,timber,true);
+                for(int i=0;i<5;i++)
+                {
+                    float t=.1f+i*.2f;
+                    m.Box(side*1.44f*t,y+3.01f-t*1.15f,0,.57f,.21f,2.95f,roof,0,-side*39);
+                    Beam(m,P(side*1.44f*t-.13f,y+3.11f-t*1.15f,-1.48f),
+                        P(side*1.44f*t+.13f,y+3.11f-t*1.15f,-1.48f),.048f,ghost?team:Gold);
+                }
+                Beam(m,P(0,y+3.08f,-1.48f),P(side*1.63f,y+1.79f,-1.48f),.107f,dark,true);
+                m.Drum(side*1.06f,y+1.57f,-1,.123f,.123f,.27f,team);
+            }
+            m.Box(0,y+2.08f,-1,2.52f,.23f,.16f,dark);
+            m.Box(0,y+2.13f,-1.38f,.76f,.81f,.08f,team);
+            Beam(m,P(0,y+3.05f,-1.6f),P(0,y+3.05f,1.58f),.11f,dark,true);
+            if(!tower)
+                for(int j=0;j<9;j++) m.Box(0,.35f+j*.18f,1.03f,2.08f,.167f,.21f,dark);
+            if(kind==BuildingKind.Home)
+            {
+                m.Box(-.75f,.99f,-1,.51f,1.7f,.13f,timber);
+                m.Box(.75f,.99f,-1,.51f,1.7f,.13f,timber);
+                m.Box(0,.99f,-.99f,.98f,1.65f,.1f,team);
+            }
+            if(kind==BuildingKind.Store)
+            {
+                for(int i=0;i<3;i++) Beam(m,P(-.71f+i*.38f,.4f,-.83f),P(-.71f+i*.38f,.4f,.55f),.19f,timber,true);
+                m.Drum(.58f,.22f,-.15f,.31f,.42f,.6f,ghost?team:Red);
+                m.Drum(.58f,.82f,-.15f,.42f,.19f,.18f,roof);
+            }
+            if(kind==BuildingKind.Workshop)
+            {
+                m.Box(0,.54f,-.68f,1.72f,.67f,.66f,timber);
+                m.Box(0,.93f,-.68f,1.95f,.13f,.8f,dark);
+                m.Drum(.47f,1,-.72f,.2f,.17f,.24f,Rock,7);
+                m.Box(-.4f,1.04f,-.66f,.53f,.07f,.065f,Gold);
+            }
+            if(kind==BuildingKind.Barracks || kind==BuildingKind.MilitaryOutpost)
+            {
+                for(int i=-1;i<=1;i++)
+                {
+                    m.Drum(i*.24f,0,-1.29f,.04f,.04f,1.36f,dark);
+                    m.Drum(i*.24f,1.36f,-1.29f,.1f,0,.36f,Rock,6);
+                }
+            }
+            int ink=ghost?team:Cream;
+            if(kind==BuildingKind.Store)
+                for(int j=-1;j<=1;j++) m.Box(.16f*j,y+2.12f,-1.45f,.085f,.43f,.04f,ink,0,-20);
+            else if(kind==BuildingKind.Workshop)
+            {
+                m.Box(0,y+2.1f,-1.45f,.074f,.49f,.038f,ink,0,-29);
+                m.Box(.06f,y+2.28f,-1.45f,.33f,.14f,.038f,ink,0,-29);
+            }
+            else if(kind==BuildingKind.Home)
+                for(int j=-1;j<=1;j+=2) m.Box(.12f*j,y+2.17f,-1.45f,.37f,.09f,.04f,ink,0,-j*40);
+            else for(int j=-1;j<=1;j+=2) m.Box(0,y+2.12f,-1.45f,.085f,.55f,.04f,ink,0,j*45);
+            return m;
+        }
+
+        public static Model Person(int color,bool fighter,bool ranged)
+        {
+            var m=new Model();
+            Oval(m,0,.04f,0,.36f,.3f,0x79773E);
+            m.Drum(0,.62f,0,.314f,.238f,.63f,color);
+            m.Drum(0,.88f,0,.3f,.29f,.08f,Dark);
+            m.Drum(0,1.22f,0,.28f,.118f,.15f,fighter?Gold:Cream);
+            m.Globe(0,1.53f,0,.228f,new[]{0xb7744b,0xdf945f,0xe29b69,0xe29b69,Dark,Dark},10);
+            m.Drum(0,1.61f,0,.242f,.22f,.09f,fighter?Gold:color);
+            m.Drum(0,1.69f,0,.23f,.13f,.128f,Dark);
+            for(int j=-1;j<=1;j+=2)
+            {
+                m.Box(j*.082f,1.55f,.203f,.034f,.046f,.024f,Dark);
+                Beam(m,P(j*.25f,1.2f,0),P(j*.35f,.85f,.18f),.086f,0xCD875D);
+            }
+            if(fighter)
+            {
+                m.Drum(.35f,.29f,.2f,.039f,.039f,1.45f,Wood);
+                m.Drum(.35f,1.74f,.2f,.09f,0,.32f,Rock,6);
+                if(!ranged) Beam(m,P(-.3f,1,.21f),P(-.3f,1,.33f),.34f,Dark,true);
+            }
+            return m;
+        }
+    }
+}
