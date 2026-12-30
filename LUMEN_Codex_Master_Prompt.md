@@ -1,6 +1,6 @@
 # LUMEN – Codex Master-Prompt
 
-**Verwendung:** Den folgenden Prompt (ab der Linie) in Codex in einem neuen oder ausdrücklich dafür vorgesehenen Unity-Projektordner senden. Die begleitenden Markdown-Dateien in diesem Ordner verfügbar machen. Nicht mehrere Projekte vermischen. Der Prompt enthält die Gesamtvision, aber der erste Arbeitsauftrag ist nur ein sicherer technischer Einstieg.
+> **Historischer Startauftrag für M0 und M1 vom 29.12.2026.** Die folgenden Anweisungen dokumentieren den ursprünglichen Auftrag. Für die weitere Arbeit gelten das [aktuelle Spieldesign](LUMEN_Game_Design_Document.md), der [Entwicklungsplan](LUMEN_Technik_und_Entwicklungsplan.md) und [Entscheidung 010](docs/decisions/010-PC-Ego.md). Der alte Auftrag ist abgeschlossen.
 
 ---
 

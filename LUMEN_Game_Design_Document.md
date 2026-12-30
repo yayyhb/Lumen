@@ -1,7 +1,8 @@
 # LUMEN – Game Design Document
 
-Version 0.1 · Konzeptstand 29.12.2026 · Deutsch
-Status: Festgelegte Vision und erste Produktionsspezifikation. Kein implementiertes Spiel.
+Version 0.2 · 30.12.2026 · Deutsch
+
+Dieses Dokument beschreibt das Spielziel für Windows. M1 bis M6 sind frühere Prototypen. M7 ruht. [Entscheidung 010](docs/decisions/010-PC-Ego.md) dokumentiert den Wechsel und grenzt die neuen Regeln vom ausführbaren Stand ab.
 
 ## 0. Verbindlichkeit und Leseschlüssel
 - **FEST**: ausdrücklich mit dem Auftraggeber entschieden.
@@ -13,15 +14,17 @@ Status: Festgelegte Vision und erste Produktionsspezifikation. Kein implementier
 ## 1. Identität und Spielversprechen (FEST)
 **Arbeitstitel und gewünschter Spieltitel: LUMEN** (ohne Slogan oder Untertitel, bis der Auftraggeber einen festlegt). Marken-/Storeverfügbarkeit ist noch nicht geprüft. Expanders bezeichnet die Gemeinschaft wiederkehrender Entdecker; kein zweiter offizieller Spieltitel.
 
-LUMEN ist ein mobiles, stilisiertes 3D-Aufbaustrategiespiel für Android/iOS, Smartphones und Tablets. Es begleitet die Expanders durch die technologische und kulturelle Entwicklung der Menschheit, von der Steinzeit bis zur Besiedlung des Weltraums. Der Spieler errichtet Siedlungen, entwickelt Wirtschaft und Forschung, besiegt alle Gegner einer Zone, hinterlässt ein wirtschaftliches Vermächtnis und zieht weiter. Im Endgame wächst die Strategie zu einer interaktiven Ich-Perspektive mit planetarem und interplanetarem Aufbau zusammen.
+LUMEN ist ein stilisiertes 3D-Aufbaustrategiespiel in Echtzeit. Der Spieler führt eine Zivilisation von der Steinzeit bis zur Besiedlung des Weltraums. Er erlebt die Welt ausschließlich aus den Augen des amtierenden Anführers oder der amtierenden Anführerin. Er kann selbst Hand anlegen oder Arbeiten und militärische Aufgaben an Expanders delegieren. Seine Nachkommen übernehmen tatsächlich die Führung. Die Siedlungen, die sie erben, spiegeln die Entscheidungen früherer Generationen wider.
+
+**Plattform** · Windows-PC zuerst, mit Maus und Tastatur. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt. Es gibt keine Zusage für einen Port.
 
 ### Designpfeiler
 1. Entspanntes Erlebnis, echte strategische Herausforderung. Keine künstliche Hektik, keine trivialen Gegner.
 2. Beobachtbare Wirtschaft. Waren, Wege, Gebäude und arbeitende Figuren machen Produktion sichtbar.
 3. Menschheitsgeschichte als Reise, nicht als universeller linearer Entwicklungszwang: unterschiedliche Kulturen, Regionen, parallele Entwicklungen, nachvollziehbare Zeitbezüge.
 4. Fortschritt bringt neue Möglichkeiten und entlastet bestehende Systeme. Altlasten werden nicht zur Verwaltungspflicht.
-5. Wiederkehrende Persönlichkeiten verbinden Epochen emotional.
-6. Ein Spiel für lange Sessions und kurze mobile Spielphasen ohne tägliche Pflichten.
+5. Tatsächliche Erbfolge und wiederkehrende Entdecker verbinden die Epochen.
+6. Die Spielwelt lässt sich in kurzen und langen Sitzungen ohne tägliche Pflichten erleben.
 7. Keine Pay-to-Win-Systeme; kein kaufbarer Machtvorteil.
 
 ### Zielkonflikte
@@ -29,25 +32,26 @@ LUMEN ist ein mobiles, stilisiertes 3D-Aufbaustrategiespiel für Android/iOS, Sm
 - Komplexität wächst über Epochen. Taktische Tiefe ohne Versorgungsmikromanagement.
 - Mehrspieler erfordert eine reproduzierbare und faire Simulation; Offline-Kampagne darf deshalb nicht von Servern abhängen.
 - Historische Genauigkeit und fiktive Epochenreise sind klar voneinander zu trennen.
-- Eine detailreiche 3D-Welt muss auf mobilen Geräten performant bleiben.
+- Arbeit und Orientierung müssen aus Augenhöhe auch innerhalb einer großen Siedlung verständlich bleiben.
 
 ## 2. Spielstruktur
 ### 2.1 Zonen-Loop (FEST)
-1. Zone/Karte und Schwierigkeitsgrad wählen (Kampagne: freigeschaltete vorgegebene Zone; Koop: gemeinsam).
-2. Expedition aus zuvor verfügbaren Bewohnern, Rohstoffen, Werkzeugen und Einheiten zusammenstellen; Startbedingungen der Zone respektieren.
-3. Zivilen Außenposten errichten, Siedlung ausbauen, Bevölkerung durch Wohngebäude erweitern.
-4. Ressourcen erschließen, Produktionsketten und Transport aufbauen, Schlüsseltechnologien erforschen.
-5. Gegner beobachten, militärisch expandieren, Formationen einsetzen, alle Gegner der Zone besiegen; aktive KI baut eigene Wirtschaft auf.
-6. Bei Sieg Gebäude übernehmen, Wirtschaft optimieren, Vermächtnis vorbereiten, Überschüsse und Expedition planen.
-7. Sieg belohnt mit Flux-Energie (in Kampagne/Koop); neue Zonen freischalten.
-8. Epochenwechsel erst, wenn alle erforderlichen Zonen gewonnen und notwendige Schlüsseltechnologien erforscht sind. Historischer Film und Reise zur nächsten Epoche.
+1. Zum Kampagnenstart einen Charakter erstellen und für das Szenario ein zulässiges Volk wählen. Vor jeder freigeschalteten Zone die Schwierigkeit festlegen.
+2. Expedition aus verfügbaren Bewohnern, Rohstoffen, Werkzeugen und Einheiten zusammenstellen. Die Führungsperson bleibt dieselbe, bis die Nachfolge eintritt.
+3. Einen zivilen Außenposten errichten, Wohnraum schaffen und Bewohnern Aufgaben übertragen. Der Anführer kann selbst sammeln, tragen, bauen, herstellen und kämpfen.
+4. Rohstoffe erschließen, Produktionsketten aufbauen und Schlüsseltechnologien erforschen. Parallel zur Entwicklung der Siedlung kann der Spieler einen Partner kennenlernen und die Erbfolge sichern.
+5. Das Gebiet erkunden, Truppen befehligen und alle gegnerischen Fraktionen besiegen. Die KI baut ihre eigene Wirtschaft auf.
+6. Bei Sieg Gebäude übernehmen, die Wirtschaft bei Bedarf optimieren und mit der Abreise die Siedlung dem Vermächtnis übergeben. Neue Zonen werden ohne Flux-Prämie freigeschaltet.
+7. Sind alle Pflichtzonen gewonnen, alle Schlüsseltechnologien erforscht und ein Erbe vorhanden, kann der Spieler die Epoche wechseln. Der Erbe übernimmt die Führung und der historische Übergang wird gezeigt.
 
-Sieg oder Verlust entscheiden über den Ausgang der Zone, kein Countdown. Der Spieler kann nicht manuell pausieren oder Spielzeit beschleunigen. Die Spielgeschwindigkeit ist einheitlich. Die nach Sieg mögliche Optimierung der Siedlung endet durch explizite Abreise (ENTWURF: kein künstlicher Zeitdruck; keine zweite Siegesprämie). Bei Verlust wird eine Flux-Zeitreise angeboten; ohne ausreichende Flux-Energie muss neu begonnen werden. Ob Neustart nur die aktuelle Zone oder ein größerer Abschnitt zurücksetzt, ist noch OFFEN; für Prototyp aktuelle Zone, explizit konfigurierbar.
+Es gibt keinen Countdown, keine manuelle Pause und keine Tempowahl. Nach dem Sieg bleibt Zeit für die Siedlung und die Nachfolge. Ein fehlender Erbe verhindert den Epochenwechsel, keinen einzelnen Zonensieg. Tod und militärische Niederlage sind unterschiedliche Ereignisse (Abschnitt 9).
+
+**Viele Wege zum Ziel** · Die Spieler entscheiden, wie viel sie selbst arbeiten, welche Produktionsketten sie priorisieren und wie sie Forschung, Austausch, Gebietsgewinn und militärische Stärke verbinden. ENTWURF für zwei Durchläufe derselben Zone. Eine Führungsperson sammelt selbst Holz und baut früh eine Werkstatt. Eine andere delegiert die Holzversorgung, erkundet Wege und beschafft Werkzeuge durch Handel im Koop. Beide müssen dieselben Voraussetzungen erfüllen. Alternative Siegbedingungen und Diplomatie mit feindlicher KI sind nicht freigegeben.
 
 ### 2.2 Expedition und Kontinuität (FEST)
 Zonen in geografisch und historisch plausiblen Regionen. Bereits erschlossene Siedlungen bleiben erhalten; spätere Handelsrouten verbinden sie. Reise bleibt regional und später planetar/interplanetar. Mitnahme von Bewohnern, Rohstoffen, Werkzeugen und Einheiten unter klaren Kapazitätsgrenzen, die aus Epoche/Transporttechnik hervorgehen. Transfer abbuchen und am Ziel gutschreiben; keine Duplikation.
 - ENTWURF: Startpakete verhindern unlösbare Expeditionen; Startbedingungen in Kampagnenkarten dokumentieren.
-- OFFEN: exakte Kapazitätsgrenzen und ob einzelne Zonen nach Eroberung sofort verlassen werden können.
+- [D04](docs/decisions/007-Legacy-Campaign.md) erlaubt die sofortige Abreise oder freiwillige Optimierung. Genaue Kapazitäten pro Epoche bleiben offen.
 
 ### 2.3 Epochen (ENTWURF, Reihenfolge und Teilung validieren)
 | Abschnitt | Wirtschaft/Technik | Beispielregionen und Motive |
@@ -64,21 +68,33 @@ Zonen in geografisch und historisch plausiblen Regionen. Bereits erschlossene Si
 | Interstellares Zeitalter | planetare Rohstoffe, vernetzte Kolonien, Raumflotten, Forschung | fiktive Zukunft mit plausiblen und explizit spekulativen Elementen |
 Kein Anspruch, dass alle realen Nationen diese Schritte gleich oder im selben Zeitraum durchliefen. Spielmechaniken sind modellierte Vereinfachungen. Keine exakten Jahre oder historischen Behauptungen erfinden; Inhalte redaktionell prüfen. Epochen sind Inhaltspakete, nicht zehn hartcodierte Spielmodi. Kampagne pro Region/Zone gestaltbar.
 
+### 2.4 Völker und Fraktionen (FEST)
+Langfristiges Ziel ist die Auswahl aller großen historischen Völker der jeweiligen Epoche. Die erste Produktion bleibt regional begrenzt. Ägypten und das Niltal bilden den ersten Bronzezeit-Schwerpunkt. Weitere Zuordnungen erfordern Quellen und redaktionelle Prüfung. Für frühe, schlecht belegte Regionen bleiben Benennungen und Datierungen offen.
+
+Volk bezeichnet hier die kulturelle Zuordnung. Eine Fraktion ist die selbstständig geführte Gemeinschaft mit eigenen Personen, Beständen, Forschung, Streitkräften und Gebiet. Spieler, Verbündete und Gegner wählen aus demselben zulässigen Bestand. Mehrere Fraktionen dürfen dasselbe Volk haben. Das begründet weder ein Bündnis noch gemeinsame Waren oder Verwandtschaft.
+
+**ENTWURF für die Szenarien** · Die Redaktion prüft Zeitfenster, Region, erreichbare Wege und plausible Kontakte der gesamten Besetzung. Eine gemeinsame Epochenbezeichnung allein reicht dafür nicht. Nicht belegte Kombinationen werden vor dem Start mit einem verständlichen Grund zurückgewiesen. Die Wahl des Volkes legt weder KI-Persönlichkeit noch einen einzigen wirtschaftlichen Weg fest. Kulturelle Entwicklung und mögliche Wechsel zwischen Epochen sind offen.
+
 ## 3. Karten, Regionen, Territorien
 FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressourcen, Pflanzenwelt und strategischen Herausforderungen. Freies Spiel nutzt später prozedural generierte Karten (Hybrid). Seed, Map-Version und Inhaltsreferenzen sichern Reproduzierbarkeit. Spielbare Ränder, eindeutige Rand-Fluchtziele, sichtbar markierte Grenzen; keine unfairen, unerreichbaren Spawnlagen.
 - Zivile Außenposten erschließen unbesetztes Territorium; militärische Außenposten sichern und erobern. Reichweiten/Anschlussregeln als Daten. Kein Bau im fremden Gebiet ohne legitimierten Kontrollwechsel.
 - Gegnerische Gebäude werden **alle** übernommen. Eroberte Gebäude werden nicht pauschal gelöscht/blown up. Gegnerische Zivilbevölkerung flieht selbstständig über den Kartenrand; keine Angriffsbefehle gegen sie, nicht dramatisch inszenieren. Nach Eroberung eigene Expanders als Arbeitskräfte einsetzen; passende Inputs erforderlich. Militärische Einheiten: Details zu Rückzug/Kapitulation/Entfernung offen, non-gory Darstellung.
 - Fog of War/Erkundung, KI kennt nur aufgedeckte bzw. legitim beobachtete Informationen. Kartenlesbarkeit und klare Besitzfarben/Schraffuren.
-- ENTWURF: Eroberungsregel pro Region, Gebäude-/Außenposten-/Hauptquartier-Kriterien; genaue Sieg- und Verlustbedingungen in einem gemeinsamen Regeln-System konfigurierbar, Endzustände genau einmal auslösen.
+- [D03](docs/decisions/005-Combat-Territory.md) regelt die Sektorübernahme und den Ausfall einer Fraktion. Verliert eine Fraktion alle aktiven Kämpfer und besitzt sie weder Hauptlager noch Militärgebäude, scheidet sie aus.
 
 ## 4. Bevölkerung und Wirtschaft
 ### 4.1 Bevölkerung (FEST)
 - Alle Figuren einzeln auswählbar: Bewohnerstatus und Funktion verständlich anzeigen; Kampfeinheiten ebenfalls. Bewohner erledigen Arbeitsabläufe eigenständig und der Spieler kann Aufgaben zuweisen.
-- Neue Wohngebäude erzeugen neue Expanders, keine natürliche Familien-/Nachwuchs-/Freizeit-/Beziehungssimulation. ENTWURF: je Gebäude definierte Einwohnerzahl/Kapazität, einmalige Spawns nach Fertigstellung (sonst Exploit durch Zerstören/Neubauen verhindern); zeitliche Staffelung und Wiederauffüllung offen.
+- Wohngebäude ermöglichen den Zuzug weiterer Expanders. Der Familienweg des Anführers ist davon getrennt. Ein Hausbau darf weder einen Erben erzeugen noch ein Familienmitglied verdoppeln. Eigenständige Familiengründung der übrigen Bevölkerung ist OFFEN.
 - Arbeitsplätze mit Kapazität, Priorität und Anforderungen. Verfügbare Figuren übernehmen passende Aufgaben; keine zwingende manuelle Zuweisung. Bei Wegfall des Arbeitsplatzes Rückkehr in Pool.
 - Arbeit sichtbar: Figuren bewegen sich zu Aufgaben, sammeln, liefern, produzieren. Keine unnötige Klickpflicht oder Individualbedürfnisse.
 
-### 4.2 Wirtschaft (FEST: Komplexität wächst mit Epochen)
+### 4.2 Führung durch eigenes Handeln (FEST)
+Der Anführer kann Tätigkeiten ausüben, die einem Menschen mit den verfügbaren Werkzeugen, Kenntnissen und Möglichkeiten der Epoche offenstehen. Das ist die langfristige Gestaltungsregel. Die tatsächlich spielbaren Tätigkeiten werden pro Etappe einzeln ausgewiesen.
+
+**ENTWURF für die erste Spielszene** · Der Spieler nähert sich einem Holzvorkommen, nimmt Holz auf, trägt es ins Lager und beauftragt einen Bewohner mit der Weiterverarbeitung. Alternativ lässt er den Bewohner den ganzen Weg erledigen. Beide nutzen dieselben Wege, Bestände, Baukosten und Arbeitsplätze. Wenn das letzte Holz schon reserviert ist, erklärt die Anzeige den Engpass. Bei der Übergabe einer Aufgabe bleiben angefangene Arbeit und Ladung nachvollziehbar. Währenddessen läuft die übrige Siedlung weiter.
+
+### 4.3 Wirtschaft (FEST, Komplexität wächst mit Epochen)
 - Rohstoffvorkommen, Abbau, Transport, Lager, Bau, Produktion, Forschung und Einheitenausbildung bilden physische/gezählte Bestände ab.
 - Produzierte Waren existieren im Bestand; Warentransporte werden visuell nachvollziehbar. Kein reines Ansteigen einer globalen Zahl ohne Herkunft. Darstellung darf für Performance aggregiert werden, solange Buchungsregeln korrekt sind.
 - Rezepte: Inputs, Outputs, Dauer, Personal, Gebäude, Technologie, ggf. Transport/Energie. Inputreservierung verhindert doppelte Verwendung; fehlende Inputs/Lagerkapazität/Personal erzeugen klaren Status.
@@ -90,7 +106,7 @@ FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressource
 - Spielwerte in Daten, nicht Code verstreut.
 - UI: Engpass, aktuelle/stündliche Produktion, Verbrauch, Lager, reservierte Lieferungen, Defizit und Überschuss. Formate DE/EN.
 
-### 4.3 Erster Steinzeit-Prototyp (ENTWURF/Testdaten, keine historischen Festlegungen)
+### 4.4 Erster Steinzeit-Prototyp (ENTWURF/Testdaten, keine historischen Festlegungen)
 Waren: Holz, Stein, Nahrung, einfache Werkzeuge. Gebäude: Wohnstätte, Sammelstelle, Holz-/Stein-Gewinnung, Werkstatt, Lager, ziviler/militärischer Außenposten, Ausbildungsstätte. Einheiten: zivile Träger/Arbeiter, Nahkämpfer, Wurfwaffen-Einheit. Minimaler Forschungsgraph (z. B. Feuer, Werkzeuge, Lagerwissen). Forschung und Rezepte nicht als modern behauptete genaue Chronologie erzählen. Ein vollständiger Wirtschaftskreislauf mit sichtbaren Lieferungen und Engpässen vor Ausbau des Umfangs. Konstanten in Datendateien; keine finalen Balancingwerte.
 
 ## 5. Wirtschaftliches Vermächtnis (FEST, Kernmechanik)
@@ -101,11 +117,10 @@ Nach Epochenwechsel läuft die hinterlassene Wirtschaft automatisiert auf Basis 
 - Ehemalige Siedlungen haben das Recht, ihren Eigenbedarf zuerst zu decken. Export bei Defizit = 0, ggf. automatisch reduziert statt Bestrafung.
 - Modernisierung nur innerhalb erforschter und sinnvoller Technologien; Wechsel zwischen aggregiertem und vollem Zustand ohne Ressourcen-, Zeit- oder Bevölkerungsduplikation. Beim Öffnen/Schließen Bestände und Jobs sauber übertragen.
 - Optionaler Handel abhängig von Netz, Transportzeit, Kapazität. Keine voraussetzungsfreie Teleportation von Gütern.
-- Zeitreisen: Grenze zunächst aktive Zone; globale Vermächtnis-Transaktionen müssen atomar mit passender Timeline rücksetzbar oder während Timeline ausgeschlossen sein. Keine doppelte Liefergutschrift. Spätere erweiterte Reichweite erfordert explizites Timeline-Design.
-- Definition einer fertig eroberten Zone, Übergabezeitpunkt und Legacy-Snapshot im Prototyp dokumentieren.
+- Bei Abreise, Nachfolge und Zonen-Neustart bleiben Lieferungen eindeutig verbucht. Die Übergabe erfolgt mit der Abreise. Die Altsiedlung berücksichtigt ihren Eigenbedarf und eine konfigurierbare Reserve, im Prototyp 25 % der Lagerkapazität.
 
 ## 6. Forschung
-FEST: Hybrid. Historisch erforderliche Schlüsseltechnologien, frei wählbare Schwerpunkte, praktische Entdeckungen/Erfahrung unterstützen Forschung. Epoche wechselt erst nach erforderlichen Siegen und Schlüsseltechnologien.
+FEST: Hybrid. Historisch erforderliche Schlüsseltechnologien, frei wählbare Schwerpunkte, praktische Entdeckungen/Erfahrung unterstützen Forschung. Für den Epochenwechsel zählen die erforderlichen Siege, Schlüsseltechnologien und ein Erbe zusammen.
 - Forschungsgraph mit eindeutigen IDs, Voraussetzungen, Kosten, Forschungsvoraussetzungen (z. B. Bau/Produktion/Entdeckung), Effekten und lokalisierten Texten.
 - Prerequisites validieren (keine Zyklen); Effekte und Freischaltungen nachvollziehbar. Keine absichtliche Sackgasse.
 - Epochenwechsel ersetzt oder erweitert Rezepte/Transport/Einheitentypen; erhaltene Vermächtnisse und Ausrüstungsprogramme nicht stillschweigend ungültig machen.
@@ -117,7 +132,7 @@ FEST: taktisch anspruchsvoll, entschleunigt, mit wachsender Komplexität; keine 
 - Gegnerisch geführte Einheiten greifen aktiv an. Kampfeinheiten einzeln oder in Gruppen auswählbar; Formation zentral. Vorschlagsformationen Linie, Keil, Block, defensiv; genaue Vor-/Nachteile datengetrieben und getestet. Befehle: Bewegen, Angreifen, Position verteidigen, Rückzug, Formation wählen. Formation an Engstellen kollisionsarm auflösen/wiederherstellen; Einzelbefehl löst Zugehörigkeit kontrolliert.
 - Einheitenkategorien und Konter, Gelände, Richtung/Flanke, Reichweite. Wachsende Komplexität von einfachen Nah-/Fernkämpfern zu Fahrzeugen, Luft-/Raumflotten. Keine Pflichtversorgung, keine laufenden Nahrung/Munition-Statuswerte.
 - Schaden, HP, Verteidigung, Angriffskadenz und Effektmodifikatoren konfigurierbar. Verwundeten-Rückzug ist ENTWURF, nicht beschlossen. Keine Gewalt gegen fliehende Zivilisten; keine Blut-/Gore- oder brutalen Todesszenen. Verlust lesbar, freundlich animiert.
-- Eroberte Gebäude bleiben erhalten; die genaue militärische Einnahmebedingung ist OFFEN.
+- Eroberte Gebäude bleiben erhalten; die Bedingungen stehen in D03.
 - Keine Diplomatie mit KI (FEST). Keine Bündnisse/Handelsabkommen/Waffenstillstände als KI-Mechanik. Koop-Zivilisationen sind verbündet.
 
 ## 8. Gegner und Schwierigkeit
@@ -127,12 +142,33 @@ FEST: dynamische KI baut Wirtschaft auf, expandiert, greift an und verfolgt Pers
 - KI greift in nachvollziehbaren Phasen an, keine dauernden Angriffswellen ohne Grund. Ankündigung und Lesbarkeit kritischer Ereignisse statt Pause. Fairness-Tests automatisieren.
 - Einheitliche Funktionsschnittstelle für Player-, AI- und Netzwerkbefehle.
 
-## 9. Flux und Zeitreisen
-FEST: Flux-Energie wird durch Siege verdient. Zeitreise kostet Flux. Startreichweite innerhalb aktiver Zone; mit Flux die Reichweite der Zeitreise verbessern. Keine Zeitreisen im PvP; keine käufliche Energie und keine Werbeprämie für Flux. Bei fehlender Energie Neustart (genaue Grenze OFFEN).
-- Persistent/meta: Flux-Ledger, gekaufte Reichweiten-Upgrades, Belohnungs-IDs und Transaktionen. Diese liegen außerhalb des rücksetzbaren Zustands. Kosten/Upgrade-Kosten und zeitliche Reichweite datengetrieben. Kein Rückerstatten verbrauchter Flux durch Rückreise; keine mehrfachen Siegprämien für denselben belohnten Erfolg.
-- ENTWURF: Snapshots + deterministischer Befehlslog; auswählbare Zeitpunkte in zulässigem Zeitfenster; Kosten im UI vor Bestätigung; Konsistenztest; neue Timeline verwerfen oder sauber archivieren, nie parallel auszahlen. Kein echtes Zurücksetzen der Gerätezeit.
-- Koop: Zeitreise betrifft alle Spieler (zurück auf gemeinsamen autoritativen Tick); einstimmige Zustimmung als bisheriger Designvorschlag, noch nicht ausdrücklich bestätigt. Entscheidung über gemeinsamen oder persönlichen Flux-Pool, Ablehnung, Kosten, Disconnect offen. Prototyp zunächst lokale Zeitreise.
-- Ob spätere Upgrades zonen- oder epochenübergreifende Reisen erlauben, ist OFFEN. Nicht ohne Zustimmung implementieren, weil Weltzustand, Vermächtnis und Handel konsistent bleiben müssen.
+## 9. Spielerprofil, Familie und Erbfolge
+
+### 9.1 Profil und Figur
+**FEST** · Der Spieler wählt zu Beginn einen männlichen oder weiblichen Anführer und gestaltet Gesicht und Körper in einem umfangreichen 3D-Editor. Die Vorschau dient nur der Charaktererstellung. Während des Spiels gibt es keine Außenkamera. Eine kontinuierliche sichtbare Alterung entfällt auch auf dem PC. Der natürliche Tod durch Alter ist gesondert offen.
+
+**ENTWURF** · Ein lokales Profil bündelt Einstellungen und verweist auf getrennte Kampagnen. Name, Erscheinung, familiäre Bindungen und Aufgaben gehören zur konkreten Figur der jeweiligen Spielwelt. Der Tod einer Figur löscht weder das Profil noch andere Kampagnen. Stammbaumansicht, profilweite Statistiken und Merkmalsvererbung sind Vorschläge. Das Solospiel braucht kein Onlinekonto.
+
+### 9.2 Persönliche Partnerwahl
+**FEST** · Der Spieler wählt selbst eine konkrete Person aus der Bevölkerung. Eine Ehe innerhalb des eigenen Volkes und mit Angehörigen eines anderen Volkes ist möglich. Der Partner wird weder automatisch zugeteilt noch an das Vorhandensein einer fremden Fraktion gebunden. Die Eheschließung begründet keinen diplomatischen Vertrag mit einer gegnerischen KI.
+
+**ENTWURF** · Der Spieler lernt eine erwachsene Person kennen, erledigt persönliche oder gemeinschaftliche Aufgaben und kann bei beiderseitiger Zustimmung heiraten. Beispiele sind das gemeinsame Einrichten eines Hauses oder eine Lieferung an die Gemeinschaft. Nach Abschluss der Aufgaben und der Eheschließung kann ein Kind Teil der Familie werden. Die konkreten Voraussetzungen, die Einwilligung, der zeitliche Ablauf und der Zugang zu Personen anderer Fraktionen sind vor der Umsetzung zu klären. Der Weg muss auch in einer Zone mit nur einem Volk und nach einem Sieg erreichbar bleiben.
+
+### 9.3 Nachfolge und Tod (FEST)
+Der Erbe ist eine eigenständige Person in der Siedlung. Bei der Übergabe übernimmt der Spieler genau diese Person mit ihrer Identität. Die Figur des bisherigen Anführers wird nicht umbenannt oder als Erbe kopiert.
+
+| Ereignis | Folge |
+|---|---|
+| Anführer stirbt mit Erben | Spieler übernimmt den Erben sofort in derselben Zone. Wirtschaft, Gebäude, Forschung und laufende Aufträge bleiben erhalten. |
+| Der Nachfolger regiert in derselben Epoche | Er kann erneut einen Partner wählen und selbst einen Erben bekommen. Mehrere Generationen pro Epoche sind möglich. |
+| Anführer stirbt ohne Erben | Nur die aktuelle Zone neu beginnen. Bereits abgeschlossene Zonen, frühere Epochen und deren Vermächtnisse bleiben erhalten. |
+| Alle Pflichtsiege und Technologien vorhanden, Erbe fehlt | In der aktuellen Epoche weiterspielen und die Nachfolge sichern. |
+| Vollständige Voraussetzungen und bestätigter Epochenwechsel | Der bisherige Erbe regiert in der neuen Epoche. Für den nächsten Übergang braucht er einen eigenen Erben. |
+
+**OFFEN** · Entwicklungsstufen und Übernahme bei einem noch jungen Erben, mehrere Kinder und Auswahl, Rolle des bisherigen Anführers bei regulärer Übergabe, möglicher Volkswechsel nach einem Neustart, Tod im Koop sowie gleichzeitige militärische Niederlage und Nachfolge. Ein Erbe hebt die militärische Niederlage seiner Fraktion nicht auf. Die genaue Behandlung eines reinen militärischen Verlusts ohne Tod ist getrennt zu klären.
+
+### 9.4 Flux (FEST)
+Im regulären Solo- und Koop-Spiel entfallen Flux-Siegprämien, Zeitreisen, Upgrades und die dazugehörigen Anzeigen. Es gibt keine Flux-Zahlung für die Nachfolge. Die M3-Mechanik bleibt als technische Vorarbeit für das Endgame erhalten. Zeitpunkt, Funktion und Kosten dort sind OFFEN. Kein käuflicher oder durch Werbung verdienter Flux und keine Zeitreise im PvP.
 
 ## 10. Artefakte und PvP-Energie
 KONZEPT DES AUFTRAGGEBERS, Details OFFEN: Kampagne/Koop können Artefakte, Waffen, Relikte, Reliquien u. a. vergeben, die Wirtschaft und PvP stärken. Andere PvP-Energie denkbar. PvP-Zeitreise ausgeschlossen.
@@ -145,7 +181,7 @@ KONZEPT DES AUFTRAGGEBERS, Details OFFEN: Kampagne/Koop können Artefakte, Waffe
 ## 11. Expanders: Figuren und Erzählung
 FEST: Gemeinschaft von Entdeckern verschiedener Kulturen. Aus einer Epoche bekannte Persönlichkeiten kehren in sehr ähnlicher, passend gekleideter und ausgerüsteter Form zurück. Wiedererkennbare Silhouette, Mimik, Bewegungen; kein Anspruch, historische Menschen lebten jahrtausendelang.
 - Rollen (ENTWURF): Erfinder, Entdeckerin, Baumeister, Händlerin, Krieger. Konkrete Namen, Aussehen, kulturelle Zuordnung, Rollenbezug und Stimmen offen.
-- Figuren begleiten Übergänge, optional als Erzähler. Allgemeine Siedler bleiben eigenständige Arbeitskräfte; keine aufwendige Familiensimulation. Repräsentation unterschiedlicher Kulturen respektvoll und nicht stereotyp.
+- Figuren begleiten Übergänge, optional als Erzähler. Wiederkehrende Erzählfiguren sind von den tatsächlich gespielten Generationen zu unterscheiden. Allgemeine Siedler bleiben eigenständige Arbeitskräfte. Repräsentation unterschiedlicher Kulturen respektvoll und nicht stereotyp.
 - Kunst und Animation eigenständig. Keine fremden Figuren, 1:1 Kostüme, Medien oder Textübernahmen.
 
 ## 12. Historische Übergangsfilme (FEST)
@@ -156,56 +192,73 @@ Zwischen Epochen Filme, die relevante historische Figuren, Ereignisse und Nation
 - Keine finale Filmserie im Prototyp. Text/Storyboard-Platzhalter und Testübergang.
 
 ## 13. Grafik, Animation, Kamera
-FEST: detailliertes, stilisiertes 3D, liebevoll/niedlich, organisch und übersichtlich. Abgerundete Formen, weiche Lichtführung, farblich differenzierte Regionen. Charaktere und Gebäude müssen im Überblick und auf Augenhöhe funktionieren. Verzicht auf fremde UI-Layouts/Grafikreproduktion.
-- Strategiekamera frei drehen, stufenlos zoomen, bewegen; verfolgte ausgewählte Figur. Frühzeitiger Beobachtungsmodus auf Augenhöhe ab der ersten Epoche, nahtloser Rückweg mit stabiler Strategiekamera. Ob bereits frei begehbar in Steinzeit oder zunächst Beobachtung/Follow: ENTWURF, keine verpflichtende Interaktion bis später.
-- Endgame: D – Verschmelzung. Strategieansicht bleibt erhalten, Ich-Perspektive wird aktiv: fremde Welten erkunden, Raumschiff steuern, Stationen und Kolonien bauen, Rohstoffe entdecken, begehbare Gebäude/Forschung, interplanetare Handelsrouten. Beim Perspektivwechsel dieselbe Simulation/Spieluhr. Keine getrennten widersprüchlichen Welten.
+FEST: detailliertes, stilisiertes 3D, liebevoll/niedlich, organisch und übersichtlich. Abgerundete Formen, weiche Lichtführung, farblich differenzierte Regionen. Figuren, Werkzeuge, Eingänge und Bauplätze müssen aus Augenhöhe gut erkennbar sein. Verzicht auf fremde UI-Layouts und Grafikreproduktion.
+- Die Kamera bleibt ab der Steinzeit bei der gesteuerten Person. Man bewegt sich zu Fuß, führt selbst Arbeiten aus oder erteilt Befehle. Weder ein Kartentisch noch ein Dialog öffnet eine frei steuerbare Übersicht. Befehle übernehmen nur legitim bekannte Informationen. Keine Umschaltung auf einen Arbeiter oder eine Strategiekamera.
+- Im Endgame kann der Spieler selbst ins Cockpit steigen, das Schiff steuern, fremde Welten erkunden, Ressourcen erschließen, begehbare Stationen und Kolonien errichten und Handelsrouten betreiben. Ein- und Aussteigen wechseln den Bedienkontext innerhalb derselben Spielwelt und Spieluhr.
 - Animationen: gezielte ruhige Bewegungen, Arbeit, Transport, Natur, Angriffsintervall Richtwert 1 s. Lesbarer Kampfeffekt ohne brutale Gewalt. VFX und Licht nie hektisch/blendend. Option für geringere Kamerabewegung, Sichtbarkeit/lesbare Symbole.
-- Originale Assets, konsistentes Styleguide. URP, LODs, Instancing/Pooling, mobile Texturen; technische Details siehe Architektur. Prototyp: einfache original primitive Assets als Platzhalter, keinen finalen Kunststil vortäuschen.
+- Originale Assets, konsistentes Styleguide. URP, LODs, Instancing/Pooling, abgestufte Texturauflösungen; technische Details siehe Architektur. Prototyp: einfache original primitive Assets als Platzhalter, keinen finalen Kunststil vortäuschen.
 - Landschaft und Wetter als Atmosphäre; kein akustisch/visuell überfordernder Dauerbetrieb. Wettereffekte in Wirtschaft sind offen.
 
 ## 14. Audio
 FEST: musikalische Ruhephasen. Umgebungsgeräusche ändern sich durch Ort und Geschehen. Musik nicht ständig dynamisch umschalten; passende Stücke, wenn etwas Neues anfängt (Entdeckung, neue Zone/Epoche o. ä.); wenn länger nichts Neues anfängt, Musik nach einer konfigurierbaren Weile wiederholen. Ruhige Ereignis-Priorisierung/Cooldown; häufige Mikroereignisse lösen keine permanente Musik aus. Keine hektische Kampfmusik.
 - Originale/lizenzierte Titel je Epoche; nicht bestehende Soundtracks nachbilden. Natur, Werkstätten, Geräte, Schritte, Stimmen, ruhige stilisierte Kampftöne. Mixergruppen getrennt regelbar (Musik, Umgebung, Figuren, Kampf, UI), Entwurfsstandard.
-- Audio in 3D räumlich und in Strategieansicht sinnvoll begrenzen (gleichzeitige Stimmen, Distanz, Anzahl). Pause zwischen Titeln mit einstellbaren Intervallen.
+- Räumliches Audio an der Spielfigur ausrichten und sinnvoll begrenzen (gleichzeitige Stimmen, Distanz, Anzahl). Pause zwischen Titeln mit einstellbaren Intervallen.
 - Kein endgültiger Soundtrack im Prototyp; Platzhalter stumm oder original/freigegeben. Keine geschützte Musik aus externen Quellen.
 
 ## 15. Bedienung und UX
-FEST: nur Querformat, Android/iOS auf Smartphones und Tablets; breite Tablet-Panels auf größerer Fläche, optionale Bluetooth-Maus/Tastatur. Kein manuelles Pausen-/Geschwindigkeitselement.
-- Einfaches Antippen: auswählen; Doppeltap auf Einheitentyp: gleichartige wählen; langer Tap: Kontext; Wischen: Kamera; Pinch/Rotation: Zoom/Drehung; expliziter Rahmen-Auswahlmodus; Maus/Keyboard Äquivalente. Gesten als UX-Entwurf, nach Tests ggf. ändern. Keine unbeabsichtigten Bau-/Angriffsbefehle bei Kameragesten.
-- UI minimiert: Ressourcen, Auswahl, Bauen, Wirtschaft, Militär, Forschung, Karte; Kontextpanel, Bauvorschau, Status. Wichtige Warnungen klar, zurückhaltend, nicht dauerhaft blinkend. Confirm destructive actions/Flux-Ausgabe. Sichere Ränder, skalierbare Schrift, Farben plus Symbole, Untertitel, reduzierte Bewegung, Steuerung ohne lange Präzisionsgesten.
+**FEST** · Maus und Tastatur auf Windows. Auswahl einzelner Personen, Gruppen und Formationen aus der Ich-Perspektive. Keine Bedienelemente für Pause, Spieltempo oder eine zweite Kamera.
+
+**ENTWURF für die Bedienung**
+
+| Eingabe | Zweck |
+|---|---|
+| WASD und Maus | Gehen und umsehen |
+| E | Angezeigte Interaktion, etwa sprechen, aufnehmen, abgeben oder einsteigen |
+| B | Bauen mit einer Vorschau am anvisierten Ort |
+| Linke Maustaste | Angezeigte Arbeit oder Platzierung bestätigen |
+| Rechte Maustaste | Vorschau abbrechen oder zurück |
+| Tab | Aufträge, Bestände und Forschung einsehen |
+| Escape | Aktuellen Dialog schließen oder Einstellungen öffnen, Spielzeit läuft weiter |
+
+Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den Grund einer Ablehnung. Im Dialog löst ein Klick keine Weltaktion aus. Ein Auftragsbuch oder später ein Kartentisch kann die Verwaltung entfernter Siedlungen erleichtern. Die Kamera bleibt an der Figur. Kritische Meldungen sind auch ohne Farbe verständlich. Einstellbare Empfindlichkeit, Tastenbelegung, Schriftgröße, Untertitel und reduzierte Kamerabewegung sind Testziele.
 - Deutsch und Englisch ab erstem Release; keine hartcodierten Strings, Pseudo-Lokalisierung testen, Region/Plural/Einheiten; Sprache frei umstellbar.
-- Mobile App-Lebenszyklus: kein Spielzeit-Pause-Knopf. Beim Schließen/Hintergrund im Einzelspieler automatisch sichern, Simulation sicher stoppen; keine Niederlage durch Anruf/offline (technische Sicherheitsannahme, gesondert bestätigen). Koop/PvP-Disconnect/Timeout/Wiederverbindung klar, fair, serverseitig kontrolliert, nicht lokal pausieren.
-- Onboarding progressiv: Bewegung, Bauen, Transport, Produktion, Forschung, Kampf, Flux, Vermächtnis. Keine endlosen Tutorials.
+- Bei technischem Fokusverlust und Beenden im Offline-Solo sicher speichern und die Simulation anhalten. Nach Rückkehr ohne nachgeholte Echtzeit fortsetzen. Dialoge, Bauvorschau und Verwaltung sind keine technische Unterbrechung. Im Koop läuft die Welt auf dem Host weiter.
+- Einführung über eine nützliche Aufgabe, zunächst selbst arbeiten, dann delegieren, den Weg der Ware verfolgen und eine Siedlung führen.
 
 ## 16. Modi/Reihenfolge (FEST)
 1. Kampagne und Koop als erste Produktpriorität. Entwicklungsreihenfolge: lokaler Steinzeit-Vertikalschnitt, dann Netz-Prototyp, dann Kampagne/Koop ausbauen.
 2. PvP (keine Zeitreisen; optional neue Energie/Artefakte offen).
 3. Freies Spiel und Sandbox. Freies Spiel: prozedurale Karten, Einstellungen; Sandbox: entspanntes kreatives Bauen ohne Gegner/Druck. Genaues Feature-Set offen.
-Koop: getrennte benachbarte verbündete Zivilisationen, je eigene Wirtschaft/Einheiten/Forschung. Warenhandel, Koordinierung, gemeinsamer Sieg über Gegner. Crossplay Android/iOS als Ziel; genaue Spieleranzahl, gemeinsamer Epochenfortschritt, Expedition/Flux-Verteilung und Disconnect-Regeln offen. Keine gemeinsame Ressourcenbank erzwingen. Einzelspielerkampagne offline ohne Konto.
+**Koop** · Zwei bis vier Menschen einschließlich Host, höchstens drei Verbündete pro Person und bis zu vier KI-Gegner. Getrennte benachbarte Zivilisationen, je eigene Wirtschaft, Truppen und Forschung. Gemeinsamer Sieg und Aufbruch, individuelle Expeditionsladungen. Warenhandel, Wiederbeitritt und Host-Wiederherstellung gemäß [D06](docs/decisions/008-Coop.md), ausgenommen die frühere Flux-Regel. Ein lokaler Dialog hält die Welt anderer Spieler nicht an.
 
-## 17. Monetarisierung und Online
-FEST: Free-to-play mit Werbung; Zielpreis 2,99 EUR einmalig für dauerhafte Werbefreiheit. Keine zeitlichen Gameplay-Wartebarrieren oder kaufbare Vorteile/Flux, keine verpflichtenden Ad-Views für Fortschritt. Werbeplatzierung als ENTWURF ausschließlich natürliche Unterbrechungen nach Zone, nicht mitten in Siedlung/Kampf/Film; Ad-Ausfall/Offline blockiert Einzelspieler nicht. Dauerhafte Entitlement-Prüfung, Store-Restore, Abgleich online nach Rückkehr. Cross-Store-Kaufübertragung nicht versprechen ohne rechtliche/technische Prüfung. Lokalisierte Store-Preise und Verfügbarkeit gemäß Store; Zielpreis ist kein Finanzierungsnachweis.
-- Hybrid: Offline-Einzelspieler; freiwilliges Konto für Cloud-Sync, geräteübergreifende Spielstände, Freundesliste, Online-Koop/PvP. Serverbetrieb und Kosten vor Release evaluieren. Keine Werbung in laufenden Gefechten.
-- Datenschutz: minimale Datenerfassung, Zustimmung/Altersregeln, Account-Löschung/Export, keine geheimen Schlüssel im Client. Rechtliche Prüfung vor Store-Release (keine Rechtsberatung). Keine Werbe-/Billing-SDKs in Erstprototyp, Schnittstellen/Fakes.
-- Cloud-Speicher mit Version/Conflict Flow, ausdrücklich nicht zwei divergierende Spielstände heimlich zusammenführen.
+## 17. Vertrieb und Onlinefunktionen
+**FEST** · Windows zuerst. Der Solomodus bleibt offline ohne Kontozwang spielbar. Keine käuflichen Spielvorteile oder Werbepflicht. Onlinefunktionen bleiben freiwillig.
 
-## 18. Offene Entscheidungen vor jeweiligem Meilenstein
+**ENTWURF** · Steam als angestrebter Vertriebskanal, werbefreier Einmalkauf als Option. Das frühere Mobilmodell mit Werbung und Freischaltkauf ist keine Vorgabe für den Windows-Prototyp. Geschäftsmodell, Preis, Early Access und Freigabe zur Veröffentlichung stehen aus. Keine Store-, Werbe-, Zahlungs- oder Cloud-Integration im ersten PC-Test.
+- Optionale Konten, Cloud-Abgleich und Online-Koop separat planen. Bei Konflikten lokale Stände sichern und eine nachvollziehbare Auswahl bieten.
+- Daten minimieren, Zugriffs- und Löschwege, Kosten, Rechte und Altersfragen vor einer Veröffentlichung prüfen. Keine vertraulichen Schlüssel im Client.
+
+## 18. Entscheidungen und offene Fragen
 | ID | Entscheidung | Spätestens |
 |---|---|---|
-| D01 | Genaue Restart-Grenze ohne Flux (Prototypannahme: Zone), Upgrades über Zonen/Epochen ja/nein | Flux-Implementierung / vor erweiterten Reisen |
-| D02 | Exakte Wohngebäude-Spawns, Bevölkerungsdeckel, Verlust/Neubau und Exploit-Prävention | Vertikalschnitt im Test |
-| D03 | Qualifikation/Einnahme von Territorium, militärische Kapitulation, Endkriterien und Reparatur | Kampfprototyp |
-| D04 | Legacy-Übergabe, aktive Spielzeit, Expeditionstransfer und Versionskonflikte | Legacy-Prototyp |
-| D05 | Artefakte: Erhalt, Slots, Effekte, PvP-Fairness, Impuls-Energie | vor Artefakt-/PvP-Produktion |
-| D06 | Koop: Spielerzahl, gemeinsamer Fortschritt, Flux-Zustimmung/Kosten und Reconnect/Leaver | Netzwerk-Prototyp |
-| D07 | Kamera-Modus Steinzeit genaue Bewegungsfreiheit/Interaktion; Endgame-Übergänge | jeweiliger Kamerameilenstein |
-| D08 | Ad-Frequenz/Consent/Preis und Kosten, Kaufplattform/Entitlement, Account/Cloud | vor Monetarisierung |
+| D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Reine militärische Niederlage, Volkswahl und Wiederanlauf nach Sieg offen | vor Neustartlogik |
+| D02 | Wohnraum, Bevölkerungsgrenzen, Ersatz bei Verlust und mögliche Familien anderer Bewohner | vor Bevölkerungsumbau |
+| D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
+| D04 | Übergabe und Reserve gemäß ADR 007. Kein regulärer Flux-Rücksprung | vor Anpassung an Neustarts prüfen |
+| D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |
+| D06 | Koop gemäß ADR 008 ohne regulären Flux. Folgen des Führungstods pro Sitz offen | vor Koop-Nachfolge |
+| D07 | Ausschließlich aktive Ego-Perspektive bis ins Cockpit | entschieden, ersetzt den Kamerawechsel |
+| D08 | PC-Vertriebsmodell, Preis, Steam, Early Access, Konto und Cloud | vor Dienstintegration oder Vertrieb |
 | D09 | Geräte-Mindestanforderungen, Ziel-Framerate, dargestellte/aktive Einheiten, Qualitätsstufen | technische Performance-Spikes |
 | D10 | Marken-/Storeverfügbarkeit LUMEN, Gesamtumfang/Releases, historische Filmredaktion | vor Markteinführung |
 | D11 | Slogan (bewusst offen, nicht selbst erfinden) | falls Auftraggeber ihn festlegt |
 | D12 | Historische Epochengrenzen/Karten/Biografien und Fiktion | Content-Produktion |
-| D13 | Technische Unterbrechung der Offline-Simulation beim App-Wechsel (sicherer Default: sichern und stoppen) | vor Mobile-Lebenszyklus |
+| D13 | Automatisches Sichern und Anhalten im Offline-Hintergrund | Windows-Fokuswechsel testen |
 | D14 | Detailwerte für Kampf, Forschungsgraph, Balance und visuelle Prioritäten | kontinuierliche Tests |
 | D15 | genaue Freies-Spiel-/Sandbox-Regeln und Generator-Qualitätskriterien | spätere Modusproduktion |
+| D16 | Profilumfang, Lernfortschritt und Fähigkeiten durch eigenes Handeln | vor Profil- und Fähigkeitssystem |
+| D17 | Partneraufgaben, Ehe, Kinderzahl, Nachfolgerwahl, Entwicklungsstufen, natürlicher Tod und alter Herrscher | vor Familiensimulation |
+| D18 | Szenarien und zulässige Völkerkombinationen, Kulturentwicklung, alternative Siegbedingungen | vor Ausbau der Kampagne |
+| D19 | Verwendung von Flux im Endgame | vor Aktivierung |
 
-Für tatsächliche Entwicklung zuerst Regeln und Akzeptanzkriterien in den begleitenden Dokumenten verwenden; Änderungen an vertraglichen Entscheidungen dokumentieren.
+Bei Konflikten mit dem historischen Startauftrag gelten die in [Entscheidung 010](docs/decisions/010-PC-Ego.md) dokumentierten Änderungen. Die offenen Fragen blockieren jeweils nur die betroffene Funktion.

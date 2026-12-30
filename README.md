@@ -1,6 +1,27 @@
 # LUMEN
 
-M1 bis M4 laufen im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0; M0 (Android Build Support, SDK, NDK, OpenJDK) ist eingerichtet und geprüft. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel (M1-, M2- und M4-APKs im Android-Studio-AVD verifiziert). iOS folgt später.
+**Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
+
+**Stand am 30.12.2026** · M6 ist abgenommen. Der isolierte Raumfahrtversuch M7 ruht. Der aktuelle Unity-Code zeigt noch die frühere Kameraführung und regulären Flux. Die neue Ego-Kampagne mit Dynastie ist geplant. Die unten beschriebenen alten Szenen bleiben zum Ausprobieren und für Vergleichstests erhalten.
+
+- [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
+- [PC-1 und Backlog](docs/Backlog.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
+
+## Windows vorbereiten
+
+Das vorhandene Projekt mit Unity 6000.7.1f1 öffnen. Für die Vorprüfung im Projektordner genügt PowerShell.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1 -RequireUnity
+```
+
+Der Standardlauf ohne Schalter prüft Projektdateien, Git-Regeln, lokale README-Links, URP, Input System und die Zuordnung des PC-Renderers. `-RequireUnity` prüft zusätzlich die passende Editorversion und lokale Windows-x64-Dateien für Mono. Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. `-IncludeAndroid` und `-IncludeIOS` ergänzen jeweils optionale Modulprüfungen. Der Test startet keinen Editor und baut keine Anwendung.
+
+**Vorschlag für PC-1** · Im Flusstal Holz selbst ins Lager tragen und denselben Auftrag einem Bewohner geben. Das erste Ziel ist eine offline startende Windows-Anwendung mit identischen Warenregeln für beide Wege.
+
+## Bisherige Prototypen
+
+In Unity die jeweilige Szene öffnen und Play drücken. Android-Bauanleitungen und Flux-Verhalten beziehen sich auf den jeweiligen früheren Stand. M7 ist im bisherigen Lobby-Prototyp über **Raumfahrt · M7** erreichbar. Der dortige Kamerawechsel gehört nur zum alten Versuch.
 
 ## M6.1 · Bronzezeit im Niltal
 
@@ -41,35 +62,4 @@ Die Zone ist eine endliche Wirtschaftsdemo. Verbrauchte Vorkommen wachsen im Tes
 - [Backlog und Abnahme](docs/Backlog.md) · [Prüfbericht](docs/test-reports/M0.md)
 - Entscheidungen zu [Simulation](docs/decisions/001-Simulation.md), [Speicherung](docs/decisions/002-Persistence.md), [Netzwerk](docs/decisions/003-Network.md), [Spieldaten](docs/decisions/004-Content.md), [Kampf/Territorium (D03)](docs/decisions/005-Combat-Territory.md), [Flux/Lebenszyklus (D01, D13)](docs/decisions/006-Flux-Lifecycle.md) und [Vermächtnis/Kampagne (D04)](docs/decisions/007-Legacy-Campaign.md)
 
-## Prüfung unter Windows
-
-Die [M1-Testanleitung](docs/test-reports/M1.md) startet mit geschlossenem Editor die Wirtschafts- und Playmode-Prüfungen samt virtuellem Touchscreen. Der folgende M0-Test prüft die Projektbasis separat.
-
-Im Projektverzeichnis in PowerShell ausführen.
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1
-```
-
-Der Standardlauf prüft Dokumente, README-Links, Git-Regeln, Projektdateien und die URP-Version in Manifest und Paketauflösung. Folgende Parameter ergänzen den Befehl.
-
-| Parameter | Zusätzliche Prüfung |
-|---|---|
-| `-RequireUnity` | Editorversion und ausgewählte Dateien von Android Build Support, SDK, NDK und OpenJDK |
-| `-RequireUnity -IncludeIOS` | Später zusätzlich das iOS-Modulverzeichnis |
-
-Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. Der Test startet keinen Editor. Exitcode 1 bedeutet fehlende Voraussetzungen oder fehlerhafte Dateien. Ein bestandener Dateitest ersetzt keinen Build.
-
-## Projekt öffnen und prüfen
-
-1. Im [Unity Hub](https://unity.com/download) das vorhandene Repository als lokales Projekt hinzufügen. Öffne den Ordner mit Assets, Packages und ProjectSettings in der Version aus ProjectSettings/ProjectVersion.txt. Eine Cloud-Verknüpfung ist nicht erforderlich.
-2. Im Editor unter **LUMEN → Check Android Settings** die Einstellungen für Querformat, ARM64 mit IL2CPP und die mobile Renderpipeline prüfen. Die Konsole zeigt zusätzlich, ob Android als Buildziel unterstützt wird und welches Ziel aktiv ist.
-3. Sobald genug Platz für Download und Entpacken verfügbar ist, den Editor schließen. Unter Installs für 6000.7.1f1 [Android Build Support mit SDK & NDK Tools und OpenJDK](https://docs.unity3d.com/6000.7/Documentation/Manual/android-sdksetup.html) hinzufügen. Die [Abhängigkeiten](https://docs.unity3d.com/6000.7/Documentation/Manual/android-supported-dependency-versions.html) sind versionsgebunden.
-4. Die Prüfung mit `-RequireUnity` wiederholen. Unter File → Build Profiles auf Android wechseln. Die Editorprüfung erneut ausführen und einen lokalen Testbuild auf dem Zielgerät prüfen. Die Paketkennung `com.lumen.prototype` ist für lokale Tests vorgesehen.
-
-Für den automatisierten Einstellungscheck bei geschlossenem Editor im Projektordner ausführen.
-
-```powershell
-$editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe"
-& $editor -batchmode -nographics -quit -projectPath $PWD.Path -executeMethod Lumen.Editor.AndroidProjectCheck.Validate -logFile - | Out-Host
-```
+Die [M1-Testanleitung](docs/test-reports/M1.md) beschreibt die früheren Prüfungen mit virtuellem Touchscreen. Für frühere Android-Modulprüfungen heute `-RequireUnity -IncludeAndroid` verwenden. Die Android-Einstellungen und Test-APKs sind weiterhin über das Unity-Menü **LUMEN** erreichbar.
