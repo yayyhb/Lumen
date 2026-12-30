@@ -32,6 +32,7 @@ namespace Lumen.Simulation
     [Serializable]
     public sealed class CivilianDto
     {
+        public int travelLeft;
         public int id;
         public int owner;
         public int cell;
@@ -192,6 +193,7 @@ namespace Lumen.Simulation
                     owner = (int)c.Owner,
                     cell = c.Cell,
                     from = c.From,
+                    travelLeft = c.TravelLeft,
                     target = c.Target,
                     task = (int)c.Task,
                     item = c.Item,
@@ -346,6 +348,7 @@ namespace Lumen.Simulation
                     var civ = new CivilianEntity(c.id, (FactionId)c.owner, c.cell, sim.factions[c.owner].Stock.Length)
                     {
                         From = c.from,
+                        TravelLeft = c.travelLeft,
                         Target = c.target,
                         Task = (CivilianJob)c.task,
                         Item = c.item,
@@ -387,7 +390,8 @@ namespace Lumen.Simulation
             {
                 sim.Trails.Load(dto.trailGrid);
                 foreach(var c in sim.civilians)
-                    if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target))
+                    if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target) ||
+                        (uint)c.TravelLeft>TravelTicks(c.From,c.Cell,sim.Rules.workerStepTicks))
                         throw new ArgumentException("Invalid river worker path");
                 foreach(var u in sim.fighters)
                     if(!RiverMap.Path(u.Cell) || !RiverMap.Path(u.From) || !RiverMap.Path(u.TargetCell) || !RiverMap.Path(u.AnchorCell))

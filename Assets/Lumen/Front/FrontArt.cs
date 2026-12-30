@@ -11,11 +11,11 @@ namespace Lumen
         const int Wood=0x905330, Dark=0x56372B, Rock=0x849498;
         public static Vector3 P(float x,float y,float z) => new Vector3(x,y,z);
 
-        internal static void Pine(Model m,float x,float z,float h)
+        internal static void Pine(Model m,float x,float z,float h,float y=0)
         {
-            m.Drum(x,-.1f,z,h*.055f,h*.018f,h*.8f,Wood,7);
+            m.Drum(x,y-.1f,z,h*.055f,h*.018f,h*.8f,Wood,7);
             for(int j=0;j<3;j++)
-                m.Drum(x,h*(.22f+j*.19f),z,h*(.266f-j*.045f),.03f,h*.42f,
+                m.Drum(x,y+h*(.22f+j*.19f),z,h*(.266f-j*.045f),.03f,h*.42f,
                     j==0?0x275958:j==1?0x337763:0x588C57,8);
         }
 
@@ -65,10 +65,23 @@ namespace Lumen
             return m;
         }
 
-        public static Model Deposit(int item,bool nile=false)
+        public static Model Deposit(int item,bool nile=false,int depleted=0)
         {
             var m=new Model();
             Oval(m,0,.022f,0,1.56f,1.44f,0x809143);
+            if(item==0 && depleted>0)
+            {
+                if(depleted==1) Pine(m,-.69f,.64f,4.7f);
+                for(int j=0;j<(depleted==1?1:2);j++)
+                {
+                    float x=j==0?.6f:-.69f;
+                    m.Drum(x,0,.64f,.28f,.22f,.33f,Wood,8);
+                    m.Drum(x,.33f,.64f,.2f,.2f,.015f,0xE2B172,8);
+                }
+                for(int j=depleted;j<3;j++)
+                    Beam(m,P((j-1)*.52f,.28f,-1.03f),P((j-1)*.52f,.28f,.42f),.26f,Wood,true);
+                return m;
+            }
             if(item==0)
             {
                 if(nile) NileArt.Palm(m,0,.81f,4.1f);
@@ -80,7 +93,7 @@ namespace Lumen
             else if(item==2)
             {
                 for(int j=-1;j<2;j++) Bush(m,j*.53f,0,j*.22f,.75f,0x558B42);
-                for(int j=0;j<31;j++)
+                for(int j=0;j<31-depleted*10-(depleted==3?1:0);j++)
                 {
                     float t=j*2.4f;
                     var point=P(Mathf.Sin(t)*1.02f,.57f+.14f*(j%3),Mathf.Cos(t)*.67f);
@@ -103,7 +116,7 @@ namespace Lumen
                 Beam(m,P(-1.16f,.06f,-.94f),P(-.68f,1.3f,-.86f),.055f,Dark,true);
                 Beam(m,P(-1.03f,1.36f,-.86f),P(-.35f,1.11f,-.86f),.09f,vein,true);
             }
-            else for(int i=0;i<6;i++) Bush(m,Mathf.Sin(i*2.4f)*.7f,-.2f,Mathf.Cos(i*2.4f)*.68f,
+            else for(int i=0;i<6-depleted*2;i++) Bush(m,Mathf.Sin(i*2.4f)*.7f,-.2f,Mathf.Cos(i*2.4f)*.68f,
                 .55f+i*.17f,i%2==0?Rock:0xA4ADAA);
             return m;
         }

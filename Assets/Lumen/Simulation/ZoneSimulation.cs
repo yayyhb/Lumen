@@ -75,6 +75,7 @@ namespace Lumen.Simulation
 
     public sealed class CivilianEntity
     {
+        internal int TravelLeft;
         public int Id { get; }
         public FactionId Owner { get; }
         public int Cell { get; internal set; }
@@ -556,6 +557,7 @@ namespace Lumen.Simulation
             var cost = Rules.BuildingCost(kind);
             if (cost == null) return ZoneResult.Invalid;
             if (!IsLandPlot(cell)) return ZoneResult.BadSite;
+            if(Trails!=null && Trails.RoadThroughPlot(cell)) return ZoneResult.Occupied;
             if (!IsPlotFree(cell)) return ZoneResult.Occupied;
 
             int secId = SectorAt(cell);
@@ -820,6 +822,7 @@ namespace Lumen.Simulation
         {
             if (Outcome != ZoneOutcome.Ongoing) return;
             Tick++;
+            if(Trails!=null && Tick%(30*Rules.tickHz)==0) Trails.Regrow();
 
             AdvanceCivilians();
             AdvanceProductionAndResearch();
@@ -839,9 +842,17 @@ namespace Lumen.Simulation
         {
             if(Outcome!=ZoneOutcome.Victory) return;
             Tick++;
+            if(Trails!=null && Tick%(30*Rules.tickHz)==0) Trails.Regrow();
             AdvanceCivilians();
             AdvanceProductionAndResearch();
             RecomputeVisibility();
+        }
+
+        void WalkWorker(CivilianEntity c,bool ready)
+        {
+            if(!ready) return;
+            c.Cell=StepAlongLanes(c.Owner,c.Cell,c.Target);
+            if(Trails!=null) c.TravelLeft=TravelTicks(c.From,c.Cell,Rules.workerStepTicks);
         }
 
         void AdvanceCivilians()
@@ -850,13 +861,19 @@ namespace Lumen.Simulation
             {
                 var c = civilians[i];
                 if (c.Task == CivilianJob.Exited) continue;
-                if (Tick % Rules.workerStepTicks == 0) c.From = c.Cell;
+                bool ready=Tick%Rules.workerStepTicks==0;
+                if(Trails!=null)
+                {
+                    if(c.TravelLeft>0) c.TravelLeft--;
+                    ready=c.TravelLeft==0;
+                }
+                if(ready) c.From=c.Cell;
 
                 if (c.Task == CivilianJob.Fleeing)
                 {
                     if (c.Cell != c.Target)
                     {
-                        if (Tick % Rules.workerStepTicks == 0) c.Cell = StepAlongLanes(c.Cell, c.Target);
+                        WalkWorker(c,ready);
                     }
                     else
                     {
@@ -874,7 +891,7 @@ namespace Lumen.Simulation
 
                 if (c.Cell != c.Target)
                 {
-                    if (Tick % Rules.workerStepTicks == 0) c.Cell = StepAlongLanes(c.Cell, c.Target);
+                    WalkWorker(c,ready);
                     continue;
                 }
 
@@ -1069,8 +1086,8 @@ namespace Lumen.Simulation
                         u.From = u.Cell;
                         if (u.Cell != u.TargetCell)
                         {
-                            u.Cell = StepAlongLanes(u.Cell, u.TargetCell);
-                            u.MoveTimer = cfg.moveStepTicks;
+                            u.Cell = StepAlongLanes(u.Owner,u.Cell, u.TargetCell);
+                            u.MoveTimer = TravelTicks(u.From,u.Cell,cfg.moveStepTicks);
                         }
                         else
                         {
@@ -1155,8 +1172,8 @@ namespace Lumen.Simulation
         {
             if (u.MoveTimer > 0) return;
             u.From = u.Cell;
-            u.Cell = StepAlongLanes(u.Cell, destination);
-            u.MoveTimer = stepTicks;
+            u.Cell = StepAlongLanes(u.Owner,u.Cell, destination);
+            u.MoveTimer = TravelTicks(u.From,u.Cell,stepTicks);
         }
 
         void ResolveAttack(CombatUnit attacker, CombatUnit defender, UnitConfig attackerCfg)
@@ -1211,12 +1228,12 @@ namespace Lumen.Simulation
             return best;
         }
 
-        int StepAlongLanes(int cell, int target)
+        int StepAlongLanes(FactionId owner,int cell, int target)
         {
             if (cell == target) return cell;
             if(Rules.RiverCrossing)
             {
-                int next=RiverMap.Next(cell,target);
+                int next=RiverStep(owner,cell,target);
                 Trails.Walk(CellX(cell)*FrontRun.Spacing,CellZ(cell)*FrontRun.Spacing,
                     CellX(next)*FrontRun.Spacing,CellZ(next)*FrontRun.Spacing);
                 return next;
@@ -1524,11 +1541,13 @@ namespace Lumen.Simulation
             {
                 var c = civilians[i];
                 Mix(c.Id); Mix(c.Cell); Mix((long)c.Task); Mix(c.Target);
+                if(Trails!=null) Mix(c.TravelLeft);
             }
             for (int i = 0; i < fighters.Count; i++)
             {
                 var u = fighters[i];
                 Mix(u.Id); Mix(u.Cell); Mix(u.Hp); Mix((long)u.State); Mix((long)u.Order); Mix(u.AttackCooldown);
+                if(Trails!=null) Mix(u.MoveTimer);
             }
             return h;
         }

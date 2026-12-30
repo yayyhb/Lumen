@@ -69,7 +69,10 @@
 - [x] Trampelpfade aus tatsächlicher Bewegung in beliebiger Richtung bilden. Gras und Boden zeigen die Nutzungshäufigkeit.
 - [x] Sichtgrenzen berücksichtigen und Spuren im separaten PC-6-Spielstand sichern.
 - [ ] Im freien Spiel Weglesbarkeit, Orientierung und Marschzeiten bis zum Zonensieg abnehmen. [Prüfbericht](test-reports/PC-6.md)
-- [ ] Nach der Erprobung über Bewuchs bei Nichtnutzung und Übertragung auf weitere Karten und Koop entscheiden.
+- [x] Natürliche Pfade bei Nichtnutzung zuwachsen lassen. Befestigte Erdwege nach Erforschung der Steinwerkzeuge für ein Holz und einen Stein je drei Meter ermöglichen.
+- [x] Sichtbare Wege in die Wegwahl einbeziehen und diagonale Schritte an belegten Bauplätzen und Ufern sperren.
+- [x] Im Flusstal hügeliges Gelände und sichtbaren Abbau von Holz, Steinen und Nahrung darstellen.
+- [ ] Übertragung auf weitere Karten und Koop festlegen. Schotter, Pflaster und Asphalt je nach späterer Epoche mit eigenen Technologien und Kosten ausarbeiten.
 
 ### Anschließende Etappen
 

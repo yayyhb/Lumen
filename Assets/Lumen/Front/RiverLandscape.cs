@@ -12,6 +12,26 @@ namespace Lumen
         // The high byte marks blades (1) or soil (2) for the footpath shader.
         static readonly int[] Greens={0x0156834B,0x01769749,0x01A3B958,0x01C8CA65};
 
+        // Flat building pads alternate with gentle slopes. Match the two triangles of each tile.
+        static float Node(float x,float z)
+        {
+            float Plateau(float v)=>Mathf.Abs(v%3)==1.5f?Mathf.Floor(v/6)*6+3:v;
+            x=Plateau(x);
+            z=Plateau(z+21)-21;
+            float valley=Mathf.Clamp01((Mathf.Abs(z-River)-8)/22);
+            return valley*(1.15f+.77f*Mathf.Sin(x*.116f+z*.068f)+.60f*Mathf.Cos(z*.176f-x*.094f));
+        }
+
+        public static float Height(float x,float z)
+        {
+            float a=Mathf.Floor(x/1.5f)*1.5f,b=Mathf.Floor(z/1.5f)*1.5f;
+            float u=(x-a)/1.5f,v=(z-b)/1.5f;
+            return (1-Mathf.Max(u,v))*Node(a,b)+Mathf.Min(u,v)*Node(a+1.5f,b+1.5f)+
+                Mathf.Abs(u-v)*(u>v?Node(a+1.5f,b):Node(a,b+1.5f));
+        }
+
+        public static Vector3 OnGround(Vector3 p)=>P(p.x,Height(p.x,p.z),p.z);
+
         public static Model Create()
         {
             var m=new Model();
@@ -21,7 +41,14 @@ namespace Lumen
             for(int side=-1;side<=1;side+=2)
             {
                 float bank=River+side*4.5f;
-                m.Box(0,-1.02f,bank+side*37,138,2,74,side<0?0x0297B454:0x0291AD65);
+                Vector3 Ground(float x,float z)=>P(x,Node(x,z)-.02f,z);
+                for(int row=0;row<50;row++)
+                for(float x=-69;x<69;x+=1.5f)
+                {
+                    float z=bank+1.5f*(side<0?-row-1:row);
+                    m.Face(Ground(x,z),Ground(x,z+1.5f),Ground(x+1.5f,z+1.5f),Ground(x+1.5f,z),
+                        side<0?0x0297B454:0x0291AD65);
+                }
                 m.Box(0,-.17f,bank+side*.37f,120,.31f,1.3f,0xD6B775);
                 for(int i=0;i<140;i++)
                 {
@@ -50,14 +77,14 @@ namespace Lumen
             {
                 float x=R(-37.4f,37.4f),z=R(-22.4f,76.4f);
                 if(Mathf.Abs(z-River)<4.5f) continue;
-                float h=R(.085f,.36f);
+                float h=R(.085f,.36f),y=Height(x,z);
                 for(int j=-1;j<2;j++)
                 {
-                    var a=P(x+.071f*j,-.024f,z);
+                    var a=P(x+.071f*j,y-.024f,z);
                     var b=a+P(j*.11f,h,.049f);
                     m.Face(a-P(.033f,0,.03f),a+P(.033f,0,.03f),b,b,Greens[(i+j+1)%4]);
                 }
-                if(i%19==0) m.Drum(x,h*.78f,z,.034f,.084f,.064f,i%4==0?0x01FFF0CB:0x01F9BC31,5);
+                if(i%19==0) m.Drum(x,y+h*.78f,z,.034f,.084f,.064f,i%4==0?0x01FFF0CB:0x01F9BC31,5);
             }
             for(int i=0;i<74;i++)
             {
@@ -70,7 +97,7 @@ namespace Lumen
             {
                 float x=R(-52,52),z=R(-37,91);
                 if(Mathf.Abs(x)<39 && Mathf.Abs(z-River)<51 || Mathf.Abs(z-River)<5) continue;
-                Pine(m,x,z,R(3,10));
+                Pine(m,x,z,R(3,10),Height(x,z));
             }
             int[] paints={0xC15336,0xD49328,0x207A83};
             for(int i=0;i<3;i++) Crossing(m,24*(i-1),i,paints[i]);

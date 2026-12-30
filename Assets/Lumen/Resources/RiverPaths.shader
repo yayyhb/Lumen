@@ -15,6 +15,8 @@ Shader "Lumen/RiverPaths"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_Wear);
             SAMPLER(sampler_Wear);
+            float4 _Plan;
+            float _Preview;
             struct Input { float4 position:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
             struct Output { float4 position:SV_POSITION; float3 world:TEXCOORD0; half3 color:COLOR; float tag:TEXCOORD1; };
             float2 WearUV(float3 world) { return (world.xz+float2(37.5,22.5))/float2(75,99); }
@@ -26,7 +28,7 @@ Shader "Lumen/RiverPaths"
                 if(o.tag==1)
                 {
                     float traffic=SAMPLE_TEXTURE2D_LOD(_Wear,sampler_Wear,WearUV(o.world),0).r;
-                    o.world.y=lerp(o.world.y,-.028,saturate(traffic*1.65));
+                    o.world.y-=.43*saturate(traffic*1.55);
                 }
                 o.position=TransformWorldToHClip(o.world);
                 float3 n=TransformObjectToWorldNormal(v.normal);
@@ -45,9 +47,19 @@ Shader "Lumen/RiverPaths"
                     float2 uv=WearUV(i.world);
                     float grain=frac(52.982*frac(dot(floor(i.world.xz*15),float2(.06711,.00583))));
                     float wear=SAMPLE_TEXTURE2D(_Wear,sampler_Wear,uv).r;
+                    float road=smoothstep(.997,1,wear);
                     wear=saturate(wear*(1.12+.32*grain));
                     half3 earth=lerp(half3(.78,.68,.39),half3(.65,.43,.24),wear);
                     rgb=lerp(rgb,earth,saturate(wear*1.75))*(.96+.08*grain);
+                    rgb=lerp(rgb,half3(.80,.615,.39)*(.94+.1*grain)+step(.96,grain)*.09,road);
+                    if(_Preview!=0)
+                    {
+                        float2 relative=i.world.xz-_Plan.xy;
+                        float along=dot(relative,_Plan.zw)/9;
+                        float across=length(relative-_Plan.zw*saturate(along));
+                        float rim=1-smoothstep(.025,.069,abs(across-.8));
+                        rgb=lerp(rgb,_Preview>0?half3(.5,1,.75):half3(1,.41,.21),rim*.93);
+                    }
                 }
                 half3 mist=half3(.98,.89,.71);
                 rgb=lerp(rgb,mist,smoothstep(8,78,dist)*.92);

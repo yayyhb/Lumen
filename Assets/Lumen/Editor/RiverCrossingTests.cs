@@ -29,6 +29,50 @@ namespace Lumen.Editor
             return new Dynasty(ValleyFront.ReadCatalog(),rules,run);
         }
 
+        static void WalkRoad(Dynasty game)
+        {
+            var run=game.World;
+            Check(run.BuildRoad(0,300)==ZoneResult.TechLocked,"road research");
+            foreach(string tech in new[]{"fire","stone_tools"})
+            {
+                Check(run.Command(new ZoneCommand{Kind=ZoneCommandKind.StartResearch,TechId=tech})==ZoneResult.Ok,"research "+tech);
+                for(int i=0;i<60;i++) game.Step(0,0);
+            }
+            Check(run.CheckRoad(0,300)==ZoneResult.BadSite,"no road through meadow");
+            for(int n=0;n<5;n++)
+            {
+                for(int i=0;i<22;i++) game.Step(0,100);
+                for(int i=0;i<22;i++) game.Step(0,-100);
+            }
+        }
+
+        static void TestRoad(DynastySave save)
+        {
+            var game=Start();
+            var run=game.World;
+            var zone=run.Zone;
+            Check(zone.RiverStep(FactionId.Player,Id(4,1),Id(6,1))==Id(5,0),"open diagonal");
+            Check(zone.RiverStep(FactionId.Player,Id(3,2),Id(4,3))!=Id(4,3),"avoid store corner");
+            var old=zone.ExportSnapshot();
+            var mask=new byte[Footpaths.Width*Footpaths.Height];
+            mask[0]=255;
+            old.trailGrid=Convert.ToBase64String(mask)+Convert.ToBase64String(mask);
+            Check(RestoreFromSnapshot(zone.Rules,old).Trails.At(-149,-149)==254,"legacy trail migration");
+            WalkRoad(game);
+            int wood=run.Camp.Free(0),stone=run.Camp.Free(1);
+            Check(run.BuildRoad(0,301)==ZoneResult.Invalid && run.CheckRoad(0,300)==ZoneResult.Ok,"road preview");
+            Check(run.BuildRoad(0,300)==ZoneResult.Ok && run.BuildRoad(0,300)==ZoneResult.Occupied,"single order");
+            Check(run.Camp.Free(0)==wood-1 && run.Camp.Free(1)==stone-1,"single debit");
+            save.Write(game,0,9,false);
+            var restored=save.Load(out _);
+            Check(restored.World.Zone.ComputeStateHash()==zone.ComputeStateHash(),"road save");
+            int original=zone.Trails.At(1200,1020);
+            for(int i=0;i<600;i++) zone.Advance();
+            Check(zone.Trails.At(1200,220)==Footpaths.Road && original>0 &&
+                zone.Trails.At(1200,1020)<original,"persistent road and regrowth");
+            Debug.Log("PC6 PASS roads, migration, cost, regrowth, diagonal and corner");
+        }
+
         [MenuItem("LUMEN/Test PC-6 River")]
         public static void CheckAll()
         {
@@ -48,8 +92,9 @@ namespace Lumen.Editor
                 int cursor=cell,goal=Id(4,2);
                 for(int steps=0;cursor!=goal && steps<80;steps++)
                 {
-                    int next=RiverMap.Next(cursor,goal);
-                    Check(RiverMap.Path(next) && Manhattan(cursor,next)==1,"continuous walk");
+                    int next=sim.RiverStep(FactionId.Player,cursor,goal);
+                    Check(RiverMap.Path(next) && next!=cursor && Math.Abs(CellX(cursor)-CellX(next))<=1 &&
+                        Math.Abs(CellZ(cursor)-CellZ(next))<=1,"continuous walk");
                     cursor=next;
                 }
                 Check(cursor==goal,"unreachable cell "+cell);
@@ -59,7 +104,7 @@ namespace Lumen.Editor
                 int at=Id(x,13);
                 for(int z=14;z<=19;z++)
                 {
-                    at=RiverMap.Next(at,Id(x,19));
+                    at=sim.RiverStep(FactionId.Player,at,Id(x,19));
                     Check(at==Id(x,z),"bridge "+x);
                 }
             }
@@ -102,6 +147,7 @@ namespace Lumen.Editor
             save.Write(path,0,9,false);
             Check(save.Load(out _).World.Zone.Trails.At(1375,245)==twice,"saved path");
             Debug.Log("PC6 PASS trail diagonal="+first+" repeat="+twice+" idle, branch, workers and fog");
+            TestRoad(save);
 
             var settled=Start().Export();
             settled.active.zone.outcome=1;
@@ -178,16 +224,25 @@ namespace Lumen.Editor
                     camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,0,0));
                     RiverDynastyTests.Preview(camera,"PC6-"+name);
                 }
+                WalkRoad(p.Campaign);
+                Shot("trail",27);
+                for(int j=0;j<3;j++)
+                {
+                    Check(p.World.BuildRoad(0,300)==ZoneResult.Ok,"build section "+j);
+                    for(int i=0;i<6;i++) p.Campaign.Step(0,100);
+                }
+                for(int i=0;i<18;i++) p.Campaign.Step(0,-100);
+                Shot("road",27);
                 for(int i=0;i<57;i++) p.Campaign.Step(0,100);
-                Shot("meadow",23);
+                Shot("hills",23);
                 for(int n=0;n<6;n++)
                 {
                     for(int i=0;i<18;i++) p.Campaign.Step(0,100);
                     for(int i=0;i<18;i++) p.Campaign.Step(0,-100);
                 }
-                Shot("paths",23);
+                Shot("worn",23);
                 for(int i=0;i<17;i++) p.Campaign.Step(0,100);
-                Shot("bridge",12);
+                Shot("crossing",12);
                 Check(!p.World.Ended && p.World.Zone.Trails.At(1200,3600)>90,"repeated crossings");
                 Debug.Log("PC6 PASS PlayMode meadow, paths and bridge");
                 SessionState.SetBool(Key+"ok",true);

@@ -72,7 +72,7 @@ namespace Lumen
             {
                 var d=Zone.DepositAt(target);
                 string action=d.ReservedByWorkerId>=0?T("Reserviert","Reserved"):
-                    (FrontView.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
+                    (view.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
                     T("Näher herangehen","Move closer"):T("E   Sammeln","E   Gather");
                 string amount=d.Unlimited?T("Unerschöpflich","Unlimited"):d.Remaining.ToString();
                 return L.resources[d.ResourceIndex]+"   "+amount+"    /    "+(World.Load<0?action:T("Zum Lager","Go to the store"));
@@ -119,6 +119,19 @@ namespace Lumen
             return T("Nach Nordosten vorrücken","Advance northeast");
         }
 
+        string RoadHint()
+        {
+            switch(World.CheckRoad(RoadX,RoadZ))
+            {
+                case ZoneResult.Ok: return T("Linksklick   3 m Erdweg befestigen   ·   1 Holz und 1 Stein","Left click   Compact 3 m of dirt road   ·   1 wood and 1 stone");
+                case ZoneResult.TechLocked: return T("Zuerst Feuer und Steinwerkzeuge erforschen (T)","Research fire and stone tools first (T)");
+                case ZoneResult.WrongTerritory: return T("Der Abschnitt muss im eigenen Gebiet liegen","Build the entire section in your own territory");
+                case ZoneResult.Occupied: return T("Hier ist der Weg schon befestigt","This section is already surfaced");
+                case ZoneResult.Cost: return T("Du brauchst 1 freies Holz und 1 freien Stein","You need 1 available wood and 1 available stone");
+                default: return T("Auf einen deutlichen Trampelpfad stellen und ihm entlangblicken","Stand on a well-worn trail and face along it");
+            }
+        }
+
         void FieldHud()
         {
             string[] compass={"N",T("NO","NE"),T("O","E"),T("SO","SE"),"S","SW","W","NW"};
@@ -135,13 +148,19 @@ namespace Lumen
                 int column=Mathf.Clamp(World.X/2400,0,2);
                 string bridge=column==0?T("Westbrücke","West bridge"):
                     column==1?T("Mittelbrücke","Middle bridge"):T("Ostbrücke","East bridge");
-                var towards=FrontView.Point(ZoneSimulation.Id(4+column*8,RiverMap.Middle))-FrontView.Feet(World);
+                var towards=view.Point(ZoneSimulation.Id(4+column*8,RiverMap.Middle))-FrontView.Feet(World);
                 int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(towards.x,towards.z)*Mathf.Rad2Deg,360)/45)%8;
                 string bank=RiverMap.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
                     World.Z<4800?T("Südufer","South bank"):T("Nordufer","North bank");
                 Box(W*.5f-183,22,366,56,Ink);
                 Text(W*.5f-180,26,360,22,bank,15,Mint);
                 Text(W*.5f-180,48,360,24,bridge+"    /    "+compass[bearing]+"   "+Mathf.RoundToInt(towards.magnitude)+" m",16,Paper);
+                int wear=Zone.Trails.At(World.X,World.Z);
+                string path=wear==Footpaths.Road?T("Erdweg","Dirt road"):wear>=Footpaths.PathThreshold?
+                    T("Trampelpfad","Footpath"):wear>0?T("Spuren","Tracks"):T("Wiese","Meadow");
+                Box(W*.5f-183,80,366,32,Ink);
+                Text(W*.5f-180,83,360,25,roadMode?T("P   Straßenbau beenden","P   Exit road mode"):
+                    path+T("     P   Straßenbau","     P   Roads"),15,Amber);
             }
             if(!World.Peaceful)
             {
@@ -162,7 +181,7 @@ namespace Lumen
             Box(W*.5f-1,H*.5f-9,2,18,Ink);
             Box(W*.5f-3,H*.5f-3,6,6,Paper,3);
             Box(W*.5f-440,H-110,880,86,Ink);
-            Text(W*.5f-435,H-103,870,34,Prompt(),18,Paper);
+            Text(W*.5f-435,H-103,870,34,roadMode?RoadHint():Prompt(),18,Paper);
             Text(W*.5f-435,H-69,870,36,"Tab   "+L.ui.overview+"      B   "+L.ui.build+"      T   "+L.ui.research+
                 "      G   "+(World.Peaceful?L.ui.victory:L.ui.army+"  "+selected.Count+"/"+Zone.ActiveFighterCount(Own))+"      L   "+L.languageButton,16,Amber);
         }

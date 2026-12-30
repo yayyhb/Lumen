@@ -34,7 +34,7 @@ namespace Lumen
         {
             var c=Zone.CivilianById(id);
             if(c==null || !c.IsActive) return T("Fortgezogen","Departed");
-            var d=FrontView.Point(c.Cell)-FrontView.Feet(World);
+            var d=view.Point(c.Cell)-FrontView.Feet(World);
             float angle=Mathf.DeltaAngle(heading,Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg);
             string way=World.WithinReach(id)?T("In der Nähe","Nearby"):
                 Mathf.Abs(angle)<19?T("Geradeaus","Ahead"):angle<0?T("Links","Left"):T("Rechts","Right");
@@ -127,7 +127,7 @@ namespace Lumen
                         foreach(var b in Zone.Buildings)
                         {
                             if(b.Owner!=Own || b.Kind!=BuildingKind.Store) continue;
-                            float d=(FrontView.Point(b.Cell)-FrontView.Feet(World)).magnitude;
+                            float d=(view.Point(b.Cell)-FrontView.Feet(World)).magnitude;
                             if(d<best) { best=d; store=b; }
                         }
                         who=store?.Id ?? -1;

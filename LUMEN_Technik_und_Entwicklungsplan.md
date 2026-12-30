@@ -121,7 +121,7 @@ Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollz
 | PC-4 | Familie, Nachfolge, Zonen-Neustart, Vermächtnis und Übergang ins Niltal | Mehrere Kinder und Generationen im Stammbaum, Tod mit und ohne Erben, Epochenwechsel mit Nachfolger, Absturz bei Übergabe und unveränderte Altzonen prüfen. |
 | PC-5 | Koop und Ausbau der historischen Kampagne | Getrennte Führung und Eigentumsrechte für zwei bis vier Sitze, Handel, Wechsel, Verbindungsabbruch und Wiedereinstieg mit richtigen Personen. |
 | M6 auf Windows | Bronzezeit in der Solo- und Koop-Kampagne ausbauen | Kupfer und Zinn wiederholt selbst oder durch Bewohner beschaffen. Abholung, Lager, Werkstatt und Transporte über Speichergrenzen hinweg bilanzieren. Chronik je Person erneut öffnen. |
-| PC-6 | Größeres Flusstal im Solospiel und dynamische Trampelpfade | Erreichbarkeit beider Ufer, freie Laufrichtung, Nutzungsintensität, Sichtgrenzen und gespeicherte Spuren prüfen. |
+| PC-6 | Größeres Flusstal im Solospiel, Trampelpfade und Straßenbau | Erreichbarkeit beider Ufer, diagonale Wegwahl, Bewuchs, Baukosten, Sichtgrenzen und Migration gespeicherter Spuren prüfen. |
 | M7, spätere Wiederaufnahme | Begehbare Kolonien, Cockpit, Orbitalstation, Herstellung und Warenrouten | Aus eigener Sicht starten, fliegen, landen und bauen. Wirtschaft läuft durch, Fracht bleibt beim Speichern im Flug erhalten. Kein Wechsel in die Übersicht. |
 | M8 | Windows-Veröffentlichung vorbereiten | Leistungsprofil, Rechte, Offline-Betrieb, Barrierefreiheit, Installation und Aktualisierung prüfen. Vertrieb nur nach separater Freigabe. |
 | M9 | PvP | Autorität, Wiederbeitritt, Fairness, kein Rücksprung. Artefakte und Impuls nur nach Entscheidung. |

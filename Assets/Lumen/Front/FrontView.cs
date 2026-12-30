@@ -30,8 +30,16 @@ namespace Lumen
         }
         readonly Transform[] flags;
         readonly Mesh leg,ring;
-        public static Vector3 Point(int cell) => P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7)*3);
-        public static Vector3 Feet(FrontRun world) => P(world.X*.01f-36,0,world.Z*.01f-21);
+        public Vector3 Point(int cell)
+        {
+            var p=P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7)*3);
+            return run.Zone.Trails==null?p:RiverLandscape.OnGround(p);
+        }
+        public static Vector3 Feet(FrontRun world)
+        {
+            var p=P(world.X*.01f-36,0,world.Z*.01f-21);
+            return world.Zone.Trails==null?p:RiverLandscape.OnGround(p);
+        }
         public static Vector3 Offset(int id) => P(((id*7)%5-2)*.195f,0,((id*11)%7-3)*.108f);
 
         sealed class Body
@@ -105,6 +113,14 @@ namespace Lumen
             held.gameObject.SetActive(false);
         }
 
+        public void RoadPreview(bool active,int dx,int dz)
+        {
+            if(riverMaterial==null) return;
+            Vector3 p=Feet(run);
+            riverMaterial.SetVector("_Plan",new Vector4(p.x,p.z,dx*.01f,dz*.01f));
+            riverMaterial.SetFloat("_Preview",!active?0:run.CheckRoad(dx,dz)==ZoneResult.Ok?1:-1);
+        }
+
         public void Waypoint(int cell)
         {
             marker.gameObject.SetActive(cell>=0);
@@ -167,7 +183,8 @@ namespace Lumen
             if(!shown) return;
             Vector3 a=Point(from),end=Point(cell);
             b.main.position=Vector3.Lerp(a,end,t)+Offset(id);
-            if(cell!=from) b.main.rotation=Quaternion.LookRotation(end-a);
+            if(run.Zone.Trails!=null) b.main.position=RiverLandscape.OnGround(b.main.position);
+            if(cell!=from) b.main.rotation=Quaternion.LookRotation(P(end.x-a.x,0,end.z-a.z));
             float swing=cell==from?0:Mathf.Sin(t*2*Mathf.PI)*28;
             b.left.localRotation=Quaternion.Euler(swing,0,0);
             b.right.localRotation=Quaternion.Euler(-swing,0,0);
@@ -226,7 +243,21 @@ namespace Lumen
                 if(store!=null) bench.position=Point(store.Cell)+P(1.03f,0,-1.7f);
             }
             foreach(var d in s.Deposits)
-                sources[d.Cell].gameObject.SetActive(d.Remaining>0 && run.Visible(d.Cell));
+            {
+                var source=sources[d.Cell];
+                bool visible=run.Visible(d.Cell) && (d.Remaining>0 || s.Trails!=null);
+                source.gameObject.SetActive(visible);
+                if(visible && s.Trails!=null)
+                {
+                    int item=d.ResourceIndex;
+                    int stage=3-Mathf.CeilToInt(3f*d.Remaining/s.Rules.depositAmounts[item]);
+                    int key=stage==0?50+item:900+10*item+stage;
+                    if(!designs.TryGetValue(key,out var model))
+                        designs[key]=model=Make(Deposit(item,false,stage));
+                    var filter=source.GetComponent<MeshFilter>();
+                    if(filter.sharedMesh!=model) filter.sharedMesh=model;
+                }
+            }
             foreach(var b in s.Buildings)
             {
                 bool show=b.Owner==FactionId.Player || run.Visible(b.Cell);
@@ -245,11 +276,12 @@ namespace Lumen
                 int item=-1;
                 for(int r=0;r<run.Camp.Stock.Length;r++) if(c.Cargo(r)>0) { item=r; break; }
                 float t=(s.Tick%s.Rules.workerStepTicks+fraction)/s.Rules.workerStepTicks;
+                if(s.Trails!=null) t=1-(c.TravelLeft-fraction)/ZoneSimulation.TravelTicks(c.From,c.Cell,s.Rules.workerStepTicks);
                 Actor(c.Id,c.Owner,c.From,c.Cell,t,0,item,c.Task!=CivilianJob.Exited,worker==c.Id || run.Companion==c.Id);
             }
             foreach(var u in s.Fighters)
             {
-                float t=1-(u.MoveTimer-fraction)/s.Rules.UnitFor(u.Kind).moveStepTicks;
+                float t=1-(u.MoveTimer-fraction)/ZoneSimulation.TravelTicks(u.From,u.Cell,s.Rules.UnitFor(u.Kind).moveStepTicks);
                 Actor(u.Id,u.Owner,u.From,u.Cell,t,1+(int)u.Kind,-1,u.State!=UnitState.Withdrawn,selected.Contains(u.Id));
                 if(actors.TryGetValue(u.Id,out var body) && body.main.gameObject.activeSelf)
                 {
