@@ -137,6 +137,8 @@ namespace Lumen.Simulation
                 SpawnCivilian(own.Owner,DoorOf(own.Cell));
                 SpawnCivilian(rival.Owner,DoorOf(rival.Cell));
             }
+            HouseFounders(own.Owner);
+            HouseFounders(rival.Owner);
         }
     }
 }

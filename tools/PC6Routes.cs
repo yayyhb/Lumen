@@ -1,6 +1,7 @@
 // Standalone domain checks against the project's compiled Unity assembly.
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Lumen.Simulation;
 using Lumen.AI;
@@ -60,11 +61,100 @@ static class PC6Routes
             int i=(int)side;
             var f=zone.Faction(side);
             int carried=0;
-            foreach(var c in zone.Civilians) if(c.Owner==side) carried+=c.Cargo(0);
+            int housed=0;
+            foreach(var c in zone.Civilians)
+            {
+                if(c.Owner!=side) continue;
+                carried+=c.Cargo(0);
+                var homeBuilding=zone.HomeOf(c);
+                if(homeBuilding==null) continue;
+                if(homeBuilding.Owner!=side || copy.HomeOf(copy.CivilianById(c.Id))?.Id!=homeBuilding.Id)
+                    throw new InvalidOperationException("home changed after load "+side);
+                housed++;
+            }
+            Check(housed==zone.ActiveCivilianCount(side)+zone.Children(side) && housed>=4 &&
+                zone.AdultCapacity(side)==6,"saved places "+side);
             Check(talked[i] && rested[i] && home[i],"talk, rest and return home "+side);
             Check(f.Gathered[0]>0 && f.Stock[0]+f.Spent[0]+carried==rules.startStock[0]+f.Gathered[0],
                 "wood conservation "+side);
         }
+    }
+
+    static void Encounters(ZoneRules rules)
+    {
+        var sample=new ZoneSimulation(rules,0,0).ExportSnapshot();
+        sample.civilians[0].from=ZoneSimulation.Id(2,2);
+        sample.civilians[0].travelLeft=1;
+        var third=sample.civilians[4];
+        third.cell=third.from=third.target=ZoneSimulation.Id(7,2);
+        int pairs=0;
+        for(int seed=1;seed<=64;seed++)
+        {
+            sample.rngStateHex=seed.ToString("X");
+            var zone=ZoneSimulation.RestoreFromSnapshot(rules,sample);
+            zone.Advance();
+            if(zone.Civilians[0].PartnerId!=0) pairs++;
+        }
+        Check(pairs==32,"32 accepted encounters across 64 controlled RNG states");
+        sample.civilians[0].from=sample.civilians[0].cell;
+        sample.civilians[0].travelLeft=0;
+        sample.factions[0].stock[0]=rules.baseCapacity;
+        foreach(var c in sample.civilians) c.preferredResource=0;
+        var idle=ZoneSimulation.RestoreFromSnapshot(rules,sample);
+        for(int i=0;i<80;i++) idle.Advance();
+        Check(idle.Civilians[0].PartnerId!=idle.Civilians[2].Id,"no pair roll for standing together");
+
+        var run=new FrontRun(rules,0,0);
+        run.CreatePeople(new PeopleState{profileName="Test",leaderName="Ari",look=new LeaderLook(),
+            home=RiverScenario.Pfyn,rival=RiverScenario.Cortaillod});
+        var state=run.Snapshot();
+        state.x=900;
+        state.z=480;
+        state.zone.civilians[0].from=ZoneSimulation.Id(2,2);
+        state.zone.civilians[0].travelLeft=1;
+        state.zone.rngStateHex="2A";
+        run=new FrontRun(rules,state);
+        Check(run.Village(VillageAction.Meet,3)==ZoneResult.Ok,"leader introduction before encounter");
+        run=new FrontRun(rules,run.Snapshot());
+        run.Step();
+        Check(run.Companion==3 && run.Zone.CivilianById(3).PartnerId==0,"companion protected after load");
+    }
+
+    static void Households(ZoneRules rules)
+    {
+        const FactionId own=FactionId.Player;
+        var village=new ZoneSimulation(rules,0,0);
+        var stock=village.ExportSnapshot();
+        stock.factions[0].stock=new[]{18,18,18,18};
+        village=ZoneSimulation.RestoreFromSnapshot(rules,stock);
+        foreach(int plot in new[]{ZoneSimulation.Id(5,1),ZoneSimulation.Id(3,1),ZoneSimulation.Id(7,3),ZoneSimulation.Id(3,5)})
+            Check(village.Execute(new ZoneCommand{Actor=own,Kind=ZoneCommandKind.Build,
+                BuildingKind=BuildingKind.Home,Cell=plot})==ZoneResult.Ok,"new place "+plot);
+        Check(village.ActiveCivilianCount(own)==3 && village.AdultCapacity(own)==12,"housing without instant workers");
+        ZoneSimulationDto birth=null;
+        int maxChildren=0;
+        for(int i=0;i<5*village.DayTicks;i++)
+        {
+            village.Advance();
+            int n=village.Children(own);
+            maxChildren=Math.Max(maxChildren,n);
+            if(n>0 && birth==null) birth=village.ExportSnapshot();
+            if(village.ActiveCivilianCount(own)+n>12) throw new InvalidOperationException("overflow");
+            if(i%100==0) village=ZoneSimulation.RestoreFromSnapshot(rules,village.ExportSnapshot());
+        }
+        Check(maxChildren>0 && village.ActiveCivilianCount(own)==12 && village.Children(own)==0,
+            "natural encounters, peak children "+maxChildren+", twelve working adults after growth");
+        var person=birth.civilians.First(c=>c.dependent && c.owner==0);
+        int cell=ZoneSimulation.Id(4,2);
+        birth.fighters=new[]{new FighterDto{id=birth.nextEntityId++,owner=1,cell=cell,from=cell,
+            anchorCell=cell,targetCell=cell,hp=10,maxHp=10,targetUnitId=-1,groupId=1}};
+        var invasion=ZoneSimulation.RestoreFromSnapshot(rules,birth);
+        invasion.Advance();
+        var after=ZoneSimulation.RestoreFromSnapshot(rules,invasion.ExportSnapshot());
+        Check(after.Outcome==ZoneOutcome.Defeat && after.CivilianById(person.id).Task==CivilianJob.Fleeing &&
+            after.Children(own)==0 && after.ActiveCivilianCount(own)==0 &&
+            after.Buildings.All(b=>b.Owner==FactionId.Enemy && (b.SectorId!=0 || b.NextResidentTick==0)),
+            "capture, flight and cancelled reservations");
     }
 
     static void Main()
@@ -73,6 +163,8 @@ static class PC6Routes
             File.ReadAllText("Assets/Lumen/Resources/StoneAgeM2.json"),new JsonSerializerOptions{IncludeFields=true});
         rules.RiverCrossing=true;
         VillageDay(rules);
+        Encounters(rules);
+        Households(rules);
         var run=new FrontRun(rules,0,0);
         var zone=run.Zone;
         const FactionId own=FactionId.Player;

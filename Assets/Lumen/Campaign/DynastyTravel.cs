@@ -82,7 +82,7 @@ namespace Lumen.Campaign
             foreach(var c in old.Zone.Civilians)
             {
                 if(workers.Count==trip.extraWorkers) break;
-                if(c.Owner==Own && c.IsActive && !workers.Contains(c.Id)) workers.Add(c.Id);
+                if(c.Owner==Own && c.CanWork && !workers.Contains(c.Id)) workers.Add(c.Id);
             }
             if(destination==2)
             {
@@ -110,7 +110,7 @@ namespace Lumen.Campaign
             {
                 var c=old.Person(workers[i]);
                 people.travellers[i]=new Traveller{id=arrival.Zone.Civilians[first+i].Id,key=old.ResidentKey(c.Id),
-                    age=c.Age,name=c.Name,culture=c.Culture};
+                    age=c.Age,name=c.Name,culture=c.Culture,partnerName=old.PartnerName(c.Id)};
             }
             people.companion=partner?people.travellers[0].id:-1;
             if(!partner) people.stage=BondStage.None;

@@ -14,6 +14,25 @@ namespace Lumen
             m.Globe(center.x,center.y,center.z,size,new[]{color,color,color,color,color,color},9);
         }
 
+        internal static Model Heart()
+        {
+            var m=new Model();
+            Vector3 Edge(float t)
+            {
+                float s=Mathf.Sin(t);
+                return P(16*s*s*s,13*Mathf.Cos(t)-5*Mathf.Cos(2*t)-2*Mathf.Cos(3*t)-Mathf.Cos(4*t),0)*.013f;
+            }
+            for(int i=0;i<32;i++)
+            {
+                var a=Edge(i*Mathf.PI/16);
+                var b=Edge((i+1)*Mathf.PI/16);
+                var front=P(0,0,-.074f);
+                m.Face(front,a,b,front,i>=24?0xFF8894:0xFF3155);
+                m.Face(-front,b,a,-front,0xF63650);
+            }
+            return m;
+        }
+
         // All pieces are authored around their anatomical joint, with forward along local +Z.
         internal static Model Torso(int team,int variant)
         {

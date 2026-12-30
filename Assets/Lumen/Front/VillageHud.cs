@@ -65,12 +65,18 @@ namespace Lumen
                 T("     ·     Nachbardorf   ","     ·     Rival village   ")+Culture(state.rival),16,Mint,true);
             if(Button(x+614,y+19,140,L.languageButton)) English=!English;
             int index=0;
+            int count=Zone.ActiveCivilianCount(Own)+Zone.Children(Own);
+            visitorPage=Mathf.Clamp(visitorPage,0,Mathf.Max(0,(count-1)/10));
+            int first=visitorPage*10;
+            if(first>0 && Button(x+24,y+121,40,"<")) visitorPage--;
+            if(first+10<count && Button(x+715,y+121,40,">")) visitorPage++;
             foreach(var c in Zone.Civilians)
             {
                 if(c.Owner!=Own || !c.IsActive) continue;
-                float px=x+24+index%5*148,py=y+100+index/5*51;
-                if(Button(px,py,140,(c.Id==World.Companion?"*  ":"")+World.Person(c.Id).Name,c.Id==visitor)) visitor=c.Id;
-                index++;
+                int slot=index++-first;
+                if(slot<0 || slot>=10) continue;
+                float px=x+70+slot%5*129,py=y+100+slot/5*51;
+                if(Button(px,py,123,(c.Id==World.Companion?"*  ":"")+World.Person(c.Id).Name,c.Id==visitor)) visitor=c.Id;
             }
             if(visitor<1)
             {
@@ -84,13 +90,18 @@ namespace Lumen
             {
                 var person=World.Person(visitor);
                 bool close=World.WithinReach(visitor);
-                Text(x+24,y+211,730,34,Location(visitor)+"     ·     "+person.Age+T(" Jahre"," years")+"     ·     "+
+                var resident=Zone.CivilianById(visitor);
+                string age=resident.Dependent?ResidentStatus(resident):person.Age+T(" Jahre"," years");
+                Text(x+24,y+211,730,34,Location(visitor)+"     ·     "+age+"     ·     "+
                     Culture(person.Culture)+(person.Culture==state.home?"":T("   /   zugewandert","   /   newcomer")),18,Amber,true);
                 string one="",two="",option="";
                 var action=VillageAction.Meet;
                 int who=visitor;
                 bool canDecline=false;
-                if(World.IsRelative(visitor))
+                if(resident.Dependent) one=T("Eltern    ","Parents    ")+FamilyNames(resident);
+                else if(!string.IsNullOrEmpty(World.PartnerName(visitor)))
+                    one=T("In einer Beziehung mit ","In a relationship with ")+World.PartnerName(visitor);
+                else if(World.IsRelative(visitor))
                 {
                     one=T("Ihr gehört zur selben Familie.","You belong to the same family.");
                 }

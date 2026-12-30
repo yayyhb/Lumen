@@ -8,7 +8,7 @@ namespace Lumen
     {
         sealed class Villager
         {
-            public Transform torso,head,tool;
+            public Transform torso,head,tool,heart;
             public readonly Transform[] arm=new Transform[2],forearm=new Transform[2],
                 thigh=new Transform[2],shin=new Transform[2];
         }
@@ -52,8 +52,11 @@ namespace Lumen
                 if(c.Id==person.Id) break;
                 if(c.Owner==person.Owner) index++;
             }
-            int row=(index/3)%3;
-            return P((index%3-1)*.92f,0,row==0?0:row==1?-.86f:.86f);
+            if(index<9)
+                return P((index%3-1)*.92f,0,index<3?0:index<6?-.86f:.86f);
+            int ring=(index-9)/12;
+            float angle=(index-9)*Mathf.PI/6;
+            return P(Mathf.Cos(angle),0,Mathf.Sin(angle))*(1.9f+ring*.8f);
         }
 
         void ResidentActor(CivilianEntity c,float t,float fraction,int cargo,bool selected)
@@ -67,6 +70,17 @@ namespace Lumen
             b.main.gameObject.SetActive(shown);
             if(!shown) return;
             var v=b.resident;
+            b.main.localScale=Vector3.one*(c.Dependent?.62f:1f);
+            v.head.localScale=Vector3.one*(c.Dependent?1.26f:1f);
+            float since=(run.Zone.Tick-c.PairedAt+fraction)*run.Zone.Rules.TickDuration;
+            if(c.PartnerId!=0 && c.IsActive && since<3f)
+            {
+                if(v.heart==null) v.heart=Shape("Heart",Cached(2510,VillagerArt.Heart),Vector3.zero,b.main);
+                v.heart.gameObject.SetActive(true);
+                v.heart.localPosition=P(0,2.1f+.12f*since+.055f*Mathf.Sin(6*since),0);
+                v.heart.localScale=Vector3.one*(1+.1f*Mathf.Sin(9*since))*Mathf.Clamp01((3-since)*3);
+            }
+            else if(v.heart!=null) v.heart.gameObject.SetActive(false);
             var offset=ResidentOffset(c);
             if(RiverMap.OnRiver(ZoneSimulation.CellZ(c.Cell))) offset.x*=.8f;
             Vector3 from=Point(c.From),to=Point(c.Cell);
@@ -93,6 +107,12 @@ namespace Lumen
             else if(sitting) facing=Quaternion.Euler(0,offset.x*36,0)*Vector3.back;
             facing.y=0;
             if(facing.sqrMagnitude>.001f) b.main.rotation=Quaternion.LookRotation(facing);
+            if(v.heart!=null && v.heart.gameObject.activeSelf)
+            {
+                var facingEye=b.main.position-Feet(run);
+                facingEye.y=0;
+                if(facingEye.sqrMagnitude>.001f) v.heart.rotation=Quaternion.LookRotation(facingEye);
+            }
 
             // Seated on the ground, knees raised and heels ahead of the hips.
             float hips=sitting?.146f:.75f-.044f*Mathf.Abs(stride);

@@ -84,6 +84,8 @@ namespace Lumen
                     "E   "+(selected.Contains(target)?T("Abwählen","Deselect"):T("Auswählen","Select")):
                     T("Links   Zuschlagen    ·    Rechts   Angriff befehlen","Left   Strike    ·    Right   Order attack"));
             }
+            if(characterMode && aim==Aim.Worker && World.Person(target).Id>0 && Zone.CivilianById(target).Dependent)
+                return World.Person(target).Name+"   ·   "+ResidentStatus(Zone.CivilianById(target))+T("    /    N   Dorfleben","    /    N   Village life");
             if(characterMode && aim==Aim.Worker && World.Person(target).Id>0)
                 return World.Person(target).Name+(Zone.Trails!=null?"   ·   "+ResidentStatus(Zone.CivilianById(target)):"")+
                     T("    /    F   Ansprechen     ·     E   Arbeitsauftrag","    /    F   Talk     ·     E   Assign work");
@@ -229,14 +231,20 @@ namespace Lumen
                 "Workshop    ·    1 wood + 1 stone per tool     /     Made  ")+World.Camp.ProducedTools,18,Amber);
             var c=Zone.CivilianById(worker);
             int count=Zone.ActiveCivilianCount(Own);
-            Text(x,y+208,720,34,L.ui.people+"   "+count+" / "+rules.populationLimit+"     ·     "+L.buildings[3]+"   +"+rules.perHome+
+            Text(x,y+208,720,34,Zone.Trails!=null?Population():L.ui.people+"   "+count+" / "+rules.populationLimit+"     ·     "+L.buildings[3]+"   +"+rules.perHome+
                 "     /     "+T("Sammelpriorität","Gathering priority"),17,Mint);
             int index=0;
+            workPage=Mathf.Clamp(workPage,0,Mathf.Max(0,(count-1)/10));
+            int first=workPage*10;
+            if(first>0 && Button(x+16,y+248,40,"<")) workPage--;
+            if(first+10<count && Button(x+662,y+248,40,">")) workPage++;
             foreach(var person in Zone.Civilians)
-                if(person.Owner==Own && person.IsActive)
+                if(person.Owner==Own && person.CanWork)
                 {
-                    float width=690f/count;
-                    if(Button(x+16+width*index++,y+248,width-4,"#"+person.Id,worker==person.Id)) worker=person.Id;
+                    int slot=index++-first;
+                    if(slot<0 || slot>=10) continue;
+                    float width=(count>10?598f:690f)/Mathf.Min(count,10);
+                    if(Button(x+(count>10?62:16)+width*slot,y+248,width-4,"#"+person.Id,worker==person.Id)) worker=person.Id;
                 }
             if(c!=null)
             {

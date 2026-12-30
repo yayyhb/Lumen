@@ -89,11 +89,13 @@
 - [x] Dorfübersicht mit **N**, Tätigkeit, Ladung und Zugang zur Auftragswahl auf Deutsch und Englisch.
 - [ ] Bedienung und Ablauf im freien Windows-Spiel abnehmen. [Prüfbericht](test-reports/PC-8.md)
 
-### Nächster Ausbau nach PC-8 · Familien der Bewohner
+### PC-9 · Familien der Bewohner im Flusstal
 
 - [x] Zwei freie Wohnplätze je neuer Hütte. Heranwachsende Kinder im Dorf vor Zuzug berücksichtigen. Keine feste Kinderzahl je Paar. [Entscheidung 020](decisions/020-PC8-Dorfleben.md)
-- [ ] Zeitpunkte für Paarbildung, Platzvergabe, Zuzug und Arbeitsbeginn sowie das Verhältnis zur bisherigen Obergrenze klären.
-- [ ] Haushalte und Wohnplätze mit stabilen Personen-IDs, Speicherübernahme und gemeinsamen Tests für Spieler und KI umsetzen. Nachfolge der Führung getrennt halten.
+- [x] Begegnungen unterwegs, Herzen, zufällige Platzvergabe, drei Dorftage Kindheit und Wohnraum statt fester Obergrenze. [Entscheidung 021](decisions/021-PC9-Familien.md)
+- [x] Für jede neue Flusstal-Partie eine eigene Zufallsfolge starten. Beim Speichern und Laden die Termine und den Zufallszustand beibehalten.
+- [x] Haushalte und Wohnplätze mit stabilen Personen-IDs, Speicherübernahme und gemeinsamen Tests für Spieler und KI umsetzen. Nachfolge der Führung getrennt halten.
+- [ ] Im freien Windows-Spiel die Erkennbarkeit der Herzen, den Rhythmus des Zuzugs, die Auswahl bei mehr als zehn Personen und das Verhältnis von Wohnraum zu Arbeit abnehmen. [Prüfbericht](test-reports/PC-9.md)
 
 ### Anschließende Etappen
 

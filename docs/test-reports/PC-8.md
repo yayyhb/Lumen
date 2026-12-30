@@ -1,5 +1,7 @@
 # PC-8 · Dorfleben und Tagesabläufe
 
+Nachtrag zu [PC-9](PC-9.md) · Die automatische Bedienung der Dorfübersicht mit N und der Wechsel auf Englisch mit L wurden inzwischen im Windows-Player geprüft. PC-9 gibt auch den drei Startbewohnern eigene Hütten. Die nachfolgenden Wohnregeln und Aufnahmebeispiele beschreiben den früheren PC-8-Stand.
+
 30.12.2026 · Erste Solo-Zone · [Entscheidung 020](../decisions/020-PC8-Dorfleben.md)
 
 ## Reproduktion

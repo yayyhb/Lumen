@@ -18,6 +18,11 @@ namespace Lumen
 
         string ResidentStatus(CivilianEntity c)
         {
+            if(c.Dependent)
+            {
+                int left=(c.BornAt+Zone.ChildhoodTicks-Zone.Tick+rules.tickHz-1)/rules.tickHz;
+                return T("Kind   ·   noch ","Child   ·   ")+left+T(" s"," s left");
+            }
             switch(c.Task)
             {
                 case CivilianJob.Out: return T("Zum Vorkommen","Heading to source");
@@ -52,40 +57,71 @@ namespace Lumen
             return goods.Length==0?"–":goods;
         }
 
+        int rosterPage,workPage,visitorPage;
+
+        string Population()
+        {
+            int adults=Zone.ActiveCivilianCount(Own),children=Zone.Children(Own);
+            return T("Erwachsene  ","Adults  ")+adults+"    /    "+T("Kinder  ","Children  ")+children+
+                T("      ·      Wohnplätze  ","      ·      Beds  ")+(adults+children)+" / "+Zone.AdultCapacity(Own)+
+                T("   (davon reserviert  ","   (reserved  ")+children+")";
+        }
+
+        string FamilyNames(CivilianEntity c)
+        {
+            if(c.PartnerId!=0) return T("Mit ","With ")+World.Person(c.PartnerId).Name;
+            if(c.Id==World.Companion) return World.People.leaderName;
+            if(c.ParentA!=0) return World.Person(c.ParentA).Name+" + "+World.Person(c.ParentB).Name;
+            return "–";
+        }
+
         void RoutinePanel()
         {
-            float x=W*.5f-455,y=H*.5f-316;
-            Box(x,y,910,632,Ink,16);
+            float x=W*.5f-564,y=H*.5f-320;
+            Box(x,y,1128,640,Ink,16);
             Text(x+26,y+16,375,38,T("Dorfleben","Village life"),25,Paper,true);
-            Text(x+394,y+16,292,38,T("Tag ","Day ")+Zone.VillageDay+"   /   "+PeriodName(),18,Amber);
-            if(Button(x+724,y+14,162,"L    "+L.languageButton)) English=!English;
-            Text(x+26,y+62,855,29,T("Eine Person wählen, um ihre Arbeit zuzuweisen. Laufende Lieferungen werden abgeschlossen.",
-                "Choose a resident to assign work. Current deliveries will be completed."),16,Mint,true,false);
-            void Columns(float top,string a,string b,string d,string e,Color ink)
+            Text(x+380,y+16,335,38,T("Tag ","Day ")+Zone.VillageDay+"   /   "+PeriodName(),18,Amber);
+            if(Button(x+942,y+14,162,"L    "+L.languageButton)) English=!English;
+            Text(x+27,y+62,1075,29,Population(),17,Mint,true);
+            void Columns(float top,string name,string activity,string load,string job,string family,string home,Color ink)
             {
-                Text(x+36,top,148,34,a,16,ink,true);
-                Text(x+194,top,241,34,b,16,ink,true);
-                Text(x+442,top,236,34,d,16,ink,true);
-                Text(x+690,top,187,34,e,16,ink,true);
+                Text(x+32,top,111,34,name,16,ink,true);
+                Text(x+145,top,234,34,activity,16,ink,true);
+                Text(x+381,top,182,34,load,16,ink,true);
+                Text(x+565,top,170,34,job,16,ink,true);
+                Text(x+737,top,197,34,family,16,ink,true);
+                Text(x+936,top,160,34,home,16,ink,true);
             }
-            Columns(y+99,T("Name","Name"),T("Tätigkeit","Activity"),T("Ladung","Carrying"),T("Arbeitsauftrag","Assignment"),Mint);
-            int index=0;
+            Columns(y+99,T("Name","Name"),T("Tätigkeit","Activity"),T("Ladung","Carrying"),T("Arbeitsauftrag","Assignment"),
+                T("Paar / Eltern","Partner / Parents"),T("Wohnort","Home"),Mint);
+            int index=0, pages=(Zone.ActiveCivilianCount(Own)+Zone.Children(Own)+9)/10;
+            rosterPage=Mathf.Clamp(rosterPage,0,Mathf.Max(0,pages-1));
             foreach(var c in Zone.Civilians)
             {
                 if(c.Owner!=Own || !c.IsActive) continue;
-                float top=y+138+index++*41;
-                var area=new Rect(x+22,top,866,37);
-                bool highlight=worker==c.Id || area.Contains(Event.current.mousePosition);
+                int row=index++-rosterPage*10;
+                if(row<0 || row>=10) continue;
+                float top=y+138+row*41;
+                var area=new Rect(x+22,top,1084,37);
+                bool highlight=c.CanWork && (worker==c.Id || area.Contains(Event.current.mousePosition));
                 Box(area.x,top,area.width,37,highlight?Mint:Field,6);
+                string home=Zone.HomeOf(c)==null?T("Lager","Store"):T("Hütte ","Hut ")+c.HomeId;
+                if(c.Dependent) home+="  >  "+c.ReservedHomeId;
                 Columns(top+1,World.Person(c.Id).Name,ResidentStatus(c),LoadName(c),
-                    c.PreferredResource<0?T("Automatisch","Automatic"):L.resources[c.PreferredResource],highlight?Ink:Paper);
-                if(GUI.Button(area,GUIContent.none,GUIStyle.none))
+                    c.Dependent?"–":c.PreferredResource<0?T("Automatisch","Automatic"):L.resources[c.PreferredResource],
+                    FamilyNames(c),home,highlight?Ink:c.Dependent?Amber:Paper);
+                if(c.CanWork && GUI.Button(area,GUIContent.none,GUIStyle.none))
                 {
                     worker=c.Id;
                     Open(Page.Camp);
                 }
             }
-            if(Button(x+22,y+569,866,T("Zurück ins Tal    /    N","Return to valley    /    N"))) Open(Page.Field);
+            Text(x+30,y+552,1068,25,T("Erwachsene anklicken, um Arbeit zu vergeben. Bei Kindern steht rechts der reservierte Wohnplatz.",
+                "Select an adult to assign work. A child’s reserved home is shown on the right."),15,Mint,true,false);
+            if(rosterPage>0 && Button(x+22,y+584,140,"<")) rosterPage--;
+            if(Button(x+172,y+584,784,T("Zurück ins Tal    /    N","Return to valley    /    N")+
+                (pages>1?"      ·      "+(rosterPage+1)+" / "+pages:""))) Open(Page.Field);
+            if(rosterPage+1<pages && Button(x+966,y+584,140,">")) rosterPage++;
         }
     }
 }
