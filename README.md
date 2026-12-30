@@ -2,16 +2,27 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-7 erweitert die Landschaft und Vegetation im Flusstal der ersten Solo-Zone. Die Trampelpfade und der Straßenbau aus PC-6 bleiben erhalten. Die Raumfahrtetappe M7 ruht.
+**Stand am 30.12.2026** · PC-8 ergänzt Tagesabläufe für die Bewohner der ersten Solo-Zone und eine Dorfübersicht. Landschaft und Straßenbau bleiben erhalten. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-7 ausprobieren
+## PC-8 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC7.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-7 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC7/`.
+Das lokale Testpaket `Builds/LUMEN-PC8.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-8 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC8/`. PC-8 schreibt die lokalen Solo-Spielstände aus PC-6 und PC-7 weiter.
 
-PC-7 nutzt dieselben lokalen Speicherplätze wie PC-6. Beim Weiterspielen wird die bisherige Partie fortgeschrieben. Auf dem Weg vom Dorf zur Westbrücke liegen die Holzvorkommen und eine offene Blumenwiese. Am Ufer stehen Weiden und Schilf. Auf der Brücke lässt sich der Fluss am besten mit Blick nach Osten beobachten. [Landschaft](docs/decisions/019-PC7-Landschaft.md) · [Prüfbericht](docs/test-reports/PC-7.md)
+### Das Dorf beobachten
+
+1. Mit **N** das Dorfleben öffnen. Die Liste zeigt Name, Tätigkeit, Ladung und Auftrag. Die Simulation läuft weiter. Eine Zeile anklicken, um den Auftrag zu ändern. Mit **E** geht das auch direkt bei einer Person im Dorf.
+2. Zum Ausprobieren anfangs mehreren Personen Holz zuweisen. Ein einzelnes Vorkommen kann nur einmal gleichzeitig reserviert werden. Wer gerade keine Arbeit übernehmen kann, geht dem Tagesablauf nach.
+3. Freie Bewohner halten sich morgens am Lager auf, treffen sich mittags, ruhen sich nachmittags aus und gehen abends zur Hütte oder zum Lager. Im Versuch dauert jeder Abschnitt 15 Sekunden. Die Beleuchtung bleibt gleich.
+4. Einer freien Person einen verfügbaren Auftrag geben oder auf **Auto** zurückstellen. Freie Bewohner übernehmen Arbeit sofort. Wer bereits Waren trägt, liefert sie zuerst ab.
+
+Der Hausbau bringt in PC-8 weiterhin zwei Erwachsene. Familien der übrigen Bewohner und die Umstellung auf Wohnplätze sind für den nächsten Ausbau festgelegt. [Entscheidung 020](docs/decisions/020-PC8-Dorfleben.md) · [Prüfbericht](docs/test-reports/PC-8.md)
+
+### Das Flusstal erkunden
+
+Auf dem Weg vom Dorf zur Westbrücke liegen die Holzvorkommen und eine offene Blumenwiese. Am Ufer stehen Weiden und Schilf. Auf der Brücke lässt sich der Fluss am besten mit Blick nach Osten beobachten. [Landschaft](docs/decisions/019-PC7-Landschaft.md) · [Prüfbericht](docs/test-reports/PC-7.md)
 
 In der ersten Solo-Zone führt der Blick beim Start nach Norden zur westlichen von drei Brücken. Mit Maus und WASD eine Kurve durch die Wiese laufen, umdrehen und der eigenen Spur folgen. Mit jedem Durchgang drückt sich das Gras weiter nieder und der Boden tritt deutlicher hervor. Auch Bewohner und Truppen hinterlassen Spuren. An einer Abzweigung lässt sich der Unterschied zwischen einem häufig und einem selten genutzten Weg gut sehen.
 

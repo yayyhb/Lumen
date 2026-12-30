@@ -82,6 +82,19 @@
 - [x] Wasser mit Strömung und flachen Uferbereichen darstellen.
 - [ ] Sicht auf Personen, Wege und Brücken in einer Windows-Partie abnehmen und die Leistung auf dem Gaming-PC messen. [Prüfbericht](test-reports/PC-7.md)
 
+### PC-8 · Dorfleben
+
+- [x] Freie Bewohner treffen sich, ruhen aus und gehen zur eigenen Hütte oder zum Lager. Arbeit hat Vorrang, auch bei der KI.
+- [x] Bewohner mit Abstand am Lagereingang aufstellen. Arbeitsbewegungen und getragene Waren darstellen.
+- [x] Dorfübersicht mit **N**, Tätigkeit, Ladung und Zugang zur Auftragswahl auf Deutsch und Englisch.
+- [ ] Bedienung und Ablauf im freien Windows-Spiel abnehmen. [Prüfbericht](test-reports/PC-8.md)
+
+### Nächster Ausbau nach PC-8 · Familien der Bewohner
+
+- [x] Zwei freie Wohnplätze je neuer Hütte. Heranwachsende Kinder im Dorf vor Zuzug berücksichtigen. Keine feste Kinderzahl je Paar. [Entscheidung 020](decisions/020-PC8-Dorfleben.md)
+- [ ] Zeitpunkte für Paarbildung, Platzvergabe, Zuzug und Arbeitsbeginn sowie das Verhältnis zur bisherigen Obergrenze klären.
+- [ ] Haushalte und Wohnplätze mit stabilen Personen-IDs, Speicherübernahme und gemeinsamen Tests für Spieler und KI umsetzen. Nachfolge der Führung getrennt halten.
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |

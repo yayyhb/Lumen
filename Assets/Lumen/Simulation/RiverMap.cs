@@ -29,7 +29,7 @@ namespace Lumen.Simulation
                 return 80*Math.Max(dx,dz)+32*Math.Min(dx,dz);
             }
 
-            public int Next(ZoneSimulation zone,FactionId owner,int start,int target)
+            public int Next(ZoneSimulation zone,FactionId owner,int start,int target,bool local)
             {
                 if(!Path(start) || !Path(target)) throw new ArgumentException("Off river path");
                 if(start==target) return target;
@@ -53,11 +53,13 @@ namespace Lumen.Simulation
                         if((dx==0 && dz==0) || (uint)(x+dx)>=Width || (uint)(z+dz)>=Rows) continue;
                         int next=Id(x+dx,z+dz);
                         if(!Path(next)) continue;
+                        if(local && zone.Sectors[zone.SectorAt(next)].Owner!=owner) continue;
                         bool diagonal=dx!=0 && dz!=0;
                         if(diagonal)
                         {
                             if(OnRiver(z) || OnRiver(z+dz)) continue;
                             int flank=x%2==1?Id(x,z+dz):Id(x+dx,z);
+                            if(local && zone.Sectors[zone.SectorAt(flank)].Owner!=owner) continue;
                             if(zone.VisibilityAt(owner,flank)!=VisibilityState.Visible || !zone.IsPlotFree(flank)) continue;
                         }
                         int discount=0;
@@ -79,6 +81,7 @@ namespace Lumen.Simulation
                         first[next]=at==start?next:first[at];
                     }
                 }
+                if(local) return start;
                 throw new InvalidOperationException("No river route");
             }
         }
@@ -87,11 +90,11 @@ namespace Lumen.Simulation
     public sealed partial class ZoneSimulation
     {
         RiverMap.Navigation navigation;
-        public int RiverStep(FactionId owner,int cell,int target)
+        public int RiverStep(FactionId owner,int cell,int target,bool local=false)
         {
             if(Trails==null) throw new InvalidOperationException("No river map");
             if(navigation==null) navigation=new RiverMap.Navigation();
-            return navigation.Next(this,owner,cell,target);
+            return navigation.Next(this,owner,cell,target,local);
         }
         public static int TravelTicks(int from,int to,int ticks)=>
             CellX(from)!=CellX(to) && CellZ(from)!=CellZ(to)?(ticks*141+50)/100:ticks;

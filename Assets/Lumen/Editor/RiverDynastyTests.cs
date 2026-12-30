@@ -205,7 +205,8 @@ namespace Lumen.Editor
         internal static void Preview(Camera camera,string title)
         {
             var old=RenderTexture.active;
-            int width=title.StartsWith("PC7-")?1280:960,height=width*9/16;
+            bool river=title.StartsWith("PC7-") || title.StartsWith("PC8-");
+            int width=river?1280:960,height=width*9/16;
             var target=RenderTexture.GetTemporary(width,height,24);
             var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);
             try
@@ -214,7 +215,7 @@ namespace Lumen.Editor
                 camera.Render();
                 RenderTexture.active=target;
                 pixels.ReadPixels(new Rect(0,0,width,height),0,0);
-                System.IO.File.WriteAllBytes("Logs/"+(title.StartsWith("PC6-") || title.StartsWith("PC7-")?"":"PC4-")+title+".png",pixels.EncodeToPNG());
+                System.IO.File.WriteAllBytes("Logs/"+(title.StartsWith("PC6-") || river?"":"PC4-")+title+".png",pixels.EncodeToPNG());
             }
             finally
             {

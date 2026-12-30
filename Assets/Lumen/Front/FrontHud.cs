@@ -85,7 +85,8 @@ namespace Lumen
                     T("Links   Zuschlagen    ·    Rechts   Angriff befehlen","Left   Strike    ·    Right   Order attack"));
             }
             if(characterMode && aim==Aim.Worker && World.Person(target).Id>0)
-                return World.Person(target).Name+T("    /    F   Ansprechen     ·     E   Arbeitsauftrag","    /    F   Talk     ·     E   Assign work");
+                return World.Person(target).Name+(Zone.Trails!=null?"   ·   "+ResidentStatus(Zone.CivilianById(target)):"")+
+                    T("    /    F   Ansprechen     ·     E   Arbeitsauftrag","    /    F   Talk     ·     E   Assign work");
             if(aim==Aim.Worker) return Zone.CivilianById(target).Owner==Own?
                 T("E   Arbeitsauftrag","E   Assign work")+"    /    #"+target:L.errors[(int)ZoneResult.CivilianProtected];
             if(aim==Aim.Building)
@@ -152,15 +153,18 @@ namespace Lumen
                 int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(towards.x,towards.z)*Mathf.Rad2Deg,360)/45)%8;
                 string bank=RiverMap.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
                     World.Z<4800?T("Südufer","South bank"):T("Nordufer","North bank");
-                Box(W*.5f-183,22,366,56,Ink);
-                Text(W*.5f-180,26,360,22,bank,15,Mint);
-                Text(W*.5f-180,48,360,24,bridge+"    /    "+compass[bearing]+"   "+Mathf.RoundToInt(towards.magnitude)+" m",16,Paper);
+                float center=W*.5f-85;
+                Box(center-171,22,342,56,Ink);
+                Text(center-168,26,336,22,bank,15,Mint);
+                Text(center-168,48,336,24,bridge+"    /    "+compass[bearing]+"   "+Mathf.RoundToInt(towards.magnitude)+" m",16,Paper);
                 int wear=Zone.Trails.At(World.X,World.Z);
                 string path=wear==Footpaths.Road?T("Erdweg","Dirt road"):wear>=Footpaths.PathThreshold?
                     T("Trampelpfad","Footpath"):wear>0?T("Spuren","Tracks"):T("Wiese","Meadow");
-                Box(W*.5f-183,80,366,32,Ink);
-                Text(W*.5f-180,83,360,25,roadMode?T("P   Straßenbau beenden","P   Exit road mode"):
+                Box(center-171,80,342,32,Ink);
+                Text(center-168,83,336,25,roadMode?T("P   Straßenbau beenden","P   Exit road mode"):
                     path+T("     P   Straßenbau","     P   Roads"),15,Amber);
+                Box(24,World.Peaceful?202:269,348,36,Ink);
+                Text(30,World.Peaceful?206:273,336,27,T("N   Dorfleben","N   Village life")+"     /     "+PeriodName(),16,Mint);
             }
             if(!World.Peaceful)
             {
@@ -247,7 +251,9 @@ namespace Lumen
                 string[] jobs=English?new[]{"Idle","Walking","Gathering","Delivering","Picking up","Supplying","Crafting","Returning","Fleeing","Gone"}:
                     new[]{"Bereit","Unterwegs","Sammelt","Liefert","Holt Waren","Versorgt","Fertigt","Rückweg","Flieht","Fort"};
                 string detail=c.IsCasting?T("Bronzeguss","Bronze casting"):c.Item>=0?L.resources[c.Item]:"";
-                Text(x,y+358,720,32,"#"+worker+"    /    "+jobs[(int)c.Task]+(detail==""?"":"    ·    "+detail),17,Paper);
+                string status=Zone.Trails==null?"#"+worker+"    /    "+jobs[(int)c.Task]+(detail==""?"":"    ·    "+detail):
+                    World.Person(worker).Name+"    /    "+ResidentStatus(c)+T("    ·    Ladung   ","    ·    Carrying   ")+LoadName(c);
+                Text(x,y+358,720,32,status,17,Paper);
             }
             else Text(x,y+306,720,42,T("Wähle einen Bewohner aus.","Choose a worker."),17,Paper);
             if(Button(x+16,y+428,337,T("Speichern","Save"))) { SaveGame(); if(!writeError) Say(T("Gespeichert","Saved")); }
@@ -362,6 +368,7 @@ namespace Lumen
             if(page==Page.Lobby || page==Page.Team) AlliancePanel();
             else if(page==Page.Creator) CreatorPanel();
             else if(page==Page.Village) VillagePanel();
+            else if(page==Page.Routine) RoutinePanel();
             else if(page>=Page.Family) CampaignPanel();
             else if(PanelOpen) Panel(); else FieldHud();
             if(writeError || Time.unscaledTime<noticeUntil)

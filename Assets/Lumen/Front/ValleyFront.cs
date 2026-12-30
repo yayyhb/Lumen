@@ -13,7 +13,7 @@ namespace Lumen
     public sealed partial class ValleyFront : MonoBehaviour
     {
         const FactionId Own=FactionId.Player;
-        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy, Tree, Lobby, Team }
+        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Routine, Family, Travel, Film, Legacy, Tree, Lobby, Team }
         [SerializeField] bool campaignMode;
         [SerializeField] bool riverCrossing;
         public Dynasty Campaign { get; private set; }
@@ -310,7 +310,8 @@ namespace Lumen
                 if(d.Remaining>0 && World.Visible(d.Cell)) Hit(Aim.Deposit,d.Cell,Point(d.Cell),2.8f,1.55f);
             foreach(var cell in Zone.Rocks) Hit(Aim.None,-1,Point(cell),2.65f,1.27f);
             foreach(var c in Zone.Civilians)
-                if(c.IsActive && World.Visible(c.Cell)) Hit(Aim.Worker,c.Id,view.ActorPoint(c.Id),.85f,1.78f);
+                if(c.IsActive && World.Visible(c.Cell)) Hit(Aim.Worker,c.Id,view.ActorPoint(c.Id),.85f,
+                    Zone.ActivityOf(c)==VillageActivity.Resting?1.19f:1.78f);
             foreach(var u in Zone.Fighters)
                 if(u.State==UnitState.Active && World.Visible(u.Cell)) Hit(Aim.Fighter,u.Id,view.ActorPoint(u.Id),.9f,1.9f);
         }
@@ -392,6 +393,7 @@ namespace Lumen
             {
                 if(Press(Key.Tab) | Press(Key.Escape)) Open(PanelOpen || roadMode || preview!=BuildingKind.None?Page.Field:Page.Camp);
                 else if(Press(Key.B)) Open(page==Page.Build?Page.Field:Page.Build);
+                else if(Zone.Trails!=null && Press(Key.N)) Open(page==Page.Routine?Page.Field:Page.Routine);
                 else if(Press(Key.T)) Open(page==Page.Tech?Page.Field:Page.Tech);
                 else if(Press(Key.G)) Open(World.Peaceful?Page.Result:page==Page.Army?Page.Field:Page.Army);
                 else if(characterMode && Press(Key.F))

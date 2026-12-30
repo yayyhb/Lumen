@@ -19,11 +19,60 @@ static class PC6Routes
         run.Step(x*24,z*24);
     }
 
+    // Let both villages compete for one wood source each. No synthetic stocks or time skips.
+    static void VillageDay(ZoneRules rules)
+    {
+        var zone=new ZoneSimulation(rules,0,0);
+        foreach(var side in new[]{FactionId.Player,FactionId.Enemy})
+        {
+            int plot=side==FactionId.Player?ZoneSimulation.Id(5,1):ZoneSimulation.Id(19,31);
+            Check(zone.Execute(new ZoneCommand{Actor=side,Kind=ZoneCommandKind.Build,
+                BuildingKind=BuildingKind.Home,Cell=plot})==ZoneResult.Ok,"hut "+side);
+        }
+        foreach(var c in zone.Civilians)
+            if(zone.Execute(new ZoneCommand{Actor=c.Owner,Kind=ZoneCommandKind.AssignWorker,
+                EntityId=c.Id,ResourceIndex=0})!=ZoneResult.Ok) throw new InvalidOperationException("priority");
+        var talked=new bool[2];
+        var rested=new bool[2];
+        var home=new bool[2];
+        ZoneSimulation copy=null;
+        int day=ZoneSimulation.PeriodSeconds*4*rules.tickHz;
+        for(int tick=1;tick<=day;tick++)
+        {
+            zone.Advance();
+            if(tick==day/4+2) copy=ZoneSimulation.RestoreFromSnapshot(rules,zone.ExportSnapshot());
+            else if(copy!=null) copy.Advance();
+            foreach(var c in zone.Civilians)
+            {
+                int side=(int)c.Owner;
+                var action=zone.ActivityOf(c);
+                talked[side]|=action==VillageActivity.Talking;
+                rested[side]|=action==VillageActivity.Resting;
+                home[side]|=action==VillageActivity.AtHome;
+                if(c.Task==CivilianJob.Idle && zone.Sectors[zone.SectorAt(c.Cell)].Owner!=c.Owner)
+                    throw new InvalidOperationException("idle walk left the village");
+            }
+        }
+        Check(zone.VillageDay==2 && zone.Period==VillagePeriod.Morning &&
+            copy.ComputeStateHash()==zone.ComputeStateHash(),"day rollover, restored path and stock");
+        foreach(var side in new[]{FactionId.Player,FactionId.Enemy})
+        {
+            int i=(int)side;
+            var f=zone.Faction(side);
+            int carried=0;
+            foreach(var c in zone.Civilians) if(c.Owner==side) carried+=c.Cargo(0);
+            Check(talked[i] && rested[i] && home[i],"talk, rest and return home "+side);
+            Check(f.Gathered[0]>0 && f.Stock[0]+f.Spent[0]+carried==rules.startStock[0]+f.Gathered[0],
+                "wood conservation "+side);
+        }
+    }
+
     static void Main()
     {
         var rules=JsonSerializer.Deserialize<ZoneRules>(
             File.ReadAllText("Assets/Lumen/Resources/StoneAgeM2.json"),new JsonSerializerOptions{IncludeFields=true});
         rules.RiverCrossing=true;
+        VillageDay(rules);
         var run=new FrontRun(rules,0,0);
         var zone=run.Zone;
         const FactionId own=FactionId.Player;
