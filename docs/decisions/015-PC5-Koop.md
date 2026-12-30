@@ -22,4 +22,8 @@ Der Gast sieht eine gefilterte Kopie des eigenen Abschnitts und eine kleine Grup
 
 Der [Gruppenspeicher](../../Assets/Lumen/Persistence/AllianceSave.cs) umfasst alle Gebiete, die laufende Fracht, die Zonenrevision und die Sequenzen. Zwei abwechselnde Dateien, Prüfsumme und Rücklesen vor dem Ersetzen schützen die letzte vollständige Fassung. Der Host stellt die Gruppe lokal wieder her und erzeugt neue Einladungen. Verbindungsdaten und unbestätigte Reisepläne werden nicht gespeichert.
 
+Beim Laden zeigt die Host-Lobby die gespeicherten Figuren und wartet auf alle Plätze. Erst dann beginnt die Simulation wieder. Ein Abbruch in der Lobby lässt den Spielstand unverändert. In einer laufenden Partie hält der Ausfall eines Gastes die Gruppe weiterhin nicht an. Für den schnellen Wiedereinstieg behält das Gastfenster die zuletzt erfolgreich genutzte Einladung im Arbeitsspeicher. Nach einem Host-Neustart ist eine neue Einladung nötig.
+
+Der Host misst die Antwortzeit je Gast mit einer fortlaufenden Kennung im regulären Spielverkehr. Je Verbindung ist höchstens eine Messung offen. Der Gast sendet die Kennung bei der nächsten Schreibmöglichkeit zurück. Der angezeigte Wert schließt die Wartezeit bis zur Verarbeitung in beiden Spielinstanzen ein. Verbindungswerte werden beim Trennen verworfen und haben keinen Einfluss auf Simulation oder Spielstände.
+
 Die Welt besteht im Versuch aus getrennten Talabschnitten. Die Gruppe kann noch keine gemeinsame Grenze zu Fuß überqueren und keine Truppen im Gebiet der Verbündeten einsetzen. Der historische Weg folgt den drei bisherigen Zonen. [Prüfbericht](../test-reports/PC-5.md)

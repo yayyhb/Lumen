@@ -33,15 +33,31 @@ namespace Lumen
                     Text(x+28,y+93,780,40,T("Warten auf die Gruppe","Waiting for the party"),22,Amber,true);
                     if(server!=null)
                     {
-                        Paragraph(x+28,y+146,764,86,T("Kopiere für jeden Gast eine eigene Einladung. Sie gilt auch für den Wiedereinstieg bis der Host das Spiel beendet.",
+                        Paragraph(x+28,y+146,764,86,server.Resuming?
+                            T("Sende jedem Gast die neue Einladung für seine Figur. Sobald alle zurück sind, geht es gemeinsam am Speicherstand weiter.",
+                            "Send each guest the new invitation for their leader. Play resumes from the save once everyone is back."):
+                            T("Kopiere für jeden Gast eine eigene Einladung. Sie gilt auch für den Wiedereinstieg bis der Host das Spiel beendet.",
                             "Copy a separate invitation for each guest. It also lets them rejoin until the host exits."),Mint);
                         for(int i=1;i<server.Count;i++)
                         {
                             float row=y+230+68*i;
-                            Text(x+28,row,420,42,T("Platz ","Seat ")+(i+1)+"    /    "+Status(server.Online(i)),19,Paper,true);
+                            Text(x+28,row,330,42,(i+1)+"    "+(server.Leader(i)??T("Freier Platz","Open seat")),17,Paper,true);
+                            Text(x+365,row,120,42,LinkStatus(i,server.Online(i)),16,Mint,true);
                             InviteButton(x+490,row,i);
                         }
+                        Text(x+28,y+238,764,36,address=="127.0.0.1"?
+                            T("Nur dieser PC. Für zwei PCs vor dem Start eine LAN-Adresse wählen.",
+                              "This PC only. For two PCs, select a LAN address before hosting."):
+                            "LAN    /    "+address+"    /    Port "+server.Port,17,Amber,true);
                     }
+                    else if(guest.Total>0)
+                    {
+                        Text(x+28,y+152,764,42,T("Dein Platz   ","Your seat   ")+(guest.WaitingSeat+1)+
+                            T("      Verbunden   ","      Connected   ")+guest.Connected+" / "+guest.Total,20,Paper,true);
+                        if(guest.ResponseMs>0) Text(x+28,y+206,764,38,
+                            T("Antwortzeit   ","Response time   ")+guest.ResponseMs+" ms",17,Mint,true);
+                    }
+                    else Text(x+28,y+152,764,42,T("Verbinde mit dem Host …","Connecting to host …"),18,Mint,true);
                     if(Button(x+28,y+551,784,T("Zurück","Back"))) Lobby();
                     return;
                 }
@@ -60,7 +76,7 @@ namespace Lumen
                 Box(x+28,row,784,46,Field);
                 Text(x+38,row,281,44,(i+1)+"    "+board.leaders[i],17,i==board.seat?Amber:Paper,true);
                 string status=board.ready[i]?T("Bereit","Ready"):board.victories[i]?T("Gesichert","Secured"):T("Im Tal","In valley");
-                Text(x+323,row,218,44,Status(board.online[i])+"  /  "+status,15,Mint,true);
+                Text(x+323,row,218,44,LinkStatus(i,board.online[i])+"  /  "+status,15,Mint,true);
                 if(server!=null && i>0) InviteButton(x+549,row+2,i);
                 else Text(x+554,row,247,44,i==0?"Host":i==board.seat?T("Du","You"):"",16,Paper);
             }
@@ -74,11 +90,16 @@ namespace Lumen
             }
         }
 
-        string Status(bool online)=>online?T("Online","Online"):T("Getrennt","Offline");
+        string LinkStatus(int seat,bool online)
+        {
+            if(!online) return T("Getrennt","Offline");
+            int ms=server!=null?server.ResponseMs(seat):seat==0?guest.ResponseMs:0;
+            return ms>0?ms+" ms":"Online";
+        }
         void InviteButton(float x,float y,int i)
         {
             if(!Button(x,y,253,T("Einladung kopieren","Copy invitation"))) return;
-            GUIUtility.systemCopyBuffer="PC5/"+address+"/"+server.Port+"/"+server.Key(i);
+            GUIUtility.systemCopyBuffer=Invitation(i);
             Say(T("Einladung kopiert","Invitation copied"));
         }
 
@@ -110,7 +131,7 @@ namespace Lumen
             }
             if(teamSave.Exists && Button(x+28,y+406,377,T("Als Host fortsetzen","Resume as host")))
             {
-                try { StartHost(null,teamSave.Load()); Open(Page.Team); }
+                try { StartHost(null,teamSave.Load()); }
                 catch(Exception) { Say(T("Spielstand oder Adresse prüfen.","Check save or address.")); }
             }
             Paragraph(x+440,y+118,365,146,T("Die Einladung des Hosts in die Zwischenablage kopieren. Für eine neue Partie zuerst deine Figur gestalten.",
@@ -123,9 +144,10 @@ namespace Lumen
             }
             if(Button(x+435,y+337,377,T("Mit Einladung zurückkehren","Rejoin from clipboard")))
             {
-                invite=GUIUtility.systemCopyBuffer.Trim();
-                try { Join(null); } catch(Exception) { NetworkError(); }
+                Rejoin(GUIUtility.systemCopyBuffer.Trim());
             }
+            if(lastInvite!=null && Button(x+435,y+394,377,T("Letzten Platz erneut verbinden","Reconnect to last seat")))
+                Rejoin(lastInvite);
             Paragraph(x+28,y+457,780,90,T("Nur für ein vertrautes privates Netz. Die Übertragung ist unverschlüsselt. Jede Einladung gilt für einen Platz. Für LAN links die Adresse des Hosts wählen.",
                 "Trusted private networks only. Connections are unencrypted. Each invitation controls one seat. For LAN, select the host address on the left."),Mint);
             if(Button(x+28,y+557,784,T("Beenden","Quit"))) Application.Quit();
@@ -167,7 +189,7 @@ namespace Lumen
             Text(x+28,y+343,784,36,T("Waren senden     /     Zu dir unterwegs   ","Send goods     /     Incoming   ")+board.incoming,18,Mint,true);
             if(Button(x+28,y+391,249,(recipient+1)+"   "+board.leaders[recipient]))
                 do { recipient=(recipient+1)%board.leaders.Length; } while(recipient==board.seat);
-            if(Button(x+287,y+391,270,L.resources[item]+"   /   "+World.Camp.Free(item))) item=(item+1)%4;
+            if(Button(x+287,y+391,270,L.resources[item]+"   /   "+World.Camp.Free(item))) item=(item+1)%World.Camp.Stock.Length;
             if(Button(x+568,y+391,67,"−")) units=Math.Max(1,units-1);
             Text(x+638,y+391,100,42,units.ToString(),18,Amber);
             if(Button(x+745,y+391,67,"+")) units=Math.Min(Zone.CapacityOf(Own),units+1);

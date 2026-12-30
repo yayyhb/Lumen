@@ -164,6 +164,29 @@ namespace Lumen.Editor
                 }
             }
             Check(save.Load().District(1).World.People.leaderName=="Eno","heir in Nile");
+            Check(a.Apply(1,Do(a,1,Intent.Film))==ZoneResult.Ok && a.District(0).ShowFilm &&
+                !a.District(1).ShowFilm && a.Apply(1,Do(a,1,Intent.Film))==ZoneResult.Invalid,
+                "transition is personal and dismissed once");
+            var copper=Do(a,1,Intent.Trade,0,4,2);
+            Check(a.Apply(1,copper)==ZoneResult.Ok && a.Apply(1,copper)==ZoneResult.Invalid &&
+                a.Apply(0,Do(a,0,Intent.Trade,1,5,1))==ZoneResult.Ok &&
+                a.Apply(1,Do(a,1,Intent.Trade,0,6,1))==ZoneResult.Invalid,"metal exchange");
+            Steps(a,9);
+            save.Write(a);
+            var back=save.Load();
+            Check(back.District(0).ShowFilm && !back.District(1).ShowFilm &&
+                back.District(1).CanReplay && back.Board(0).incoming==2 && back.Board(1).incoming==1,
+                "individual chronicle and reserved cargo on reload");
+            Steps(back,11);
+            var host=back.District(0).World.Camp;
+            var guestCamp=back.District(1).World.Camp;
+            Check(host.ExternalReceived[4]==2 && guestCamp.ExternalReceived[5]==1 &&
+                back.Board(0).incoming==0 && back.Board(1).incoming==0,"metals delivered once while offline");
+            var filtered=JsonUtility.FromJson<AllianceView>(JsonUtility.ToJson(AllianceView.For(back,1)));
+            Check(new Dynasty(catalog,rules,filtered.district).World.Camp.ExternalReceived[5]==1,
+                "guest restores six resource counters");
+            Check(a.Apply(1,Do(a,1,Intent.Order))==ZoneResult.Invalid,"missing command");
+            Debug.Log("M6 PC PASS independent chronicle, metal trade, reload, offline delivery and guest view");
             Debug.Log("PC5 PASS joint departure, individual manifests, Nile, visible seat snapshot");
         }
 
@@ -194,6 +217,8 @@ namespace Lumen.Editor
                     AllianceView frame=null;
                     Until(()=>(frame=client.Pump(Now()))!=null);
                     Check(frame.board.seat==1 && frame.district.active.people.leaderName=="Tala","identity");
+                    Until(()=>{ client.Pump(Now()); return client.ResponseMs>0; });
+                    Check(host.ResponseMs(1)>0,"response measured on both ends");
                     client.Submit(Do(host.Group,1,Intent.Trade,0,1,2));
                     Until(()=>client.Pump(Now())?.board.sequence==1);
                 }
@@ -208,6 +233,37 @@ namespace Lumen.Editor
                 }
             }
             Debug.Log("PC5 PASS loopback TCP, invalid invite, shipment, disconnect, autonomous ticks and same person on rejoin");
+            var save=Store(new InMemorySaveStorage());
+            var group=new Alliance(Start(),Start(),Start());
+            Steps(group,16);
+            save.Write(group);
+            var loaded=save.Load();
+            using(var host=new AllianceServer(IPAddress.Loopback,0,version,catalog,rules,null,3,loaded))
+            using(var first=new AllianceClient(IPAddress.Loopback,host.Port,version,host.Key(1),null,0))
+            {
+                var clock=System.Diagnostics.Stopwatch.StartNew();
+                double Now()=>clock.Elapsed.TotalSeconds;
+                Check(host.Resuming && host.Group==null && host.Leader(1)==loaded.Board(1).leaders[1],"resume lobby");
+                while(first.Total==0 && Now()<3) { first.Pump(Now()); host.Pump(Now()); Thread.Sleep(3); }
+                Check(host.Online(1) && host.Group==null && first.Pump(Now())==null && first.Connected==2 &&
+                    first.Total==3 && first.WaitingSeat==1,"wait for last seat");
+                using(var last=new AllianceClient(IPAddress.Loopback,host.Port,version,host.Key(2),null,Now()))
+                {
+                    while(host.Group==null && Now()<6)
+                    {
+                        first.Pump(Now()); last.Pump(Now()); host.Pump(Now()); Thread.Sleep(3);
+                    }
+                    Check(host.Group==loaded && loaded.Tick==16 && loaded.Connected(1) && loaded.Connected(2) &&
+                        !host.Resuming,"all seats resume together");
+                    host.Pump(Now()+5);
+                    Check(!host.Online(1) && !loaded.Connected(1) && !loaded.Connected(2) &&
+                        host.ResponseMs(1)==0,"inactive peers released after timeout");
+                    bool timeout=false;
+                    try { first.Pump(Now()+7); } catch(IOException) { timeout=true; }
+                    Check(timeout,"client timeout");
+                }
+            }
+            Debug.Log("PC5 PASS three-seat lobby, response measurement and simulated timeouts");
         }
         [MenuItem("LUMEN/Test PC-5 Alliance")]
         public static void CheckAll()
@@ -315,9 +371,9 @@ namespace Lumen.Editor
         }
 
         [MenuItem("LUMEN/Build PC-5 Windows x64")]
-        public static void BuildWindows()
+        public static void BuildWindows()=>BuildPlayerAt("Builds/Windows-PC5/LUMEN.exe");
+        internal static void BuildPlayerAt(string path)
         {
-            const string path="Builds/Windows-PC5/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});

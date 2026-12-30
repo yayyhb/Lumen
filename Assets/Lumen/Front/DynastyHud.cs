@@ -33,6 +33,10 @@ namespace Lumen
             {
                 de.techNames=rules.Metalwork.namesDe;
                 en.techNames=rules.Metalwork.namesEn;
+                Array.Resize(ref de.resources,6);
+                Array.Resize(ref en.resources,6);
+                de.resources[4]="Kupfer"; de.resources[5]="Zinn";
+                en.resources[4]="Copper"; en.resources[5]="Tin";
             }
         }
 
@@ -66,11 +70,19 @@ namespace Lumen
             return false;
         }
 
+        void ReplayChronicle()
+        {
+            if(Campaign?.CanReplay==true && !World.Ended) Open(Page.Film);
+        }
+
         void EndFilm()
         {
-            if(allianceMode) Issue(Intent.Film); else Campaign.DismissFilm();
+            if(Campaign.ShowFilm)
+            {
+                if(allianceMode) Issue(Intent.Film);
+                else { Campaign.DismissFilm(); SaveGame(); }
+            }
             Open(Page.Field);
-            SaveGame();
         }
 
         void BeginTravel()
@@ -119,8 +131,8 @@ namespace Lumen
             if(rules.Metalwork!=null)
             {
                 Box(W-542,190,518,40,Ink);
-                Text(W-526,194,488,32,T("Kupfer   ","Copper   ")+World.Camp.Free(4)+
-                    T("       Zinn   ","       Tin   ")+World.Camp.Free(5),17,Mint,true);
+                Text(W-526,194,488,32,L.resources[4]+"   "+World.Camp.Free(4)+
+                    "       "+L.resources[5]+"   "+World.Camp.Free(5)+T("        C   Chronik","        C   Chronicle"),17,Mint,true);
             }
         }
 
@@ -133,13 +145,19 @@ namespace Lumen
             if(page==Page.Film)
             {
                 var film=Campaign.Film;
-                if(Campaign.Elder.timeJump) Text(x+26,y+49,754,30,Campaign.Elder.to+
-                    T(" ist erwachsen geworden und führt die Reise an."," grew up and now leads the expedition."),16,Mint,true);
-                Text(x+26,y+80,762,42,English?film.titleEn:film.titleDe,24,Amber,true);
-                Paragraph(x+26,y+137,762,150,English?film.historicalFactsEn:film.historicalFactsDe,Paper);
-                Paragraph(x+26,y+302,762,111,English?film.expandersFictionEn:film.expandersFictionDe,Mint);
-                Paragraph(x+26,y+421,762,107,English?film.editorialNoteEn:film.editorialNoteDe,Amber);
-                if(Button(x+23,y+575,768,T("Weiter    /    Enter","Continue    /    Enter"),true)) EndFilm();
+                var crossing=Campaign.Elder;
+                Text(x+26,y+68,762,42,English?film.titleEn:film.titleDe,24,Amber,true);
+                Box(x+23,y+120,768,102,Field);
+                Text(x+42,y+126,727,32,T("Deine Familie","Your family")+
+                    (crossing.timeJump?T("    /    Zeitsprung","    /    Time jump"):""),17,Mint,true);
+                Paragraph(x+42,y+156,727,59,crossing.to+T(" übernahm die Führung von "," took over from ")+crossing.from+
+                    T(". Die Familie reiste gemeinsam ins Niltal.",". The family travelled to the Nile Valley together."),Paper);
+                Paragraph(x+28,y+228,754,138,English?film.historicalFactsEn:film.historicalFactsDe,Paper);
+                Paragraph(x+28,y+363,754,80,English?film.editorialNoteEn:film.editorialNoteDe,Amber);
+                Box(x+23,y+452,768,99,Field);
+                Paragraph(x+42,y+457,727,88,English?film.expandersFictionEn:film.expandersFictionDe,Mint);
+                if(Button(x+23,y+575,768,Campaign.ShowFilm?T("Weiter    /    Enter","Continue    /    Enter"):
+                    T("Chronik schließen    /    Esc","Close chronicle    /    Esc"),true)) EndFilm();
                 return;
             }
             if(page==Page.Tree) FamilyTree(x,y);
@@ -185,7 +203,7 @@ namespace Lumen
                 Text(x+23,y+365+j*36,760,34,e.from+"   >   "+e.to+"    /    "+(e.died?T("Tod","Death"):T("Epochenwechsel","New epoch"))+
                     (e.timeJump?T("    ·    Zeitsprung","    ·    Time jump"):""),16,Paper,true);
             }
-            if(Campaign.CanReplay && Button(x+23,y+498,768,T("Übergang ins Niltal ansehen","Replay the Nile transition"))) Open(Page.Film);
+            if(Campaign.CanReplay && Button(x+23,y+498,768,T("Übergang ins Niltal ansehen","Replay the Nile transition"))) ReplayChronicle();
         }
 
         void TravelPanel(float x,float y)

@@ -79,10 +79,11 @@ namespace Lumen.Networking
                 throw new ArgumentException("Invalid alliance");
             var team=new Alliance(Array.ConvertAll(s.districts,d=>new Dynasty(catalog,rules,d))){Tick=s.tick,Revision=s.revision};
             Array.Copy(s.sequences,team.sequences,team.Count);
-            var reserved=new int[team.Count,4];
+            int slots=team.games[0].World.Camp.Stock.Length;
+            var reserved=new int[team.Count,slots];
             foreach(var t in s.cargo)
             {
-                if((uint)t.to>=team.Count || (uint)t.item>=4 || t.amount<1 || t.due<=s.tick ||
+                if((uint)t.to>=team.Count || (uint)t.item>=slots || t.amount<1 || t.due<=s.tick ||
                    t.due-s.tick>rules.tickHz*2 || t.amount>team.games[t.to].World.Camp.Incoming[t.item]-reserved[t.to,t.item])
                     throw new ArgumentException("Unreserved cargo");
                 reserved[t.to,t.item]+=t.amount;
@@ -153,7 +154,9 @@ namespace Lumen.Networking
                 case Intent.Exports:
                     if((uint)o.a>=g.Region) return ZoneResult.Invalid;
                     g.Road.SetExports(o.a,o.b==1); result=ZoneResult.Ok; break;
-                case Intent.Film: g.DismissFilm(); result=ZoneResult.Ok; break;
+                case Intent.Film:
+                    if(!g.ShowFilm) return ZoneResult.Invalid;
+                    g.DismissFilm(); result=ZoneResult.Ok; break;
                 case Intent.Trade: result=Ship(seat,o.a,o.b,o.c); break;
                 case Intent.Depart:
                     if(!Won || freight.Count!=0 || (uint)o.a>3 || (uint)o.b>3 ||
@@ -171,7 +174,8 @@ namespace Lumen.Networking
 
         ZoneResult Ship(int from,int to,int item,int n)
         {
-            if((uint)to>=Count || to==from || (uint)item>=4 || n<1) return ZoneResult.Invalid;
+            if((uint)to>=Count || to==from || (uint)item>=games[from].World.Camp.Stock.Length || n<1)
+                return ZoneResult.Invalid;
             if(Array.Exists(plans,p=>p!=null)) return ZoneResult.Occupied;
             var src=games[from].World;
             var dst=games[to].World;

@@ -35,7 +35,7 @@ namespace Lumen.Simulation
         public const int Spacing=300;
         const FactionId Player=FactionId.Player;
         const int Founder=1000000000;
-        readonly CivilianEntity carrier=new CivilianEntity(Founder,Player,0);
+        readonly CivilianEntity carrier;
         int PersonalId=>carrier.Id;
         public int LeaderId=>PersonalId;
         readonly ZoneAiController ai;
@@ -83,6 +83,8 @@ namespace Lumen.Simulation
         {
             if((uint)difficulty>3 || (uint)personality>3) throw new ArgumentOutOfRangeException();
             Zone=new ZoneSimulation(rules,difficulty,personality,seed);
+            Zone.EnableNileSources();
+            carrier=new CivilianEntity(Founder,Player,0,Camp.Stock.Length);
             ai=new ZoneAiController(FactionId.Enemy,personality);
             X=3*Spacing;
             Z=70;
@@ -97,7 +99,8 @@ namespace Lumen.Simulation
                (uint)s.ai.personality>3 || s.zone.tick<0 || (uint)s.zone.outcome>2 ||
                s.ai.lastPlanTick>s.zone.tick) throw new ArgumentException("Invalid front data");
             Zone=ZoneSimulation.RestoreFromSnapshot(rules,s.zone);
-            if(s.people?.version==2) carrier=new CivilianEntity(s.people.leaderId,Player,0);
+            Zone.EnableNileSources(CellAt(s.x,s.z));
+            carrier=new CivilianEntity(s.people?.version==2?s.people.leaderId:Founder,Player,0,Camp.Stock.Length);
             ai=ZoneAiController.RestoreFromState(s.ai);
             X=s.x;
             Z=s.z;
@@ -113,7 +116,7 @@ namespace Lumen.Simulation
             LastDefeatTick=s.lastDefeatTick;
             LastDifficulty=(DifficultyLevel)s.lastDifficulty;
             LastProfile=(AiPersonality)s.lastProfile;
-            if(!Walkable(X,Z) || s.source< -1 || s.load< -1 || s.load>2 ||
+            if(!Walkable(X,Z) || s.source< -1 || (s.load!=-1 && !Zone.CanGather(s.load)) ||
                (s.source>=0 && s.load>=0) || (s.source<0 && s.gatherLeft!=0))
                 throw new ArgumentException("Invalid player location or cargo");
             foreach(var d in Zone.Deposits)
@@ -139,7 +142,7 @@ namespace Lumen.Simulation
             foreach(var owner in new[]{Player,FactionId.Enemy})
             {
                 var f=Zone.Faction(owner);
-                for(int i=0;i<4;i++)
+                for(int i=0;i<f.Stock.Length;i++)
                     if(f.Stock[i]<0 || f.Free(i)<0 || f.Reserved[i]<0 ||
                        f.Incoming[i]<(owner==Player && carrier.Item==i?1:0) ||
                        (long)f.Stock[i]+f.Incoming[i]>Zone.CapacityOf(owner))

@@ -181,6 +181,10 @@ namespace Lumen.Editor
                     p.PanelOpen && p.Campaign.ShowFilm && p.World.People.leaderName=="Eno","Nile family and film");
                 p.SendMessage("EndFilm");
                 Check(!p.PanelOpen && !store.Load(out _).ShowFilm,"dismissed film persists");
+                p.SendMessage("ReplayChronicle");
+                Check(p.PanelOpen && !p.Campaign.ShowFilm && Camera.allCamerasCount==1,"read-only chronicle");
+                p.SendMessage("EndFilm");
+                Check(!p.PanelOpen && p.World.People.leaderName=="Eno","no second handover");
                 Preview(Camera.main,"nile");
                 Check(!loggedError,"scene errors");
                 Debug.Log("PC4 PASS PlayMode 3D studio, family tree, siblings, time, language, focus, succession, retry, Nile elder and film");
@@ -266,7 +270,7 @@ namespace Lumen.Editor
             return Restore(s);
         }
 
-        static Dynasty Journey()
+        internal static Dynasty Journey()
         {
             var d=Won(WithHeir(Married()));
             int partner=d.World.ResidentKey(d.World.Companion);
@@ -291,6 +295,7 @@ namespace Lumen.Editor
         [MenuItem("LUMEN/Test PC-4 River Dynasty")]
         public static void RunDomainTests()
         {
+            NileSourceTests.Run(Journey());
             TestLiveRoute();
             TestDeath();
             TestRetry();
@@ -596,7 +601,9 @@ namespace Lumen.Editor
             Debug.Log("PC4 PASS lethal hit, automatic succession, same zone, parcel and interrupted handover");
         }
 
-        public static void RunAll()
+        public static void RunAll()=>Run(false);
+        public static void RunNileAndBuild()=>Run(true);
+        static void Run(bool nileBuild)
         {
             try
             {
@@ -611,6 +618,12 @@ namespace Lumen.Editor
                 ZoneM6Tests.RunDomainTests();
                 ZoneM7Tests.RunDomainTests();
                 Debug.Log("PC4 PASS M2-M7 domain regressions");
+                if(nileBuild)
+                {
+                    RiverAllianceTests.CheckAll();
+                    BuildWindows("Builds/Windows-M6-Solo/LUMEN.exe");
+                    RiverAllianceTests.BuildPlayerAt("Builds/Windows-M6-Koop/LUMEN.exe");
+                }
                 EditorSceneManager.OpenScene(Scene);
                 SessionState.SetBool(PlayKey+"OK",false);
                 SessionState.SetBool(PlayKey,true);
@@ -620,11 +633,11 @@ namespace Lumen.Editor
         }
 
         [MenuItem("LUMEN/Build PC-4 Windows x64")]
-        public static void BuildWindows()
+        public static void BuildWindows()=>BuildWindows("Builds/Windows-PC4/LUMEN.exe");
+        static void BuildWindows(string path)
         {
             if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.StandaloneWindows64)
                 throw new InvalidOperationException("Select Windows x64");
-            const string path="Builds/Windows-PC4/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

@@ -21,11 +21,12 @@ namespace Lumen
         double nextMove,nextSave;
         int localSequence,moveX,moveZ;
         bool joining,backgroundWasOn;
-        string address="127.0.0.1",invite;
+        string address="127.0.0.1",invite,lastInvite;
         int partySize=2,recipient,item,units=1;
         public bool InAlliance=>board!=null;
         public int AllianceSeat=>board?.seat??-1;
 
+        partial void BeginAllianceProbe();
         void InitAlliance()
         {
             backgroundWasOn=Application.runInBackground;
@@ -34,6 +35,7 @@ namespace Lumen
             teamSave=new AllianceSave(Application.persistentDataPath,StorageOverride??new FileSaveStorage(),
                 new UnityJsonSerializer(),catalog,stone);
             Lobby();
+            BeginAllianceProbe();
         }
 
         void CloseAlliance()
@@ -47,7 +49,7 @@ namespace Lumen
         {
             guest?.Dispose(); guest=null;
             server?.Dispose(); server=null;
-            Campaign=null; board=null; simTime=0;
+            Campaign=null; board=null; simTime=0; item=0; units=1;
             rules=stone;
             LoadText();
             Present(new FrontRun(stone,0,0),32,9,false);
@@ -67,7 +69,15 @@ namespace Lumen
         {
             server=new AllianceServer(IPAddress.Parse(address),0,teamSave.Version,catalog,stone,founder,
                 resume?.Count??partySize,resume);
-            if(resume!=null) ShowDistrict(resume.District(0),resume.Board(0));
+            lastInvite=null;
+        }
+
+        string Invitation(int seat)=>"PC5/"+address+"/"+server.Port+"/"+server.Key(seat);
+
+        void Rejoin(string code)
+        {
+            invite=code;
+            try { Join(null); } catch(Exception) { NetworkError(); }
         }
 
         void LaunchAlliance()
@@ -146,7 +156,8 @@ namespace Lumen
             bool groupWon=info.won && !first && !board.won;
             bool parcel=Campaign!=null && (Campaign.Parcels.Count!=next.Parcels.Count ||
                 server!=null && !ReferenceEquals(World,next.World));
-            localSequence=first?info.sequence:Math.Max(info.sequence,localSequence);
+            if(first && guest!=null) lastInvite=invite;
+            localSequence=transition?info.sequence:Math.Max(info.sequence,localSequence);
             board=info;
             Campaign=next;
             if(transition || inherited || finished || parcel)

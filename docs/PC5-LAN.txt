@@ -1,0 +1,63 @@
+LUMEN    /    PC-5 und M6    /    Spieltest im privaten LAN
+
+Vor dem Start
+
+  Auf beiden Windows-PCs dasselbe Archiv vollständig entpacken und
+  LUMEN.exe starten. Nur in einem vertrauten privaten Netz spielen.
+  Die Verbindung ist unverschlüsselt. Jede Einladung gilt für genau
+  einen Platz. Einladungen nur direkt an die jeweilige Person geben.
+
+  Eine neue Koop-Partie ersetzt nach Bestätigung die bisherige Gruppe
+  auf dem Host-PC. Um sie zu behalten, „Als Host fortsetzen“ wählen.
+
+Eine neue Gruppe bilden
+
+  1. Host   „Spieler 2“ wählen. „Nur dieser PC“ anklicken, bis die
+            LAN-Adresse des angeschlossenen Netzwerks erscheint.
+            „Neue Partie“ wählen und die eigene Figur erstellen.
+  2. Host   In der Lobby die LAN-Adresse kontrollieren. Für Platz 2
+            „Einladung kopieren“ und die Einladung privat weitergeben.
+  3. Gast   Einladung vollständig kopieren. „Mit Einladung beitreten“
+            wählen und eine eigene Figur erstellen. Beide dürfen die
+            gleiche Kultur wählen. Verschiedene Namen helfen beim Test.
+
+Gemeinsam prüfen
+
+  [ ] Beide sehen die Welt durch die Augen ihrer eigenen Figur.
+      Jede Person kann unabhängig laufen und Aufträge vergeben.
+  [ ] V öffnet die Gruppe. Beim Host steht die Antwortzeit neben
+      dem Gast, beim Gast neben dem Host. Einige Werte festhalten.
+      Die Millisekunden enthalten die Verarbeitung beider Spiele.
+  [ ] Einmal Holz senden und einmal Stein zurückschicken. Der Zielplatz
+      sieht die Menge unter „Zu dir unterwegs“. Nach zwei Spielsekunden
+      trifft die Ware ein. Beim Prüfen die eigene Produktion beachten.
+  [ ] Gast wählt über V „Gruppe verlassen“. Der Host spielt weiter.
+      Gast wählt im selben Fenster „Letzten Platz erneut verbinden“.
+      Figur, Familie und Aufträge prüfen.
+  [ ] Host wählt über V „Sichern und schließen“. Wieder die LAN-Adresse
+      wählen, dann „Als Host fortsetzen“. Bei der gespeicherten Figur
+      eine neue Einladung kopieren. Gast kopiert diese und wählt
+      „Mit Einladung zurückkehren“. Erst wenn alle zurück sind, läuft
+      die Partie weiter.
+
+Niltal im M6-Build
+
+  Nach dem Epochenwechsel Kupfer (orange) und Zinn (blaugrau) mit E
+  abbauen und am Lager mit E abgeben. Alternativ über Tab einen
+  Bewohner damit beauftragen. Im Niltal stehen beide Metalle über V
+  auch für Lieferungen zur Verfügung. C öffnet die eigene Chronik.
+
+Wenn die Verbindung fehlt
+
+  „Nur dieser PC“ erlaubt ausschließlich lokale Gäste. In der Lobby
+  zurückgehen und die LAN-Adresse wählen. Auf beiden PCs dieselbe
+  Spielversion verwenden. Nach jedem Host-Neustart ist eine neue
+  Einladung nötig. Bei mehr als zwei Plätzen auf die übrigen Gäste
+  warten. Keine Einladungen in Fehlerberichte oder Screenshots aufnehmen.
+
+Notizen zum Test
+
+  Verbindung (Kabel oder WLAN)   __________________________________
+  Antwortzeit im Spiel (ms)      __________________________________
+  Auffälligkeiten und Schritte   __________________________________
+                                 __________________________________

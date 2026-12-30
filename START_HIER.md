@@ -1,6 +1,6 @@
 # LUMEN · Einstieg
 
-LUMEN ist ein bestehendes Unity-Projekt. Die Entwicklung wechselt auf Windows und durchgehende Ego-Perspektive. M6 ist abgenommen. Der erste Raumfahrtversuch M7 ruht. Der erste Windows-Versuch hat eine eigene Szene. Die früheren Szenen behalten ihre bisherigen Regeln.
+LUMEN ist ein bestehendes Unity-Projekt für Windows mit durchgehender Ego-Perspektive. PC-5 ist abgenommen. Der [M6-Ausbau für Windows](docs/decisions/016-M6-Niltal-PC.md) verwendet die Solo-Szene von PC-4 und die Koop-Szene von PC-5. Der erste Raumfahrtversuch M7 ruht.
 
 1. Im [README](README.md) den technischen Stand und den lokalen Windows-Dateitest nachlesen.
 2. [Spieldesign](LUMEN_Game_Design_Document.md) und [Entwicklungsplan](LUMEN_Technik_und_Entwicklungsplan.md) vollständig lesen. [Entscheidung 010](docs/decisions/010-PC-Ego.md) ordnet die Änderungen gegenüber älteren Beschlüssen ein.

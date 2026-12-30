@@ -352,6 +352,7 @@ namespace Lumen
             if(page==Page.Start) { if(Press(Key.Enter)) Begin(); return; }
             if(World.Ended) return;
             bool won=World.Peaceful;
+            if(!naming && page==Page.Field && Campaign?.CanReplay==true && Press(Key.C)) { ReplayChronicle(); return; }
             if(!naming && Campaign!=null && Press(Key.J) && page!=Page.Film) Open(page==Page.Family?Page.Field:Page.Family);
             if(!naming && Campaign!=null && Press(Key.K) && page!=Page.Film)
             {

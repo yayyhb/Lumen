@@ -114,15 +114,15 @@ namespace Lumen.Campaign
                 throw new ArgumentException("Unknown leader");
             if(heirs.Length>0 && p.stage!=BondStage.Married) throw new ArgumentException("Missing parents");
             ValidateChildren(heirs,p.leaderId,run.ResidentKey(p.companion),previous,clock,ref serial);
-            int[] count=new int[3];
+            int[] count=new int[run.Camp.Stock.Length];
             var owners=new HashSet<int>();
             foreach(var b in parcels)
             {
-                if(!fallen.Contains(b.owner) || !owners.Add(b.owner) || (uint)b.resource>=3 ||
+                if(!fallen.Contains(b.owner) || !owners.Add(b.owner) || !run.Zone.CanGather(b.resource) ||
                    b.x< -100 || b.x>7300 || b.z< -100 || b.z>4300) throw new ArgumentException("Invalid parcel");
                 count[b.resource]++;
             }
-            for(int i=0;i<3;i++)
+            for(int i=0;i<count.Length;i++)
                 if(count[i]+(run.Load==i?1:0)>run.Camp.Incoming[i]) throw new ArgumentException("Unreserved cargo");
         }
     }

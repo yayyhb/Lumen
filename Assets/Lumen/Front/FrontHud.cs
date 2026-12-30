@@ -74,7 +74,8 @@ namespace Lumen
                 string action=d.ReservedByWorkerId>=0?T("Reserviert","Reserved"):
                     (FrontView.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
                     T("Näher herangehen","Move closer"):T("E   Sammeln","E   Gather");
-                return L.resources[d.ResourceIndex]+"   "+d.Remaining+"    /    "+(World.Load<0?action:T("Zum Lager","Go to the store"));
+                string amount=d.Unlimited?T("Unerschöpflich","Unlimited"):d.Remaining.ToString();
+                return L.resources[d.ResourceIndex]+"   "+amount+"    /    "+(World.Load<0?action:T("Zum Lager","Go to the store"));
             }
             if(aim==Aim.Fighter)
             {
@@ -182,7 +183,12 @@ namespace Lumen
             Text(x,y+68,720,30,T("Freier Bestand    /    Unterwegs","Available    /    In transit"),17,Mint);
             for(int i=0;i<4;i++)
                 Text(x+i*180,y+104,180,35,L.resources[i]+"   "+World.Camp.Free(i)+" / "+World.Camp.Incoming[i],17,Paper);
-            if(rules.Metalwork!=null) Text(x,y+141,720,59,T("Guss    /    1 Holz + 2 Kupfer + 1 Zinn pro Werkzeug","Casting    /    1 wood + 2 copper + 1 tin per tool"),16,Amber);
+            if(Zone.NileSources)
+            {
+                for(int i=4;i<6;i++)
+                    Text(x+(i-4)*360,y+139,360,30,L.resources[i]+"   "+World.Camp.Free(i)+" / "+World.Camp.Incoming[i],17,Mint);
+                Text(x,y+170,720,32,T("Guss    /    1 Holz + 2 Kupfer + 1 Zinn pro Werkzeug","Casting    /    1 wood + 2 copper + 1 tin per tool"),16,Amber);
+            }
             else Text(x,y+155,720,34,T("Werkstatt    ·    1 Holz + 1 Stein pro Werkzeug     /     Gefertigt  ",
                 "Workshop    ·    1 wood + 1 stone per tool     /     Made  ")+World.Camp.ProducedTools,18,Amber);
             var c=Zone.CivilianById(worker);
@@ -198,12 +204,18 @@ namespace Lumen
                 }
             if(c!=null)
             {
-                for(int i=-1;i<3;i++)
-                    if(Button(x+16+173*(i+1),y+306,168,i<0?T("Automatisch","Auto"):L.resources[i],c.PreferredResource==i))
-                        Send(new ZoneCommand{Kind=ZoneCommandKind.AssignWorker,EntityId=c.Id,ResourceIndex=i});
+                int options=Zone.NileSources?6:4;
+                float step=692f/options;
+                for(int i=0;i<options;i++)
+                {
+                    int resource=i==0?-1:ZoneSimulation.GatherResource(i-1);
+                    if(Button(x+16+step*i,y+306,step-5,i==0?T("Auto","Auto"):L.resources[resource],c.PreferredResource==resource))
+                        Send(new ZoneCommand{Kind=ZoneCommandKind.AssignWorker,EntityId=c.Id,ResourceIndex=resource});
+                }
                 string[] jobs=English?new[]{"Idle","Walking","Gathering","Delivering","Picking up","Supplying","Crafting","Returning","Fleeing","Gone"}:
                     new[]{"Bereit","Unterwegs","Sammelt","Liefert","Holt Waren","Versorgt","Fertigt","Rückweg","Flieht","Fort"};
-                Text(x,y+358,720,32,"#"+worker+"    /    "+jobs[(int)c.Task]+(c.Item>=0?"    ·    "+L.resources[c.Item]:""),17,Paper);
+                string detail=c.IsCasting?T("Bronzeguss","Bronze casting"):c.Item>=0?L.resources[c.Item]:"";
+                Text(x,y+358,720,32,"#"+worker+"    /    "+jobs[(int)c.Task]+(detail==""?"":"    ·    "+detail),17,Paper);
             }
             else Text(x,y+306,720,42,T("Wähle einen Bewohner aus.","Choose a worker."),17,Paper);
             if(Button(x+16,y+428,337,T("Speichern","Save"))) { SaveGame(); if(!writeError) Say(T("Gespeichert","Saved")); }

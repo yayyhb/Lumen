@@ -31,7 +31,7 @@ namespace Lumen.Persistence
         {
             var r=json.FromJson<FrontRecord>(disk.ReadAllText(path));
             if(r==null || r.generation<1 || r.checksum!=Hash(r)) throw new InvalidDataException("Damage");
-            if(r.schema!=1 || r.content!=Version) throw new NotSupportedException("Version");
+            if((r.schema!=1 && r.schema!=2) || r.content!=Version) throw new NotSupportedException("Version");
             rev=r.generation;
             return Alliance.Restore(catalog,rules,json.FromJson<AllianceState>(r.payload));
         }
@@ -62,7 +62,7 @@ namespace Lumen.Persistence
         public void Write(Alliance group)
         {
             if(generation==0 && Exists) Load();
-            var r=new FrontRecord{schema=1,content=Version,generation=checked(generation+1),payload=json.ToJson(group.Export())};
+            var r=new FrontRecord{schema=2,content=Version,generation=checked(generation+1),payload=json.ToJson(group.Export())};
             r.checksum=Hash(r);
             var path=file+"."+(r.generation%2);
             disk.WriteTemp(path+".tmp",json.ToJson(r));

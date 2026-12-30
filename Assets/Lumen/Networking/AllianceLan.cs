@@ -16,6 +16,7 @@ namespace Lumen.Networking
         public int protocol;
         public string version,key;
         public bool submit;
+        public int reply;
         public AllianceOrder order;
         public string leader,home,rival;
         public LeaderLook look;
@@ -87,11 +88,12 @@ namespace Lumen.Networking
 
     public sealed class AllianceServer : IDisposable
     {
-        public const int Protocol=51;
+        public const int Protocol=52;
         readonly TcpListener listener;
         readonly string version;
         readonly string[] keys;
         readonly Dynasty[] seats;
+        readonly Alliance saved;
         readonly CampaignCatalog catalog;
         readonly ZoneRules stone;
         readonly List<Peer> clients=new List<Peer>();
@@ -99,13 +101,43 @@ namespace Lumen.Networking
         public int Count=>seats.Length;
         public int Port=>((IPEndPoint)listener.LocalEndpoint).Port;
         public string Key(int seat)=>keys[seat];
+        public bool Resuming=>saved!=null && Group==null;
+        public string Leader(int seat)=>seats[seat]?.World.People.leaderName;
         public bool Online(int seat)=>seat==0 || clients.Exists(p=>p.seat==seat);
+        int ConnectedCount()
+        {
+            int count=1;
+            foreach(var peer in clients) if(peer.seat>0) count++;
+            return count;
+        }
+        public int ResponseMs(int seat)=>clients.Find(p=>p.seat==seat)?.responseMs??0;
 
         sealed class Peer
         {
             public ValleyPipe pipe;
             public int seat=-1,error;
             public double last,next;
+            public int probe,responseMs;
+            public double sent;
+            public bool awaiting;
+
+            public void Measure(AllianceView view,double now)
+            {
+                if(probe==0 || !awaiting && now-sent>=1)
+                {
+                    sent=now;
+                    awaiting=true;
+                    view.probe=++probe;
+                }
+                view.responseMs=responseMs;
+            }
+
+            public void ReceiveReply(int reply,double now)
+            {
+                if(!awaiting || reply!=probe) return;
+                awaiting=false;
+                responseMs=Math.Max(1,(int)Math.Round((now-sent)*1000));
+            }
         }
 
         public AllianceServer(IPAddress address,int port,string version,CampaignCatalog catalog,ZoneRules stone,
@@ -113,11 +145,15 @@ namespace Lumen.Networking
         {
             if(count<2 || count>4 || (resume!=null && resume.Count!=count)) throw new ArgumentException();
             this.version=version; this.catalog=catalog; this.stone=stone;
-            Group=resume;
+            saved=resume;
             keys=new string[count];
             seats=new Dynasty[count];
             seats[0]=resume==null?founder:resume.District(0);
-            for(int i=1;i<count;i++) keys[i]=Guid.NewGuid().ToString("N");
+            for(int i=1;i<count;i++)
+            {
+                seats[i]=resume?.District(i);
+                keys[i]=Guid.NewGuid().ToString("N");
+            }
             listener=new TcpListener(address,port);
             listener.Start(8);
         }
@@ -141,7 +177,7 @@ namespace Lumen.Networking
             if(Group==null)
             {
                 for(int i=1;i<Count;i++) if(!Online(i)) return true;
-                Group=new Alliance(seats);
+                Group=saved??new Alliance(seats);
                 for(int i=1;i<Count;i++) Group.Connect(i,true);
             }
             else Group.Connect(seat,true);
@@ -165,6 +201,7 @@ namespace Lumen.Networking
                         if(message==null) break;
                         if(message.protocol!=Protocol || message.version!=version) throw new IOException("Incompatible");
                         p.last=now;
+                        p.ReceiveReply(message.reply,now);
                         if(p.seat<0)
                         {
                             if(!Welcome(p,message)) throw new IOException("Invitation rejected");
@@ -176,7 +213,9 @@ namespace Lumen.Networking
                         }
                     }
                     if(p.seat<0 || !p.pipe.Free || now<p.next) continue;
-                    var view=Group==null?new AllianceView{error=-1}:AllianceView.For(Group,p.seat);
+                    var view=Group==null?new AllianceView{error=-1,waitingSeat=p.seat,
+                        connected=ConnectedCount(),total=Count}:AllianceView.For(Group,p.seat);
+                    p.Measure(view,now);
                     if(Group!=null) view.error=p.error;
                     p.pipe.Queue(view);
                     p.next=now+(Group==null?.5:.098);
@@ -212,6 +251,11 @@ namespace Lumen.Networking
         readonly Queue<AllianceOrder> orders=new Queue<AllianceOrder>();
         ValleyPipe pipe;
         double last,next;
+        public int ResponseMs {get; private set;}
+        public int WaitingSeat {get; private set;}
+        public int Connected {get; private set;}
+        public int Total {get; private set;}
+        int reply;
         public AllianceClient(IPAddress address,int port,string version,string key,PeopleState profile,double now)
         {
             last=now;
@@ -237,22 +281,34 @@ namespace Lumen.Networking
                 next=now+0.5;
             }
             pipe.Flush();
-            if(pipe.Free && (orders.Count>0 || now>=next))
-            {
-                bool submit=orders.Count>0;
-                pipe.Queue(new AllianceMessage{version=hello.version,protocol=hello.protocol,submit=submit,
-                    order=submit?orders.Dequeue():null});
-                next=now+.5;
-            }
             AllianceView latest=null;
             for(int i=0;i<4;i++)
             {
                 var v=pipe.Read<AllianceView>();
                 if(v==null) break;
                 last=now;
-                if(v.error==-1) continue;
+                if(v.probe>0) reply=v.probe;
+                ResponseMs=v.responseMs;
+                if(v.error==-1)
+                {
+                    WaitingSeat=v.waitingSeat;
+                    Connected=v.connected;
+                    Total=v.total;
+                    continue;
+                }
                 if(latest!=null && latest.error!=0 && v.error==0) v.error=latest.error;
                 latest=v;
+            }
+            // After a zone change the host rejects older revisions without consuming their sequence.
+            if(latest!=null)
+                while(orders.Count>0 && orders.Peek().revision<latest.board.revision) orders.Dequeue();
+            if(pipe.Free && (reply!=0 || orders.Count>0 || now>=next))
+            {
+                bool submit=orders.Count>0;
+                pipe.Queue(new AllianceMessage{version=hello.version,protocol=hello.protocol,submit=submit,
+                    reply=reply,order=submit?orders.Dequeue():null});
+                reply=0;
+                next=now+.5;
             }
             return latest;
         }
