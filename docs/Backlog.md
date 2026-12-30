@@ -37,7 +37,7 @@
 - [x] Crashsichere atomare Persistenz (`SaveManager`, `FileSaveStorage`, `InMemorySaveStorage` mit Fehler-Injektion in 5 Schreibphasen), `.bak`-Rotation, `.corrupt`-Sicherung, Schemamigration `v1 → v2` und getrennte `UserSettings`.
 - [x] `TimelineSession` mit Snapshot-Ring + Befehlslog-Replay, atomarem Rewind, D01a-Epochen-Neustart, D01b-Zonensperre, PvP-Hartabweisung (`ForbiddenInPvp`) und D13-Hintergrundsicherung.
 - [x] M3-HUD-Integration (Fortsetzen, Backup-Recovery-Hinweis, `Flux`-Tab mit Reichweiten-Upgrade und Kosten-Vorschau/Bestätigung) und vollständige M3-Testsuite ([M3-Prüfbericht](test-reports/M3.md)).
-- [ ] M3/M4-Stand als Android-APK bauen und App-Wechsel, Fortsetzen, Rewind, Zonenwechsel sowie Vermächtnis-Rückbesuch im AVD und auf Zielhardware prüfen.
+- [x] M3/M4-Stand als Android-APK (`Builds/Android/LUMEN-M4.apk`) gebaut und im AVD (`Small_Phone`, API 36, `-gpu host`) geprüft (Lobby, DE/EN, Zonenstart, `Flux`-Tab, D13-Hintergrundspeicher + `.bak`-Rotation, Kaltstart mit **Spielstand fortsetzen**); Test auf physischer Android-Zielhardware noch offen.
 - [x] M3 vom Auftraggeber bestätigt (29.12.2026); Entscheidung **D04** (Übergabezeitpunkt, 25 %-Reserve in aktiver Spielzeit, Timeline-gebundene Legacy-Lieferungen) in [ADR 007](decisions/007-Legacy-Campaign.md) festgehalten.
 
 ## M4 · Zweite Zone, Expedition, Vermächtnis & Epochenwechsel
@@ -46,8 +46,11 @@
 - [x] Reduziertes Hintergrundmodell (`LegacySettlementState`) in reiner C#-Domäne mit realen Arbeitern/Vorkommen, D04b-Sicherheitsreserve (`25 %`), echtem Überschuss-Export ohne Defizitstrafe oder Pflichtalarm und striktem Ausschluss paralleler Voll-/Aggregatsimulation.
 - [x] `CampaignSession` mit Zone-2-Freischaltung, atomarem Expeditionstransfer inkl. Kapazitätsprüfung/Überlauf-Erstattung, D04a-Abreise, freiwilligem Rückbesuch, D04c-Zeitreise-Rollback laufender Lieferungen, Epochenwechsel-Gate (Pflichtzonensiege **und** Schlüsseltechnologien) sowie Chronik-Wiederholung.
 - [x] M4-HUD-Integration in `ZonePrototype.cs` (Zonenauswahl, Vermächtnis-Abreise & -Rückbesuch, Epochenwechsel-Schaltfläche, Film-Platzhalter-Modal mit Überspringen/Chronik, DE/EN-Lokalisierung) und vollständige Testsuite ([M4-Prüfbericht](test-reports/M4.md)).
-- [ ] M4-Stand als Android-APK bauen und auf AVD sowie Zielhardware prüfen.
-- [ ] M4 vom Auftraggeber abnehmen und vor M5 (Koop-Netzwerk) Entscheidung **D06** klären.
+- [x] M4-Stand als Android-APK (`Builds/Android/LUMEN-M4.apk`) gebaut und im AVD (`Small_Phone`, API 36, `-gpu host`) verifiziert; Prüfung auf physischer Zielhardware bleibt offen.
+- [x] [D06](decisions/008-Coop.md) geklärt und M5 gestartet. Der Host prüft getrennte Zivilisationen, Lieferungen, Wiederbeitritt, Sieg und gemeinsame Zeitreise.
+- [ ] M5 im LAN zwischen zwei Geräten testen. Latenz, Paketverlust, Hintergrundwechsel, Wiederbeitritt und Host-Neustart messen.
+- [ ] M5 um individuelle Expeditionen, Schlüsseltechnologien und gemeinsamen Übergang in die nächste M4-Zone ergänzen. 3D-Karte und Sicht pro Gast prüfen.
+- [ ] Vor öffentlichem Netzbetrieb Einladungsschutz, Transportverschlüsselung, Versionsabgleich und robuste Wiederherstellung beschädigter Speicherstände prüfen.
 
 | Fall | Eingabe | Erwartung |
 |---|---|---|
@@ -66,4 +69,4 @@ D09 vor Gerätebewertung und D13 vor Hintergrundwechsel entscheiden.
 
 Sobald Apple-Hardware bereitsteht, iOS Build Support für die Projektversion ergänzen, lokale Xcode-Toolchain und Signierung auf einem Mac prüfen und die Gerätefälle für iOS nachholen. Bis dahin Plattformzugriffe von der gemeinsamen C#-Simulation trennen. Die ersten Geräteprüfungen erfolgen auf Android.
 
-M2 benötigt D03 zur Eroberung, M3 D01 zu Neustart und Zeitreise, M4 D04 zu Vermächtnis und Exporten (alle entschieden). Vor M5 D06 zum Koop-Verhalten entscheiden. Alle weiteren Entscheidungen stehen im [GDD, Abschnitt 18](../LUMEN_Game_Design_Document.md).
+D03 zur Eroberung, D01 zu Neustart und Zeitreise, D04 zu Vermächtnis und Exporten sowie D06 zum Koop-Verhalten sind entschieden. Alle weiteren Entscheidungen stehen im [GDD, Abschnitt 18](../LUMEN_Game_Design_Document.md).

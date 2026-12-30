@@ -11,7 +11,7 @@ using Lumen.Campaign;
 
 namespace Lumen
 {
-    public sealed class ZonePrototype : MonoBehaviour
+    public sealed partial class ZonePrototype : MonoBehaviour
     {
         public CampaignSession Campaign { get; private set; }
         public TimelineSession Session { get; private set; }
@@ -223,6 +223,7 @@ namespace Lumen
         // D13: Automatic offline save + simulation halt on background/quit; no playable pause button.
         void OnApplicationPause(bool paused)
         {
+            if (paused) SaveCoop();
             if (Session == null || !ZoneStarted) return;
             if (paused) Session.OnAppBackground();
             else Session.OnAppResume();
@@ -230,6 +231,7 @@ namespace Lumen
 
         void OnApplicationFocus(bool hasFocus)
         {
+            if (!hasFocus) SaveCoop();
             if (Session == null || !ZoneStarted) return;
             if (!hasFocus) Session.OnAppBackground();
             else Session.OnAppResume();
@@ -237,13 +239,15 @@ namespace Lumen
 
         void OnApplicationQuit()
         {
+            SaveCoop();
             if (Session != null && ZoneStarted) Session.OnAppBackground();
         }
 
-        void OnDestroy() => CleanupView();
+        void OnDestroy() { CloseCoop(); CleanupView(); }
 
         void Update()
         {
+            if (coopMenu) { UpdateCoop(); return; }
             if (!ZoneStarted || Session == null || Sim == null) return;
             if (Session.LifecycleHalted) return;
 
@@ -601,7 +605,8 @@ namespace Lumen
             var oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(new Vector3(safe.x, Screen.height - safe.yMax, 0), Quaternion.identity, Vector3.one * Scale);
 
-            if (!ZoneStarted) DrawPreZoneLobby();
+            if (coopMenu) DrawCoop();
+            else if (!ZoneStarted) DrawPreZoneLobby();
             else DrawZoneHud();
 
             GUI.matrix = oldMatrix;
@@ -616,6 +621,7 @@ namespace Lumen
             }
 
             DrawPanel(new Rect(8, 8, 220, 42), L.title, true, 18);
+            if (DrawButton(new Rect(W - 235, 8, 153, 42), english ? "Co-op LAN · M5" : "Koop LAN · M5")) coopMenu=true;
             int lobbyFlux = Campaign != null ? Campaign.Meta.Balance
                 : (initialLoad != null && initialLoad.Envelope != null ? initialLoad.Envelope.meta.fluxBalance : 0);
             DrawPanel(new Rect(236, 8, 120, 42), $"{L.ui.flux}: {lobbyFlux}", false, 15);

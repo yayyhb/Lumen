@@ -1,6 +1,17 @@
 # LUMEN
 
-M1 bis M4 laufen im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0; M0 (Android Build Support, SDK, NDK, OpenJDK) ist eingerichtet und geprüft. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel (M1- und M2-APKs im Android-Studio-AVD verifiziert). iOS folgt später.
+M1 bis M4 laufen im Windows-Editor mit Unity 6000.7.1f1 und URP 17.7.0; M0 (Android Build Support, SDK, NDK, OpenJDK) ist eingerichtet und geprüft. Die [Unity-Vorlage](docs/Unity-Template-License.md) liefert die Ausgangsszene. Android ist das erste Geräteziel (M1-, M2- und M4-APKs im Android-Studio-AVD verifiziert). iOS folgt später.
+
+## M5 · Koop im lokalen Netz testen
+
+In [StoneAgeZoneM2](Assets/Scenes/StoneAgeZoneM2.unity) in der Lobby **Koop LAN · M5** öffnen. Nur in einem vertrauenswürdigen Netz verwenden. Die Übertragung über UDP 43752 ist unverschlüsselt.
+
+1. Der Host wählt zwei bis vier Spieler, ein bis vier Gegner, Schwierigkeit und einen freien Speicherplatz. **Host starten** öffnet die Sitzung. Bei einem belegten Platz lädt **Host fortsetzen** die gespeicherte Partie mit ihren bisherigen Einstellungen.
+2. Der Host kopiert für jeden Gast dessen eigene Einladung und teilt ihm zusätzlich seine lokale IPv4-Adresse mit. Gäste tragen beides ein und wählen **Beitreten**. Die Zone startet, sobald alle verbunden sind.
+3. Oben eine Ware auswählen, den Empfänger mit **→ P…** wechseln und eine Einheit senden. Die Bauknöpfe nutzen den ersten freien Bauplatz. Die Gebietstasten schicken die eigene Armee in einen der acht Sektoren.
+4. Nach Gastverlust dieselbe Einladung erneut verwenden. Nach einem Neustart des Hosts den bisherigen Speicherplatz laden und neue Einladungen verteilen. Solo-Spielstände bleiben getrennt.
+
+Der Prototyp hat eine eigene Bedienoberfläche. Der gemeinsame Aufbruch endet aktuell mit der Bestätigung. Individuelle Expeditionen in die nächste Zone folgen noch. [Entscheidung D06](docs/decisions/008-Coop.md) · [M5-Prüfbericht](docs/test-reports/M5.md)
 
 ## M2/M3/M4 spielen (KI, Kampf, Flux, zweite Zone, Vermächtnis & Epochenwechsel)
 

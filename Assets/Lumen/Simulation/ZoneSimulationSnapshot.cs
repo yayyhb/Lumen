@@ -118,8 +118,8 @@ namespace Lumen.Simulation
             var secOwners = new int[sectors.Length];
             for (int i = 0; i < sectors.Length; i++) secOwners[i] = (int)sectors[i].Owner;
 
-            var visMaps = new string[2];
-            for (int fi = 0; fi < 2; fi++)
+            var visMaps = new string[factions.Length];
+            for (int fi = 0; fi < factions.Length; fi++)
             {
                 var sb = new StringBuilder(CellCount);
                 for (int c = 0; c < CellCount; c++) sb.Append((char)('0' + (int)visibility[fi][c]));
@@ -142,8 +142,8 @@ namespace Lumen.Simulation
                 };
             }
 
-            var facDtos = new FactionStateDto[2];
-            for (int fi = 0; fi < 2; fi++)
+            var facDtos = new FactionStateDto[factions.Length];
+            for (int fi = 0; fi < factions.Length; fi++)
             {
                 var f = factions[fi];
                 facDtos[fi] = new FactionStateDto
@@ -253,14 +253,15 @@ namespace Lumen.Simulation
             };
         }
 
-        public static ZoneSimulation RestoreFromSnapshot(ZoneRules rules, ZoneSimulationDto dto)
+        public static ZoneSimulation RestoreFromSnapshot(ZoneRules rules, ZoneSimulationDto dto, int players=1, int enemies=1)
         {
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             if (dto == null) throw new ArgumentNullException(nameof(dto));
 
             ulong seed = ParseHex(dto.seedHex);
             ulong rngState = ParseHex(dto.rngStateHex);
-            var sim = new ZoneSimulation(rules, (DifficultyLevel)dto.difficulty, (AiPersonality)dto.enemyPersonality, seed);
+            var sim = new ZoneSimulation(rules, (DifficultyLevel)dto.difficulty, (AiPersonality)dto.enemyPersonality, seed,
+                players, enemies);
 
             sim.rng = new DeterministicRng(rngState);
             sim.Tick = dto.tick;
@@ -276,9 +277,9 @@ namespace Lumen.Simulation
             for (int i = 0; i < sim.sectors.Length; i++)
                 sim.sectors[i].Owner = (FactionId)dto.sectorOwners[i];
 
-            if (dto.visibilityMaps == null || dto.visibilityMaps.Length != 2)
+            if (dto.visibilityMaps == null || dto.visibilityMaps.Length != sim.factions.Length)
                 throw new ArgumentException("Invalid visibilityMaps in snapshot.");
-            for (int fi = 0; fi < 2; fi++)
+            for (int fi = 0; fi < sim.factions.Length; fi++)
             {
                 string map = dto.visibilityMaps[fi];
                 if (map == null || map.Length != CellCount)
@@ -300,9 +301,9 @@ namespace Lumen.Simulation
                 }
             }
 
-            if (dto.factions == null || dto.factions.Length != 2)
+            if (dto.factions == null || dto.factions.Length != sim.factions.Length)
                 throw new ArgumentException("Invalid factions in snapshot.");
-            for (int fi = 0; fi < 2; fi++)
+            for (int fi = 0; fi < sim.factions.Length; fi++)
             {
                 var src = dto.factions[fi];
                 var dst = sim.factions[fi];
@@ -414,7 +415,7 @@ namespace Lumen.Simulation
             }
 
             var store = PrimaryStoreOf(faction);
-            int spawnCell = store != null ? DoorOf(store.Cell) : NearestLane(sectors[faction == FactionId.Player ? 0 : 5].CenterCell);
+            int spawnCell = store != null ? DoorOf(store.Cell) : NearestLane(sectors[HomeSector(faction)].CenterCell);
             for (int w = 0; w < extraWorkers; w++)
             {
                 if (ActiveCivilianCount(faction) >= Rules.populationLimit) break;

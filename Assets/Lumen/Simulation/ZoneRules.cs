@@ -4,7 +4,7 @@ using Lumen.Progression;
 
 namespace Lumen.Simulation
 {
-    public enum FactionId { None = -1, Player = 0, Enemy = 1 }
+    public enum FactionId { None = -1, Player = 0, Enemy = 1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7 }
     public enum DifficultyLevel { Relaxed = 0, Normal = 1, Challenging = 2, Master = 3 }
     public enum AiPersonality { Expansionist = 0, Defensive = 1, Economic = 2, Tactician = 3 }
     public enum FormationType { Line = 0, Wedge = 1, Block = 2, Defensive = 3 }

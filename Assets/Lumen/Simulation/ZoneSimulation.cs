@@ -137,6 +137,7 @@ namespace Lumen.Simulation
         }
     }
 
+    [Serializable]
     public sealed class ZoneCommand
     {
         public FactionId Actor;
@@ -253,8 +254,13 @@ namespace Lumen.Simulation
         public IReadOnlyList<CombatUnit> Fighters => fighters;
         public IReadOnlyList<ZoneEvent> Events => events;
 
-        public ZoneSimulation(ZoneRules rules, DifficultyLevel difficulty, AiPersonality enemyPersonality, ulong seed = 42UL)
+        public ZoneSimulation(ZoneRules rules, DifficultyLevel difficulty, AiPersonality enemyPersonality, ulong seed = 42UL,
+            int players = 1, int enemies = 1)
         {
+            if (players < 1 || players > 4 || enemies < 1 || enemies > 4)
+                throw new ArgumentOutOfRangeException("Team size");
+            PlayerCount = players;
+            EnemyCount = enemies;
             Rules = rules ?? throw new ArgumentNullException(nameof(rules));
             Rules.Validate();
             ResearchGraph = new ResearchGraph(Rules.techs);
@@ -263,17 +269,20 @@ namespace Lumen.Simulation
             Seed = seed;
             rng = new DeterministicRng(seed);
 
-            factions = new[]
+            factions = new FactionState[players + enemies];
+            visibility = new VisibilityState[factions.Length][];
+            for (int i=0; i<factions.Length; i++)
             {
-                new FactionState(FactionId.Player, Rules.startStock, ResearchGraph),
-                new FactionState(FactionId.Enemy, Rules.startStock, ResearchGraph)
-            };
-
-            visibility = new[]
+                factions[i] = new FactionState((FactionId)i, Rules.startStock, ResearchGraph);
+                visibility[i] = new VisibilityState[CellCount];
+            }
+            if (factions.Length > 2)
             {
-                new VisibilityState[CellCount],
-                new VisibilityState[CellCount]
-            };
+                sectors = new SectorState[8];
+                SetupTeamMap();
+                RecomputeVisibility();
+                return;
+            }
 
             // 6 symmetric sectors (3 columns x 2 rows)
             sectors = new[]
@@ -336,7 +345,7 @@ namespace Lumen.Simulation
         }
 
         public FactionState Faction(FactionId id) => factions[(int)id];
-        public FactionId Other(FactionId id) => id == FactionId.Player ? FactionId.Enemy : FactionId.Player;
+        public FactionId Other(FactionId id) => IsHuman(id) ? FactionId.Enemy : FactionId.Player;
         public int CapacityOf(FactionId id) => Rules.baseCapacity + Faction(id).Research.TotalCapacityBonus();
         public VisibilityState VisibilityAt(FactionId id, int cell) => visibility[(int)id][cell];
 
@@ -492,7 +501,7 @@ namespace Lumen.Simulation
         public ZoneResult ValidateBuild(FactionId actor, BuildingKind kind, int cell)
         {
             if (Outcome != ZoneOutcome.Ongoing) return ZoneResult.ZoneEnded;
-            if (actor != FactionId.Player && actor != FactionId.Enemy) return ZoneResult.WrongOwner;
+            if (!Exists(actor) || Eliminated(actor)) return ZoneResult.WrongOwner;
             var cost = Rules.BuildingCost(kind);
             if (cost == null) return ZoneResult.Invalid;
             if (!Plot(cell)) return ZoneResult.BadSite;
@@ -514,6 +523,7 @@ namespace Lumen.Simulation
                 }
                 else if (secOwner != actor)
                 {
+                    if (!Hostile(actor, secOwner)) return ZoneResult.WrongTerritory;
                     // Can build military outpost in contested/cleared enemy sector if own fighter present and no enemy fighters.
                     if (ActiveFightersInSector(actor, secId) == 0 || ActiveFightersInSector(secOwner, secId) > 0)
                         return ZoneResult.WrongTerritory;
@@ -534,7 +544,7 @@ namespace Lumen.Simulation
         {
             if (cmd == null) return ZoneResult.Invalid;
             if (Outcome != ZoneOutcome.Ongoing) return ZoneResult.ZoneEnded;
-            if (cmd.Actor != FactionId.Player && cmd.Actor != FactionId.Enemy) return ZoneResult.WrongOwner;
+            if (!Exists(cmd.Actor) || Eliminated(cmd.Actor)) return ZoneResult.WrongOwner;
 
             ZoneResult res;
             switch (cmd.Kind)
@@ -649,7 +659,7 @@ namespace Lumen.Simulation
 
             var target = FighterById(targetEntityId);
             if (target == null || target.State != UnitState.Active) return ZoneResult.Invalid;
-            if (target.Owner == actor) return ZoneResult.WrongOwner;
+            if (!Hostile(actor, target.Owner)) return ZoneResult.WrongOwner;
             if (VisibilityAt(actor, target.Cell) != VisibilityState.Visible) return ZoneResult.NotVisible;
 
             return ExecuteUnitOrder(actor, unitIds, UnitOrder.Attack, target.Cell, target.Id, null);
@@ -689,7 +699,7 @@ namespace Lumen.Simulation
             if (order == UnitOrder.Retreat)
             {
                 var home = PrimaryStoreOf(actor);
-                anchor = home != null ? DoorOf(home.Cell) : NearestLane(sectors[actor == FactionId.Player ? 0 : 5].CenterCell);
+                anchor = home != null ? DoorOf(home.Cell) : NearestLane(sectors[HomeSector(actor)].CenterCell);
             }
 
             for (int i = 0; i < selected.Count; i++)
@@ -1014,7 +1024,7 @@ namespace Lumen.Simulation
                     {
                         var explicitTarget = FighterById(u.TargetUnitId);
                         if (explicitTarget != null && explicitTarget.State == UnitState.Active &&
-                            explicitTarget.Owner != u.Owner &&
+                            Hostile(u.Owner, explicitTarget.Owner) &&
                             VisibilityAt(u.Owner, explicitTarget.Cell) == VisibilityState.Visible)
                         {
                             enemy = explicitTarget;
@@ -1111,7 +1121,7 @@ namespace Lumen.Simulation
             for (int i = 0; i < fighters.Count; i++)
             {
                 var other = fighters[i];
-                if (other.Owner == unit.Owner || other.State != UnitState.Active) continue;
+                if (!Hostile(unit.Owner, other.Owner) || other.State != UnitState.Active) continue;
                 if (VisibilityAt(unit.Owner, other.Cell) != VisibilityState.Visible) continue;
                 int d = Manhattan(unit.Cell, other.Cell);
                 if (d <= maxRange && (d < bestDist || (d == bestDist && (best == null || other.Id < best.Id))))
@@ -1135,7 +1145,7 @@ namespace Lumen.Simulation
 
         void RecomputeVisibility()
         {
-            for (int fi = 0; fi < 2; fi++)
+            for (int fi = 0; fi < factions.Length; fi++)
             {
                 var grid = visibility[fi];
                 for (int c = 0; c < CellCount; c++)
@@ -1167,7 +1177,7 @@ namespace Lumen.Simulation
                 for (int i = 0; i < fighters.Count; i++)
                 {
                     var u = fighters[i];
-                    if (u.Owner == FactionId.Enemy && u.State == UnitState.Active &&
+                    if (Hostile(FactionId.Player,u.Owner) && u.State == UnitState.Active &&
                         VisibilityAt(FactionId.Player, u.Cell) == VisibilityState.Visible)
                     {
                         EnemySightingAlerted = true;
@@ -1202,10 +1212,14 @@ namespace Lumen.Simulation
                 var sec = sectors[s];
                 if (sec.Owner == FactionId.None) continue;
                 var defender = sec.Owner;
-                var attacker = Other(defender);
                 if (ActiveFightersInSector(defender, s) > 0) continue;
-                if (ActiveFightersInSector(attacker, s) > 0 || HasMilitaryOutpostInSector(attacker, s))
-                    CaptureSector(s, attacker);
+                foreach (var attacker in factions)
+                    if (Hostile(defender, attacker.Id) && (ActiveFightersInSector(attacker.Id, s) > 0 ||
+                        HasMilitaryOutpostInSector(attacker.Id, s)))
+                    {
+                        CaptureSector(s, attacker.Id);
+                        break;
+                    }
             }
         }
 
@@ -1307,6 +1321,7 @@ namespace Lumen.Simulation
         void EvaluateOutcome()
         {
             if (Outcome != ZoneOutcome.Ongoing) return;
+            if (factions.Length > 2) { EvaluateTeams(); return; }
 
             bool enemyDefeated = ActiveFighterCount(FactionId.Enemy) == 0 && !HasHqOrMilitaryBuilding(FactionId.Enemy);
             bool playerDefeated = ActiveFighterCount(FactionId.Player) == 0 && !HasHqOrMilitaryBuilding(FactionId.Player);
@@ -1361,12 +1376,12 @@ namespace Lumen.Simulation
                 if (sectors[s].Owner == faction) obs.OwnedSectors.Add(s);
                 else if (sectors[s].Owner == FactionId.None && IsAdjacentToOwnedSector(faction, s))
                     obs.AdjacentNeutralSectors.Add(s);
-                else if (sectors[s].Owner != FactionId.None && IsAdjacentToOwnedSector(faction, s))
+                else if (Hostile(faction,sectors[s].Owner) && IsAdjacentToOwnedSector(faction, s))
                     obs.AdjacentEnemySectors.Add(s);
 
                 if (VisibilityAt(faction, sectors[s].CenterCell) == VisibilityState.Unexplored)
                     obs.UnexploredSectorCenters.Add(sectors[s].CenterCell);
-                else if (sectors[s].Owner != FactionId.None && sectors[s].Owner != faction)
+                else if (Hostile(faction,sectors[s].Owner))
                     obs.KnownEnemySectorCenters.Add(sectors[s].CenterCell);
             }
 
@@ -1374,7 +1389,7 @@ namespace Lumen.Simulation
             {
                 var b = buildings[i];
                 if (b.Owner == faction) obs.OwnBuildings.Add(b);
-                else if (b.Owner != FactionId.None && VisibilityAt(faction, b.Cell) == VisibilityState.Visible)
+                else if (Hostile(faction,b.Owner) && VisibilityAt(faction, b.Cell) == VisibilityState.Visible)
                     obs.VisibleEnemyBuildings.Add(b);
             }
 
@@ -1383,7 +1398,7 @@ namespace Lumen.Simulation
                 var u = fighters[i];
                 if (u.State != UnitState.Active) continue;
                 if (u.Owner == faction) obs.OwnFighters.Add(u);
-                else if (VisibilityAt(faction, u.Cell) == VisibilityState.Visible)
+                else if (Hostile(faction,u.Owner) && VisibilityAt(faction, u.Cell) == VisibilityState.Visible)
                     obs.VisibleEnemyFighters.Add(u);
             }
 
@@ -1403,7 +1418,7 @@ namespace Lumen.Simulation
             Mix((long)Outcome);
             Mix((long)rng.State);
             for (int i = 0; i < sectors.Length; i++) Mix((long)sectors[i].Owner);
-            for (int fi = 0; fi < 2; fi++)
+            for (int fi = 0; fi < factions.Length; fi++)
             {
                 var f = factions[fi];
                 for (int r = 0; r < 4; r++) { Mix(f.Stock[r]); Mix(f.Reserved[r]); Mix(f.Incoming[r]); }
