@@ -124,24 +124,66 @@ namespace Lumen.Editor
                 }
                 if(w.Zone.Tick<atTick+5) return;
                 Check(p.PanelOpen && w.Zone.Tick>atTick,"clock during dialogue");
+                if(phase==2)
+                {
+                    var siblings=WithHeir(Married());
+                    foreach(string name in new[]{"Alva","Lea"})
+                        Check(siblings.WelcomeChild(siblings.World.LeaderId,name,true),"add "+name);
+                    p.SendMessage("Commit",siblings);
+                    void PressKey(Key key)
+                    {
+                        InputSystem.Update();
+                        InputState.Change(keyboard,new KeyboardState(key));
+                        keyboard.MakeCurrent();
+                        p.SendMessage("InputFrame",.05f);
+                        InputSystem.Update();
+                        InputState.Change(keyboard,new KeyboardState());
+                        p.SendMessage("InputFrame",.01f);
+                    }
+                    PressKey(Key.J);
+                    p.SendMessage("EditChildName");
+                    foreach(char letter in "Julika") keyboard.OnTextInput(letter);
+                    PressKey(Key.J);
+                    PressKey(Key.K);
+                    PressKey(Key.L);
+                    p.SendMessage("ConfirmChild");
+                    Check(p.English && p.Campaign.Children.Count==4 && p.Campaign.Children[3].name=="Julika",
+                        "custom child name, no hotkeys");
+                    PressKey(Key.K);
+                    Check(p.ViewingTree && GameObject.Find("Child Lea")!=null,"K opens tree and sibling exists");
+                    atTick=p.World.Zone.Tick;
+                    phase++;
+                    return;
+                }
+                Check(p.ViewingTree && p.Campaign.Children.Count==4,"tree during active simulation");
                 p.SendMessage("OnApplicationFocus",false);
                 var store=new DynastySave(Application.persistentDataPath,p.StorageOverride,new UnityJsonSerializer(),Catalog(),Rules());
                 var restored=store.Load(out var snapshot);
-                Check(snapshot.english && restored.World.Zone.Tick==w.Zone.Tick &&
+                Check(snapshot.english && restored.World.Zone.Tick==w.Zone.Tick && restored.Children.Count==4 &&
                     JsonUtility.ToJson(w.People)==JsonUtility.ToJson(restored.World.People),"focus snapshot");
                 p.SendMessage("OnApplicationFocus",true);
+                p.SendMessage("InputFrame",.01f);
+                var fatal=Encounter(WithHeir(Married()));
+                p.SendMessage("Commit",fatal);
+                Check(GameObject.Find("Heir Eno")!=null,"heir in village");
+                p.SendMessage("InputFrame",.11f);
+                Check(p.World.People.leaderName=="Eno" && p.Campaign.Generation==2 &&
+                    GameObject.Find("Heir Eno")==null && !p.PanelOpen,"take control in scene");
+                var death=Encounter(Married());
+                p.SendMessage("Commit",death);
+                p.SendMessage("InputFrame",.11f);
+                Check(p.PanelOpen && p.World.Health==0,"death panel");
+                p.SendMessage("Begin");
+                Check(!p.PanelOpen && p.World.People.attempt==2,"restart in scene");
                 var nile=Journey();
-                var scene=new GameObject("Nile test");
-                GameObject.Find("PC2 Valley").SetActive(false);
-                var v=new FrontView(scene.transform,Camera.main,nile.World);
-                Camera.main.transform.SetPositionAndRotation(FrontView.Feet(nile.World)+Vector3.up*1.63f,Quaternion.Euler(8,26,0));
-                v.Sync(1,BuildingKind.None,-1,false,new System.Collections.Generic.HashSet<int>(),-1);
-                Check(GameObject.Find("Nile")!=null,"nile art");
+                p.SendMessage("Commit",nile);
+                Check(GameObject.Find("Nile")!=null && GameObject.Find("Family Ari")!=null &&
+                    p.PanelOpen && p.Campaign.ShowFilm && p.World.People.leaderName=="Eno","Nile family and film");
+                p.SendMessage("EndFilm");
+                Check(!p.PanelOpen && !store.Load(out _).ShowFilm,"dismissed film persists");
                 Preview(Camera.main,"nile");
-                v.Dispose();
-                UnityEngine.Object.Destroy(scene);
                 Check(!loggedError,"scene errors");
-                Debug.Log("PC4 PASS PlayMode 3D studio, family panel, time, language, focus snapshot, Nile camera");
+                Debug.Log("PC4 PASS PlayMode 3D studio, family tree, siblings, time, language, focus, succession, retry, Nile elder and film");
                 SessionState.SetBool(PlayKey+"OK",true);
             }
             catch(Exception e) { Debug.LogException(e); }
@@ -206,10 +248,10 @@ namespace Lumen.Editor
 
         static Dynasty WithHeir(Dynasty d)
         {
-            var s=d.Export();
-            s.family.heirs=new[]{new Successor{id=d.World.LeaderId+1,parent=d.World.LeaderId,
-                otherParent=d.World.ResidentKey(d.World.Companion),name="Eno",cell=ZoneSimulation.Id(4,2),look=new LeaderLook{iris=4}}};
-            return Restore(s);
+            int who=d.World.LeaderId;
+            Check(!d.WelcomeChild(who-1,"Eno",false) && !d.WelcomeChild(who,"",false) &&
+                d.WelcomeChild(who,"Eno",false) && d.Growing && !d.WelcomeChild(who,"eno",true),"unique child");
+            return Restore(d.Export());
         }
 
         // Outcome fixture for exhaustive gate and transaction cases. PC-2 covers the live battle.
@@ -240,6 +282,9 @@ namespace Lumen.Editor
                 nile.World.LeaderId==high.Heir.id && nile.World.People.look.iris==4 && nile.World.People.leaderName=="Eno" &&
                 nile.World.Camp.Stock[4]==12 && nile.World.Camp.Stock[5]==6 && nile.ShowFilm,"bronze handover");
             Check(nile.PrepareTravel(high.Plan(),0,0)==null && nile.History.Count==1,"no duplicate advance");
+            Check(nile.Elder.timeJump && nile.Elder.before==high.World.LeaderId && nile.Elder.from=="Ari" &&
+                JsonUtility.ToJson(nile.Elder.appearance)==JsonUtility.ToJson(high.World.People.look) &&
+                nile.World.Zone.ActiveCivilianCount(FactionId.Player)==3,"same elder without extra workers");
             return nile;
         }
 
@@ -249,6 +294,8 @@ namespace Lumen.Editor
             TestLiveRoute();
             TestDeath();
             TestRetry();
+            TestChildhood();
+            TestFamilySave();
             var d=Married();
             Check(d.Gate()==TravelStatus.NeedVictory && d.PrepareTravel(d.Plan(),0,0)==null,"no skipping battle");
             var first=Won(d,false);
@@ -338,6 +385,92 @@ namespace Lumen.Editor
             Debug.Log("PC4 PASS two live victories, research after victory and missing heir gate");
         }
 
+        static void TestFamilySave()
+        {
+            var disk=new InMemorySaveStorage();
+            var save=new DynastySave("tree",disk,new UnityJsonSerializer(),Catalog(),Rules());
+            var old=Journey().Export();
+            foreach(var family in new[]{old.family,old.entryFamily})
+            {
+                family.history[0].children=null;
+                family.history[0].partner=null;
+            }
+            var record=new FrontRecord{schema=1,generation=1,content="pc4-1/"+Catalog().Data.contentVersion+"/"+Rules().contentVersion,
+                payload=JsonUtility.ToJson(new DynastySnapshot{campaign=old})};
+            record.checksum=SaveManager.ComputeFnv1a64Hex("1|1|"+record.content+"|"+record.payload);
+            string path=Path.Combine("tree","lumen_pc4.1");
+            string raw=JsonUtility.ToJson(record);
+            disk.SetRaw(path,raw);
+            var migrated=save.Load(out _);
+            Check(migrated.History[0].children.Single().id==migrated.World.LeaderId &&
+                migrated.Export().entryFamily.history[0].children.Single().name=="Eno","legacy tree");
+            save.Write(migrated,0,9,false);
+            Check(disk.ReadAllText(path)==raw && save.Load(out _).History[0].children.Length==1,"migration preserves original slot");
+            var d=WithHeir(Married());
+            foreach(string name in new[]{"Alva","Lea","Sami","Robin"})
+                Check(d.WelcomeChild(d.World.LeaderId,name,true),"sibling "+name);
+            save.Write(d,0,9,false);
+            var restored=save.Load(out _);
+            Check(restored.Children.Count==5 && restored.Children.Select(c=>c.id).Distinct().Count()==5 &&
+                restored.Children.Select(c=>c.cell).Distinct().Count()==5 &&
+                restored.World.Zone.ActiveCivilianCount(FactionId.Player)==3,"siblings after load");
+            var invalid=restored.Export();
+            invalid.family.heirs[1].id=invalid.family.heirs[0].id;
+            try { Restore(invalid); Check(false,"duplicate child"); } catch(ArgumentException) { }
+            Check(restored.Children[0].id!=restored.Children[1].id,"tree copy");
+            var first=Won(restored);
+            var high=Won(first.PrepareTravel(first.Plan(),0,0));
+            Check(high.Children.Count==5 && high.Children.Select(c=>c.id).SequenceEqual(first.Children.Select(c=>c.id)),
+                "all children travel to highland");
+            string partner=high.World.Person(high.World.Companion).Name;
+            var nile=high.PrepareTravel(high.Plan(),0,0);
+            save.Write(nile,0,9,false);
+            var persisted=save.Load(out _);
+            Check(persisted.Children.Count==0 && persisted.History.Single().children.Length==5 &&
+                persisted.History[0].partner==partner && persisted.World.LeaderId==high.Heir.id &&
+                persisted.History[0].children[4].name=="Robin","all siblings and both parents survive epoch transfer");
+            Debug.Log("PC4 PASS five children, independent IDs, positions, snapshot validation and old save migration");
+        }
+
+        static void TestChildhood()
+        {
+            var start=Start();
+            Check(!start.WelcomeChild(start.World.LeaderId,"Eno",false),"marriage required");
+            var d=Won(WithHeir(Married()));
+            for(int i=1;i<Dynasty.ChildhoodSeconds*d.World.Zone.Rules.tickHz;i++) d.Step();
+            Check(d.Growing,"still young");
+            d=Restore(d.Export());
+            d.Step();
+            Check(!d.Growing && d.Heir.name=="Eno","adulthood");
+            var high=Won(d.PrepareTravel(d.Plan(),0,0));
+            var nile=high.PrepareTravel(high.Plan(),0,0);
+            Check(!nile.Elder.timeJump && nile.World.LeaderId==d.Heir.id,"regular transition");
+
+            var second=WithHeir(Married());
+            Check(second.WelcomeChild(second.World.LeaderId,"Mara",true),"sibling of next leader");
+            int brotherOrSister=second.Children[1].id;
+            second=Encounter(second);
+            Check(second.Step() && second.History[0].timeJump,"early succession");
+            var data=second.Export();
+            data.active.x=900;
+            data.active.z=600;
+            second=Restore(data);
+            var w=second.World;
+            int resident=w.Zone.Civilians.First(c=>w.WithinReach(c.Id) && !w.IsRelative(c.Id)).Id;
+            int store=w.Zone.PrimaryStoreOf(FactionId.Player).Id;
+            foreach(var action in new[]{VillageAction.Meet,VillageAction.CollectTimber,VillageAction.HandOver,
+                VillageAction.BuildBench,VillageAction.Propose,VillageAction.Confirm})
+                Check(w.Village(action,action==VillageAction.CollectTimber || action==VillageAction.BuildBench?store:resident)==ZoneResult.Ok,"second courtship "+action);
+            Check(second.WelcomeChild(w.LeaderId,"Alva",true),"next child");
+            Check(second.Heir.id>brotherOrSister && second.History[0].children[1].id==brotherOrSister,
+                "no ID reuse for next generation");
+            second=Encounter(second);
+            Check(second.Step() && second.Generation==3 && second.World.People.leaderName=="Alva" &&
+                second.World.People.look.female && second.Region==0 && Restore(second.Export()).History.Count==2,
+                "third generation in one zone");
+            Debug.Log("PC4 PASS childhood, normal adulthood, early succession and third generation");
+        }
+
         static void TestRetry()
         {
             var first=Won(Married());
@@ -361,9 +494,13 @@ namespace Lumen.Editor
             retry.Road.SetExports(0,false);
             for(int i=0;i<65;i++) retry.Step();
             Check(retry.Road.Pending==0,"finish pending shipment");
-            var nile=Encounter(Journey());
+            var nile=Journey();
+            nile.DismissFilm();
+            for(int i=0;i<12;i++) nile.Step();
+            nile=Encounter(nile);
             nile.Step();
-            Check(nile.World.Health==0 && nile.PrepareRetry(RiverScenario.Pfyn,0,0)==null,"no Pfyn in Nile");
+            Check(nile.World.Health==0,"Nile encounter "+nile.World.Health);
+            Check(nile.PrepareRetry(RiverScenario.Pfyn,0,0)==null,"no Pfyn in Nile");
             var again=nile.PrepareRetry(RiverScenario.Egypt,0,0);
             Check(again.Region==2 && !again.ShowFilm && again.World.LeaderId==nile.World.LeaderId &&
                 again.Generation==2 && again.Road.Count==2,"no repeated epoch handover");

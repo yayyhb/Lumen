@@ -35,11 +35,21 @@
 - [x] Fortsetzung und fehlerhafte Sicherungen prüfen. [Prüfbericht](test-reports/PC-3.md)
 - [ ] Persönliche Abnahme der Figurengestaltung und Partneraufgaben.
 
+### PC-4 · Familie und Aufbruch ins Niltal
+
+- [x] [D01 und D04](decisions/014-PC4-Dynastie.md) um die regionale Kulturwahl nach dem Tod ohne Erben, Vorrang der militärischen Niederlage und Behandlung von Importen ergänzen.
+- [x] [Eigene Kampagnenszene](../Assets/Scenes/RiverDynastyPC4.unity) mit Familie, Reise, Chronik und Exportfreigaben. Beide Steinzeitzonen gegen die KI gewinnen und Forschung nach dem Sieg prüfen.
+- [x] Die Führung nach einem tödlichen Treffer am Aufenthaltsort des Erben übernehmen. Ladung, Aufträge, Material und Forschung erhalten.
+- [x] Expedition, Wiederherstellung nach Schreibabbruch, regionale Neustarts, volles Ziellager und Übergang ins Niltal prüfen. [Prüfbericht](test-reports/PC-4.md)
+- [x] D17 mit Kindheit im Dorf, früher Nachfolge per erzählerischem Zeitsprung und mitreisender bisheriger Führung umsetzen. Drei Generationen in einer Zone prüfen.
+- [x] Windows-x64-Build mit einer Szene erstellen und 16 Sekunden im Hintergrund starten.
+- [x] Mehrere Kinder je Ehe, Nachfolge durch das älteste Kind, Namenseingabe, grafischer Stammbaum mit Geschwistern und beiden Eltern. Alte PC-4-Daten auf das zweite Speicherformat übertragen.
+- [ ] Persönliche Abnahme von Stammbaum, Nachfolge und Epochenwechsel.
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |
 |---|---|---|
-| PC-4 | Tatsächliche Erbfolge, Zonen-Neustart und Niltal | D01, D04 und D17 einschließlich junger Erben |
 | PC-5 | Koop mit getrennten Führungspersonen und Fortschritt | D06 beim Tod eines Anführers |
 | M7 | Cockpit und Raumhandel in der Ego-Perspektive | Wiederaufnahme gesondert freigeben. D19 vor Nutzung von Flux klären. |
 

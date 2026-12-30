@@ -8,18 +8,21 @@ namespace Lumen.Campaign
     [Serializable]
     public sealed class Successor
     {
-        public int id,parent,otherParent,cell;
+        public int id,parent,otherParent,cell,born;
         public string name;
         public LeaderLook look;
-        public Successor Copy()=>new Successor{id=id,parent=parent,otherParent=otherParent,cell=cell,name=name,look=look.Copy()};
+        public Successor Copy()=>new Successor{id=id,parent=parent,otherParent=otherParent,cell=cell,born=born,name=name,look=look.Copy()};
     }
 
     [Serializable]
     public sealed class Succession
     {
         public int before,after,otherParent,clock,region;
-        public string from,to;
-        public bool died;
+        public string from,to,partner;
+        public Successor[] children=Array.Empty<Successor>();
+        public bool died,timeJump;
+        public LeaderLook appearance;
+        public int homeCell=-1;
     }
 
     [Serializable]
@@ -38,43 +41,84 @@ namespace Lumen.Campaign
         {
             heirs=Array.ConvertAll(heirs,h=>h.Copy()),
             history=Array.ConvertAll(history,h=>new Succession{before=h.before,after=h.after,otherParent=h.otherParent,
-                clock=h.clock,region=h.region,from=h.from,to=h.to,died=h.died}),
+                clock=h.clock,region=h.region,from=h.from,to=h.to,partner=h.partner,died=h.died,timeJump=h.timeJump,
+                children=Array.ConvertAll(h.children,c=>c.Copy()),appearance=h.appearance?.Copy(),homeCell=h.homeCell}),
             parcels=Array.ConvertAll(parcels,p=>new Parcel{owner=p.owner,resource=p.resource,x=p.x,z=p.z})
         };
+
+        // The first PC-4 format recorded just one successor and omitted past spouses' names.
+        public void UpgradeSingleChild(PeopleState current)
+        {
+            for(int i=0;i<history.Length;i++)
+            {
+                var h=history[i];
+                var look=i+1<history.Length?history[i+1].appearance:current.look;
+                h.children=new[]{new Successor{id=h.after,parent=h.before,otherParent=h.otherParent,
+                    name=h.to,look=look.Copy(),born=h.clock,cell=ZoneSimulation.Id(4,2)}};
+            }
+        }
+
+        public int LastChildId=>history.Length==0?1000000000:
+            history[history.Length-1].children[history[history.Length-1].children.Length-1].id;
+
+        static void ValidateChildren(Successor[] children,int leader,int partner,int earliest,int latest,ref int serial)
+        {
+            if(children==null) throw new ArgumentException("Missing children");
+            var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach(var child in children)
+            {
+                if(child==null || child.parent!=leader || child.id!=++serial || child.otherParent!=partner ||
+                   !RiverScenario.NameAllowed(child.name) || !names.Add(child.name) ||
+                   child.born<earliest || child.born>latest || child.look==null ||
+                   (uint)child.cell>=ZoneSimulation.CellCount || ZoneSimulation.Plot(child.cell))
+                    throw new ArgumentException("Invalid child");
+                child.look.Validate();
+                earliest=child.born;
+            }
+        }
 
         public void Validate(FrontRun run,int clock)
         {
             var p=run.People;
-            if(heirs==null || heirs.Length>1 || history==null || parcels==null || p?.version!=2 ||
+            if(heirs==null || history==null || parcels==null || p?.version!=2 ||
                p.leaderId!=run.LeaderId) throw new ArgumentException("Missing household");
-            int expected=1000000000,previous=-1,lastRegion=0;
+            int expected=1000000000,serial=expected,previous=0,lastRegion=0;
+            var fallen=new HashSet<int>();
             string name=null;
+            bool travelled=false;
             foreach(var h in history)
             {
-                if(h.before!=expected || h.after!=expected+1 || h.otherParent<=0 || h.otherParent>=1000000000 ||
+                if(h.before!=expected || h.otherParent<=0 || h.otherParent>=1000000000 ||
                    h.clock<previous || h.clock>clock || h.region<lastRegion || h.region>p.region ||
                    !RiverScenario.NameAllowed(h.from) || !RiverScenario.NameAllowed(h.to) ||
                    (name!=null && name!=h.from) || Array.IndexOf(p.relatives,h.otherParent)<0)
                     throw new ArgumentException("Invalid succession chain");
+                ValidateChildren(h.children,h.before,h.otherParent,previous,h.clock,ref serial);
+                if(!Array.Exists(h.children,c=>c.id==h.after && c.name==h.to) ||
+                   (!string.IsNullOrEmpty(h.partner) && !RiverScenario.NameAllowed(h.partner)))
+                    throw new ArgumentException("Missing successor in family tree");
+                if(h.died) fallen.Add(h.before);
+                if(!h.died)
+                {
+                    if(travelled || h.region!=1 || p.region!=2 || (uint)h.homeCell>=ZoneSimulation.CellCount ||
+                       ZoneSimulation.Plot(h.homeCell) || h.appearance==null) throw new ArgumentException("Invalid travelling elder");
+                    h.appearance.Validate();
+                    travelled=true;
+                }
                 previous=h.clock;
                 expected=h.after;
                 lastRegion=h.region;
                 name=h.to;
             }
-            if(expected!=p.leaderId || (name!=null && name!=p.leaderName)) throw new ArgumentException("Unknown leader");
-            foreach(var child in heirs)
-            {
-                if(child.parent!=expected || child.id!=expected+1 || p.stage!=BondStage.Married ||
-                   child.otherParent!=run.ResidentKey(p.companion) || !RiverScenario.NameAllowed(child.name) ||
-                   child.look==null || (uint)child.cell>=ZoneSimulation.CellCount || ZoneSimulation.Plot(child.cell))
-                    throw new ArgumentException("Invalid heir");
-                child.look.Validate();
-            }
+            if(expected!=p.leaderId || (name!=null && name!=p.leaderName) || travelled!=(p.region==2))
+                throw new ArgumentException("Unknown leader");
+            if(heirs.Length>0 && p.stage!=BondStage.Married) throw new ArgumentException("Missing parents");
+            ValidateChildren(heirs,p.leaderId,run.ResidentKey(p.companion),previous,clock,ref serial);
             int[] count=new int[3];
             var owners=new HashSet<int>();
             foreach(var b in parcels)
             {
-                if(b.owner<1000000000 || b.owner>=expected || !owners.Add(b.owner) || (uint)b.resource>=3 ||
+                if(!fallen.Contains(b.owner) || !owners.Add(b.owner) || (uint)b.resource>=3 ||
                    b.x< -100 || b.x>7300 || b.z< -100 || b.z>4300) throw new ArgumentException("Invalid parcel");
                 count[b.resource]++;
             }
@@ -108,8 +152,13 @@ namespace Lumen.Campaign
         public ZoneDefinition Location=>catalog.Zones[Region];
         public int Generation=>family.history.Length+1;
         public IReadOnlyList<Succession> History=>family.history;
+        public Succession Elder=>Array.Find(family.history,h=>!h.died);
         public IReadOnlyList<Parcel> Parcels=>family.parcels;
-        public Successor Heir=>family.heirs.Length==1?family.heirs[0]:null;
+        public Successor Heir=>family.heirs.Length==0?null:family.heirs[0];
+        public IReadOnlyList<Successor> Children=>family.heirs;
+        public const int ChildhoodSeconds=180;
+        public bool IsGrowing(Successor child)=>child!=null && Road.Clock-child.born<ChildhoodSeconds*baseRules.tickHz;
+        public bool Growing=>IsGrowing(Heir);
         public bool ShowFilm {get; private set;}
         public bool CanReplay=>Region==2;
         public TransitionFilmPlaceholder Film
@@ -121,6 +170,24 @@ namespace Lumen.Campaign
             }
         }
         public void DismissFilm()=>ShowFilm=false;
+
+        public bool WelcomeChild(int leaderId,string name,bool female)
+        {
+            if(World.Ended || leaderId!=World.LeaderId || World.Bond!=BondStage.Married ||
+               !RiverScenario.NameAllowed(name) || World.Zone.CivilianById(World.Companion)?.IsActive!=true)
+                return false;
+            var p=World.People;
+            if(name==p.leaderName || name==World.Person(p.companion).Name ||
+               Array.Exists(family.heirs,c=>string.Equals(c.name,name,StringComparison.OrdinalIgnoreCase))) return false;
+            int index=family.heirs.Length;
+            var look=new LeaderLook{female=female,skin=p.look.skin,hair=p.look.hair,style=(p.look.style+2+index)%5,
+                iris=(p.look.iris+3+index)%5,cloth=(p.look.cloth+1+index)%5};
+            var child=new Successor{id=checked(family.LastChildId+index+1),parent=leaderId,
+                otherParent=World.ResidentKey(p.companion),name=name,look=look,cell=HomeCell(index),born=Road.Clock};
+            Array.Resize(ref family.heirs,index+1);
+            family.heirs[index]=child;
+            return true;
+        }
 
         ZoneRules Rules(int index)=>CampaignSession.BuildRulesForZone(baseRules,catalog.Zones[index]);
         public Dynasty(CampaignCatalog catalog,ZoneRules rules,FrontRun founder)
@@ -215,7 +282,8 @@ namespace Lumen.Campaign
             var h=Heir;
             if(h==null || h.parent!=p.leaderId) throw new InvalidOperationException("No eligible heir");
             var record=new Succession{before=p.leaderId,after=h.id,from=p.leaderName,to=h.name,
-                otherParent=h.otherParent,clock=Road.Clock,region=Region,died=death};
+                partner=World.Person(p.companion).Name,children=family.heirs,
+                otherParent=h.otherParent,clock=Road.Clock,region=Region,died=death,timeJump=Growing,appearance=p.look.Copy()};
             Array.Resize(ref family.history,family.history.Length+1);
             family.history[family.history.Length-1]=record;
             Array.Resize(ref p.relatives,p.relatives.Length+1);

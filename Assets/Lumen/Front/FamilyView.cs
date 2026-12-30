@@ -7,24 +7,59 @@ namespace Lumen
 {
     public sealed partial class FrontView
     {
-        Transform successor;
+        readonly System.Collections.Generic.Dictionary<int,Transform> kin=new System.Collections.Generic.Dictionary<int,Transform>();
+        Transform elder,heirMarker;
+        int markedId=-1;
+        string markedName;
+        void SyncChild(Dynasty dynasty,Successor child,bool chosen)
+        {
+            if(!kin.TryGetValue(child.id,out var model))
+            {
+                model=Shape("Child "+child.name,Make(LeaderStudio.ModelFor(child.look)),Point(child.cell));
+                kin.Add(child.id,model);
+            }
+            if(chosen && markedId!=child.id)
+            {
+                if(heirMarker==null)
+                {
+                    var ring=new Model();
+                    ring.Ring(0,.053f,0,.62f,.052f,Gold);
+                    heirMarker=Shape("Heir marker",Make(ring),model.position);
+                }
+                if(kin.TryGetValue(markedId,out var last)) last.name="Child "+markedName;
+                model.name="Heir "+child.name;
+                heirMarker.position=model.position;
+                markedId=child.id;
+                markedName=child.name;
+            }
+            model.localScale=Vector3.one*(dynasty.IsGrowing(child)?.64f:.91f+.017f*child.look.height);
+            var direction=Feet(run)-model.position;
+            if(direction.sqrMagnitude>.01f) model.rotation=Quaternion.LookRotation(direction);
+        }
         int boxes=-1;
 
         public void SyncFamily(Dynasty dynasty)
         {
-            var heir=dynasty.Heir;
-            if(heir!=null && successor==null)
+            if(elder==null && dynasty.Elder is Succession prior)
             {
-                var body=LeaderStudio.ModelFor(heir.look);
-                body.Ring(0,.053f,0,.62f,.052f,Gold);
-                successor=Shape("Heir "+heir.name,Make(body),Point(heir.cell));
-                successor.localScale=Vector3.one*(.91f+.017f*heir.look.height);
+                var body=LeaderStudio.ModelFor(prior.appearance);
+                body.Ring(0,.053f,0,.62f,.052f,0x68BFAA);
+                elder=Shape("Family "+prior.from,Make(body),Point(prior.homeCell));
+                elder.localScale=Vector3.one*(.91f+.017f*prior.appearance.height);
+                elder.rotation=Quaternion.Euler(0,160,0);
             }
-            if(successor!=null)
+            var heir=dynasty.Heir;
+            for(int i=0;i<dynasty.Children.Count;i++)
             {
-                successor.gameObject.SetActive(heir!=null);
-                var direction=Feet(run)-successor.position;
-                if(direction.sqrMagnitude>.01f) successor.rotation=Quaternion.LookRotation(direction);
+                var child=dynasty.Children[i];
+                SyncChild(dynasty,child,child.id==heir?.id);
+            }
+            for(int i=0;i<dynasty.History.Count;i++)
+            {
+                var branch=dynasty.History[i];
+                if(branch.region!=dynasty.Region) continue;
+                foreach(var child in branch.children)
+                    if(child.id!=branch.after) SyncChild(dynasty,child,false);
             }
             if(boxes==dynasty.Parcels.Count) return;
             boxes=dynasty.Parcels.Count;

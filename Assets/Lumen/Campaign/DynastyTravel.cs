@@ -116,15 +116,33 @@ namespace Lumen.Campaign
             state.lastDifficulty=(int)old.LastDifficulty;
             state.lastProfile=(int)old.LastProfile;
             World=new FrontRun(config,state);
-            if(Heir!=null) Heir.cell=HomeCell();
+            if(destination==2)
+                Elder.homeCell=ZoneSimulation.NearestLane(ZoneSimulation.DoorOf(World.Zone.PrimaryStoreOf(Own).Cell)-1);
+            for(int i=0;i<family.heirs.Length;i++) family.heirs[i].cell=HomeCell(i);
             Enter();
         }
 
-        int HomeCell()
+        int HomeCell(int index)
         {
             var store=World.Zone.PrimaryStoreOf(Own);
             int door=store==null?World.Cell:ZoneSimulation.DoorOf(store.Cell);
-            return ZoneSimulation.NearestLane(door+1);
+            int x=ZoneSimulation.CellX(door),z=ZoneSimulation.CellZ(door);
+            var taken=new HashSet<int>{door};
+            if(Elder!=null) taken.Add(Elder.homeCell);
+            foreach(var h in family.history)
+                if(h.region==Region)
+                    foreach(var sibling in h.children)
+                        if(sibling.id!=h.after) taken.Add(sibling.cell);
+            for(int i=0;i<index;i++) taken.Add(family.heirs[i].cell);
+            for(int radius=1;radius<ZoneSimulation.Width;radius++)
+                for(int dz=-radius;dz<=radius;dz++)
+                    for(int dx=radius;dx>=-radius;dx--)
+                    {
+                        if(Math.Abs(dx)+Math.Abs(dz)!=radius || !ZoneSimulation.InBounds(x+dx,z+dz)) continue;
+                        int cell=ZoneSimulation.Id(x+dx,z+dz);
+                        if(!ZoneSimulation.Plot(cell) && !taken.Contains(cell)) return cell;
+                    }
+            return door;
         }
     }
 }
