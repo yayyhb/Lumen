@@ -13,7 +13,8 @@ namespace Lumen.Simulation
     {
         public int Cell { get; }
         public int SectorId { get; }
-        public int ResourceIndex { get; } // 0=Wood, 1=Stone, 2=Food
+        public int ResourceIndex { get; } // 0=Wood, 1=Stone, 2=Food, 4=Copper, 5=Tin
+        public bool Unlimited => ResourceIndex==4 || ResourceIndex==5;
         public int Remaining { get; internal set; }
         public int ReservedByWorkerId { get; internal set; } = -1;
 
@@ -98,6 +99,8 @@ namespace Lumen.Simulation
         }
 
         public int Cargo(int resource) => Bag[resource];
+        public bool IsCasting => Item==ZoneSimulation.CastingJob &&
+            (Task==CivilianJob.Collect || Task==CivilianJob.Supply || Task==CivilianJob.Craft);
         public bool IsActive => Task != CivilianJob.Fleeing && Task != CivilianJob.Exited;
     }
 
@@ -169,9 +172,9 @@ namespace Lumen.Simulation
         public int[] Reserved { get; }
         public int[] Incoming { get; }
         public int[] Spent { get; }
-        public int[] Gathered { get; } = new int[4];
+        public int[] Gathered { get; }
         public int[] FledCargo { get; }
-        public int[] ExternalReceived { get; } = new int[4];
+        public int[] ExternalReceived { get; }
         public int ProducedTools { get; internal set; }
         public int BuildingsCaptured { get; internal set; }
         public int CommandsExecuted { get; internal set; }
@@ -184,6 +187,8 @@ namespace Lumen.Simulation
             Stock = (int[])startStock.Clone();
             Reserved = new int[Stock.Length];
             Spent = new int[Stock.Length];
+            Gathered = new int[Stock.Length];
+            ExternalReceived = new int[Stock.Length];
             FledCargo = new int[Stock.Length];
             Incoming = new int[Stock.Length];
             Research = new FactionResearch(graph);
@@ -711,7 +716,7 @@ namespace Lumen.Simulation
             var w = CivilianById(workerId);
             if (w == null || !w.IsActive) return ZoneResult.Invalid;
             if (w.Owner != actor) return ZoneResult.WrongOwner;
-            if (resourceIndex < -1 || resourceIndex > 2) return ZoneResult.Invalid;
+            if (resourceIndex!=-1 && !CanGather(resourceIndex)) return ZoneResult.Invalid;
             w.PreferredResource = resourceIndex;
             return ZoneResult.Ok;
         }
@@ -941,7 +946,8 @@ namespace Lumen.Simulation
         }
 
         // Pin the recipe at reservation time, even if research completes mid-trip.
-        const int CastingJob = 4;
+        // Existing saves use 4 for both a casting recipe and copper. The task disambiguates them.
+        internal const int CastingJob = 4;
         int[] JobRecipe(CivilianEntity c) => c.Item==CastingJob ? Rules.Metalwork.recipe : Rules.recipeTool;
 
         void AssignCivilian(CivilianEntity c)
@@ -974,11 +980,14 @@ namespace Lumen.Simulation
             }
 
             // Otherwise pick an accessible resource deposit inside owned sectors.
-            int startIdx = c.PreferredResource >= 0 ? c.PreferredResource : (f.GatherCursor++ % 3);
-            int attempts = c.PreferredResource >= 0 ? 1 : 3;
+            int choices = NileSources ? 5 : 3;
+            int startIdx = c.PreferredResource >= 0 ? 0 : (f.GatherCursor++ % choices);
+            int attempts = c.PreferredResource >= 0 ? 1 : choices;
             for (int n = 0; n < attempts; n++)
             {
-                int res = (startIdx + n) % 3;
+                int res = c.PreferredResource>=0 ? c.PreferredResource : GatherResource((startIdx+n)%choices);
+                // Automatic workers replenish the initial buffer. Explicit orders may fill the store.
+                if(res>=4 && c.PreferredResource<0 && f.Free(res)+f.Incoming[res]>=metal.initialMetals[res-4]) continue;
                 if (f.Stock[res] + f.Incoming[res] >= cap) continue;
 
                 ResourceDeposit best = null;

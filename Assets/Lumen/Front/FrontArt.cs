@@ -87,6 +87,22 @@ namespace Lumen
                     m.Drum(point.x,point.y,point.z,.09f,.074f,.14f,j%3==0?0xff9637:Red,6);
                 }
             }
+            else if(item==4 || item==5)
+            {
+                int baseColor=item==4?0x83442C:0x45596B;
+                int vein=item==4?0xF3944F:0xC4E9EF;
+                Oval(m,0,.033f,0,1.52f,1.39f,0xB69465);
+                for(int i=0;i<7;i++)
+                {
+                    float x=Mathf.Sin(i*2.4f)*.81f,z=Mathf.Cos(i*2.4f)*.69f;
+                    float h=.35f+.16f*(i%3)+.36f*(z+.7f);
+                    m.Drum(x,0,z,.54f,.38f,h,baseColor,6);
+                    m.Drum(x,h,z,.39f,.35f,.085f,vein,6);
+                    m.Drum(x,h+.085f,z,.35f,.19f,.17f,item==4?0xBC6236:0x81A6B6,6);
+                }
+                Beam(m,P(-1.16f,.06f,-.94f),P(-.68f,1.3f,-.86f),.055f,Dark,true);
+                Beam(m,P(-1.03f,1.36f,-.86f),P(-.35f,1.11f,-.86f),.09f,vein,true);
+            }
             else for(int i=0;i<6;i++) Bush(m,Mathf.Sin(i*2.4f)*.7f,-.2f,Mathf.Cos(i*2.4f)*.68f,
                 .55f+i*.17f,i%2==0?Rock:0xA4ADAA);
             return m;

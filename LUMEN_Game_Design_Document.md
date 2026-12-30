@@ -101,6 +101,7 @@ Der Anführer kann Tätigkeiten ausüben, die einem Menschen mit den verfügbare
 - Rezepte: Inputs, Outputs, Dauer, Personal, Gebäude, Technologie, ggf. Transport/Energie. Inputreservierung verhindert doppelte Verwendung; fehlende Inputs/Lagerkapazität/Personal erzeugen klaren Status.
 - Ressourcen endlicher Vorkommen nehmen beim Entnehmen ab; erneuerbare Ressourcen ggf. mit plausiblen Regrowth-Regeln; keine unbegründete Erzeugung.
 - Warenlager mit Volumen, Reservierungen und Prioritäten. Transportjob vom Quell- zum Zielbestand; kein negativer Bestand.
+- **FEST für M6 auf Windows** · Im Niltal können Spieler und KI an denselben Arten von Quellen unbegrenzt Kupfer und Zinn schöpfen. Die Quellen erschöpfen sich nicht. Für die tatsächlich nutzbare Menge zählen Arbeit, Transport, freie Lagerplätze und Verbrauch. Die übrigen Vorkommen bleiben endlich.
 - Material für Ausbildung und Herstellung militärischer Einheiten wird verbraucht. Keine laufende militärische Nahrung, Munition, Ausrüstung, Erschöpfung aus Versorgungszustand oder separate Nachschubverwaltung.
 - Handelsnetz zwischen befreundeten/abgeschlossenen eigenen Siedlungen; Koop-Handel zwischen Spielern. Keine diplomatischen Handelsverträge mit gegnerischer KI.
 - Epochen eröffnen neue Transportarten; zunächst Träger, später z. B. Karren/Schiffe/Eisenbahnen/LKW/Drohnen/Raumschiffe. Neue Technik vereinfacht frühere Aufgaben.

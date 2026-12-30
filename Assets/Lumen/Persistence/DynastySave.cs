@@ -41,7 +41,7 @@ namespace Lumen.Persistence
             var r=json.FromJson<FrontRecord>(disk.ReadAllText(path));
             if(r==null || r.generation<1 || string.IsNullOrEmpty(r.payload) || r.checksum!=Hash(r))
                 throw new InvalidDataException("Invalid PC-4 record");
-            if((r.schema!=1 && r.schema!=2) || r.content!=version) throw new NotSupportedException("Unsupported PC-4 save");
+            if(r.schema<1 || r.schema>3 || r.content!=version) throw new NotSupportedException("Unsupported PC-4 save");
             snapshot=json.FromJson<DynastySnapshot>(r.payload);
             if(snapshot?.campaign==null || !(Math.Abs(snapshot.heading)<=360) || !(Math.Abs(snapshot.pitch)<=80))
                 throw new InvalidDataException("Invalid PC-4 pose");
@@ -85,7 +85,7 @@ namespace Lumen.Persistence
         public void Write(Dynasty game,float heading,float pitch,bool english)
         {
             var state=new DynastySnapshot{campaign=game.Export(),heading=heading,pitch=pitch,english=english};
-            var r=new FrontRecord{schema=2,content=version,generation=checked(generation+1),payload=json.ToJson(state)};
+            var r=new FrontRecord{schema=3,content=version,generation=checked(generation+1),payload=json.ToJson(state)};
             r.checksum=Hash(r);
             string path=file+"."+(r.generation%2);
             disk.WriteTemp(path+".tmp",json.ToJson(r));

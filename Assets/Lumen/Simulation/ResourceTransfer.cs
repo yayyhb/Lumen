@@ -23,7 +23,7 @@ namespace Lumen.Simulation
             if(c.Owner!=f.Id || c.Item!=r || c.TargetDepositCell!=d.Cell || d.ReservedByWorkerId!=c.Id ||
                d.Remaining<=0 || f.Incoming[r]<=0 || c.Bag[r]!=0)
                 throw new InvalidOperationException("Invalid pickup");
-            d.Remaining--;
+            if(!d.Unlimited) d.Remaining--;
             d.ReservedByWorkerId=-1;
             c.Bag[r]++;
             f.Gathered[r]++;

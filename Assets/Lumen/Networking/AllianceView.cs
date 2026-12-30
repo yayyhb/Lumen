@@ -12,6 +12,8 @@ namespace Lumen.Networking
         public AllianceBoard board;
         public DynastyState district;
         public int error;
+        // Connection-only data, excluded from game state and saves.
+        public int probe,responseMs,waitingSeat,connected,total;
 
         public static AllianceView For(Alliance team,int seat)
         {

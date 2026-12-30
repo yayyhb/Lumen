@@ -311,10 +311,10 @@ namespace Lumen.Simulation
                 CopyStock(src.reserved, dst.Reserved);
                 CopyStock(src.incoming, dst.Incoming);
                 CopyStock(src.spent, dst.Spent);
-                CopyStock(src.gathered, dst.Gathered);
+                CopyCounters(src.gathered, dst.Gathered);
                 CopyStock(src.fledCargo, dst.FledCargo);
-                if (src.externalReceived != null && src.externalReceived.Length == 4)
-                    CopyStock(src.externalReceived, dst.ExternalReceived);
+                if (src.externalReceived != null)
+                    CopyCounters(src.externalReceived, dst.ExternalReceived);
                 dst.ProducedTools = src.producedTools;
                 dst.BuildingsCaptured = src.buildingsCaptured;
                 dst.CommandsExecuted = src.commandsExecuted;
@@ -387,6 +387,13 @@ namespace Lumen.Simulation
 
         static ulong ParseHex(string hex) =>
             ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong v) ? v : 42UL;
+
+        // PC-4/5 Nile saves had six inventory slots but only four accounting counters.
+        static void CopyCounters(int[] src,int[] dst)
+        {
+            if(src?.Length==4 && dst.Length==6) Array.Copy(src,dst,4);
+            else CopyStock(src,dst);
+        }
 
         static void CopyStock(int[] src, int[] dst)
         {

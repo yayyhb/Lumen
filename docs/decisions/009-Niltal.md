@@ -1,5 +1,7 @@
 # 009 · Bronzezeit im Niltal
 
+Die folgenden Angaben zum endlichen Metallvorrat beschreiben den ursprünglichen M6-Prototyp. Für die Windows-Kampagne gilt der [M6-Ausbau mit unerschöpflichen Quellen](016-M6-Niltal-PC.md).
+
 ## Freigabe und Umfang
 
 M5 wurde am 30.12.2026 abgenommen. Für D12 wurde die Bronzezeit als nächste spielbare Epoche mit Ägypten und dem Niltal als erstem Schwerpunkt gewählt. Die erste M6-Etappe verbindet die bisherigen Steinzeit-Testzonen mit einer spielbaren Region. Die genauen Jahresgrenzen, Biografien und weiteren Regionen sind offen.

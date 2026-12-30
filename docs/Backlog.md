@@ -46,13 +46,22 @@
 - [x] Mehrere Kinder je Ehe, Nachfolge durch das älteste Kind, Namenseingabe, grafischer Stammbaum mit Geschwistern und beiden Eltern. Alte PC-4-Daten auf das zweite Speicherformat übertragen.
 - [x] PC-4 mit Stammbaum, Nachfolge und Epochenwechsel vom Auftraggeber abgenommen.
 
-### PC-5 · Verbündete im Flusstal (in Arbeit)
+### PC-5 · Verbündete im Flusstal (abgenommen)
 
 - [x] [D06](decisions/015-PC5-Koop.md) fortschreiben. Ohne Erben beginnt die Gruppe die aktuelle Zone gemeinsam neu. Mit Erben übernimmt nur die betroffene Person die nächste Generation.
 - [x] Getrennte Führung und Eigentumsrechte für zwei bis vier Plätze. Warenhandel, Verbindungsabbruch und Wiedereinstieg mit der richtigen Person lokal testen.
 - [x] Einzelne Ladungen, gemeinsamen Aufbruch, Erbfolge, gruppenweiten Neustart und Wiederherstellung nach Schreibfehlern prüfen. [Prüfbericht](test-reports/PC-5.md)
 - [x] Unity-Spielmodus mit lokalem TCP-Gast und Fokuswechsel prüfen. Windows-x64-Build starten und Laufzeitdateien für den zweiten Rechner als ZIP bündeln.
-- [ ] Windows-Build auf zwei getrennten PCs im privaten LAN spielen. Netzqualität und Bedienung abnehmen.
+- [x] Beim Laden auf alle Gäste warten und die Figuren in der Lobby anzeigen. Wiedereinstieg, Handel und gemeinsames Laden mit [zwei, drei und vier Windows-Prozessen](../tools/Test-PC5-Windows.ps1) auf einem Rechner prüfen.
+- [x] Antwortzeit und Lobbybelegung anzeigen. Bei zwei bis vier Plätzen den Testhost mit offener Lieferung beenden und die Wiederherstellung in einem neuen Prozess prüfen.
+- [x] PC-5 vom Auftraggeber abgenommen. [Checkliste für zwei PCs](PC5-LAN.txt) für spätere Netztests beibehalten. Keine separate Messreihe auf zwei Geräten dokumentiert.
+
+### M6 · Niltal auf Windows (Ausbau)
+
+- [x] Kupfer und Zinn als unerschöpfliche Quellen festgelegt. Eine Einheit je Abholung, Transport zum Lager und getrennte Bestände für beide Seiten.
+- [x] Persönliche Abholung, delegierte Arbeit, Nachschub für die KI, Guss und Handel im Niltal prüfen. [M6 auf Windows](test-reports/M6-PC.md)
+- [x] Persönliche Chronik, Forschung nach einem Sieg und Wiederherstellung laufender Transporte testen.
+- [ ] Bedienung und Balance des neuen Niltals in einer vollständigen Windows-Partie abnehmen.
 
 ### Anschließende Etappen
 
