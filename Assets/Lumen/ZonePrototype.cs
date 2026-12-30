@@ -252,6 +252,8 @@ namespace Lumen
         // D13: Automatic offline save + simulation halt on background/quit; no playable pause button.
         void OnApplicationPause(bool paused)
         {
+            orbitPaused = paused;
+            if (paused) SaveOrbit();
             if (paused) SaveCoop();
             if (Session == null || !ZoneStarted) return;
             if (paused) Session.OnAppBackground();
@@ -260,6 +262,8 @@ namespace Lumen
 
         void OnApplicationFocus(bool hasFocus)
         {
+            orbitUnfocused = !hasFocus;
+            if (!hasFocus) SaveOrbit();
             if (!hasFocus) SaveCoop();
             if (Session == null || !ZoneStarted) return;
             if (!hasFocus) Session.OnAppBackground();
@@ -268,14 +272,16 @@ namespace Lumen
 
         void OnApplicationQuit()
         {
+            SaveOrbit();
             SaveCoop();
             if (Session != null && ZoneStarted) Session.OnAppBackground();
         }
 
-        void OnDestroy() { CloseCoop(); CleanupView(); }
+        void OnDestroy() { orbitView?.Dispose(); CloseCoop(); CleanupView(); }
 
         void Update()
         {
+            if (Orbit != null) { UpdateOrbit(); return; }
             if (coopMenu) { UpdateCoop(); return; }
             if (!ZoneStarted || Session == null || Sim == null) return;
             if (Session.LifecycleHalted) return;
@@ -634,7 +640,8 @@ namespace Lumen
             var oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(new Vector3(safe.x, Screen.height - safe.yMax, 0), Quaternion.identity, Vector3.one * Scale);
 
-            if (coopMenu) DrawCoop();
+            if (Orbit != null) DrawOrbit();
+            else if (coopMenu) DrawCoop();
             else if (!ZoneStarted) DrawPreZoneLobby();
             else DrawZoneHud();
 
@@ -651,6 +658,7 @@ namespace Lumen
 
             var epoch=campaignCatalog.GetEpoch(Campaign.CurrentEpochId);
             DrawPanel(new Rect(8, 8, 220, 42), "LUMEN · "+(english?epoch.nameEn:epoch.nameDe), true, 18);
+            if (DrawButton(new Rect(W - 409, 8, 166, 42), orbitError ? TextFor("Ladefehler · M7","Load error · M7") : TextFor("Raumfahrt · M7","Spaceflight · M7"))) { StartOrbit(); return; }
             if (DrawButton(new Rect(W - 235, 8, 153, 42), english ? "Co-op LAN" : "Koop LAN")) coopMenu=true;
             int lobbyFlux = Campaign != null ? Campaign.Meta.Balance
                 : (initialLoad != null && initialLoad.Envelope != null ? initialLoad.Envelope.meta.fluxBalance : 0);

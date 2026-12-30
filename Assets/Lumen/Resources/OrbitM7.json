@@ -1,0 +1,21 @@
+{
+  "version": "orbit-1",
+  "tickHz": 20,
+  "walkingSpeed": 20,
+  "flightSpeed": 78,
+  "extractionTicks": 60,
+  "journeyTicks": 100,
+  "assemblyTicks": 80,
+  "deposit": 18,
+  "capacity": 10,
+  "cargoLimit": 2,
+  "kits": 3,
+  "mineCost": 3,
+  "stationCost": 2,
+  "habitatCost": 2,
+  "sites": [
+    {"id":"aster","name":"Aster","x":-1800,"z":-500},
+    {"id":"lys","name":"Lys","x":1800,"z":-500},
+    {"id":"meridian","name":"Meridian","x":0,"z":1900}
+  ]
+}
