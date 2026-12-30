@@ -89,7 +89,9 @@ FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressource
 ### 4.1 Bevölkerung (FEST)
 - Im Steinzeit-Prototyp starten beide Seiten mit je drei Bewohnern. Jede neu gebaute Hütte bringt zwei weitere. Die Obergrenze ist zehn. Eine Hütte setzt Platz für beide voraus. Verluste werden nicht kostenlos aufgefüllt.
 - Alle Figuren einzeln auswählbar: Bewohnerstatus und Funktion verständlich anzeigen; Kampfeinheiten ebenfalls. Bewohner erledigen Arbeitsabläufe eigenständig und der Spieler kann Aufgaben zuweisen.
-- Wohngebäude ermöglichen den Zuzug weiterer Expanders. Der Familienweg des Anführers ist davon getrennt. Ein Hausbau darf weder einen Erben erzeugen noch ein Familienmitglied verdoppeln. Eigenständige Familiengründung der übrigen Bevölkerung ist OFFEN.
+- Wohngebäude ermöglichen den Zuzug weiterer Expanders. Der Familienweg des Anführers ist davon getrennt. Ein Hausbau darf weder einen Erben erzeugen noch ein Familienmitglied verdoppeln.
+- **FEST für PC-8** · Wenn keine Arbeit verfügbar ist, können Bewohner einander treffen, ausruhen oder heimgehen. Verfügbare Arbeit hat Vorrang. Produktion und KI laufen weiter.
+- **FEST für den nächsten Ausbau nach PC-8** · Die übrigen Bewohner können eigene Familien gründen. Jede neue Hütte bietet zwei freie Wohnplätze. Zuerst werden heranwachsende Kinder aus dem Dorf berücksichtigt. Verbleibende Plätze stehen für Zuzug zur Verfügung. Freier Wohnraum begrenzt das Wachstum. Es gibt keine feste Kinderzahl je Paar. Für die Führung und ihre Nachfolge gelten weiterhin die eigenen Regeln.
 - Arbeitsplätze mit Kapazität, Priorität und Anforderungen. Verfügbare Figuren übernehmen passende Aufgaben; keine zwingende manuelle Zuweisung. Bei Wegfall des Arbeitsplatzes Rückkehr in Pool.
 - Arbeit sichtbar: Figuren bewegen sich zu Aufgaben, sammeln, liefern, produzieren. Keine unnötige Klickpflicht oder Individualbedürfnisse.
 
@@ -256,7 +258,7 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | ID | Entscheidung | Spätestens |
 |---|---|---|
 | D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Regionale Kultur neu wählen. Militärische Niederlage hat Vorrang, Ergebnis behalten und zur Zonenauswahl | PC-4 fest |
-| D02 | Steinzeit-Prototyp mit 3 Bewohnern, 2 je neuem Haus, maximal 10 ohne kostenlosen Ersatz. Familien anderer Bewohner und spätere Epochen offen | vor weiterer Bevölkerungsplanung |
+| D02 | Bis PC-8 drei Bewohner, zwei je neuem Haus, maximal zehn ohne kostenlosen Ersatz. Danach zwei Wohnplätze je Hütte, heranwachsende Kinder vor Zuzug, keine feste Kinderzahl je Paar. | Zeitpunkt für Paarbildung, Wohnplatzvergabe und Übergang ins Arbeitsleben vor Umsetzung klären. |
 | D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
 | D04 | Übergabe und Reserve gemäß ADR 007. Expedition einmalig, zugestellte Importe verfallen beim Neustart, laufende Lieferungen bleiben erhalten | PC-4 fest |
 | D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |

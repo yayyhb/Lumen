@@ -29,7 +29,7 @@ namespace Lumen.Editor
             return new Dynasty(ValleyFront.ReadCatalog(),rules,run);
         }
 
-        static void WalkRoad(Dynasty game)
+        static void WalkRoad(Dynasty game,Action onReturn=null)
         {
             var run=game.World;
             Check(run.BuildRoad(0,300)==ZoneResult.TechLocked,"road research");
@@ -43,6 +43,7 @@ namespace Lumen.Editor
             {
                 for(int i=0;i<22;i++) game.Step(0,100);
                 for(int i=0;i<22;i++) game.Step(0,-100);
+                onReturn?.Invoke();
             }
         }
 
@@ -73,7 +74,54 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS roads, migration, cost, regrowth, diagonal and corner");
         }
 
-        [MenuItem("LUMEN/Test PC-6 River")]
+        static ZoneCommand Priority(CivilianEntity c,int item)=>new ZoneCommand{
+            Kind=ZoneCommandKind.AssignWorker,EntityId=c.Id,ResourceIndex=item};
+
+        static void TestVillage(DynastySave save)
+        {
+            var start=Start();
+            Check(start.World.Command(new ZoneCommand{Kind=ZoneCommandKind.Build,
+                Cell=Id(5,1),BuildingKind=BuildingKind.Home})==ZoneResult.Ok,"PC8 hut");
+            // A full timber store leaves all five residents free without a pause or artificial job.
+            var data=start.Export();
+            data.active.zone.factions[0].stock[0]=start.World.Zone.CapacityOf(FactionId.Player);
+            var game=new Dynasty(ValleyFront.ReadCatalog(),ValleyFront.CrossingRules(),data);
+            var zone=game.World.Zone;
+            var own=zone.Civilians.Where(c=>c.Owner==FactionId.Player).ToArray();
+            Check(own.Length==5 && own.Count(c=>zone.HomeOf(c)!=null)==2,"PC8 existing housing");
+            foreach(var c in own) Check(game.World.Command(Priority(c,0))==ZoneResult.Ok,"PC8 priority");
+            int span=ZoneSimulation.PeriodSeconds*zone.Rules.tickHz;
+            void Until(int tick)
+            {
+                while(zone.Tick<tick && !game.World.Ended) game.Step();
+                Check(zone.Tick==tick,"PC8 clock");
+            }
+            Until(span+1);
+            save.Write(game,0,9,false);
+            var copy=save.Load(out _);
+            for(int i=0;i<32;i++) { copy.Step(); game.Step(); }
+            Check(zone.ComputeStateHash()==copy.World.Zone.ComputeStateHash() &&
+                own.All(c=>zone.ActivityOf(c)==VillageActivity.Talking && zone.ConversationPartner(c)!=c),"PC8 conversation and reload");
+            Until(span*2+30);
+            Check(own.All(c=>zone.ActivityOf(c)==VillageActivity.Resting),"PC8 rest");
+            Check(own.All(c=>c.Cargo(0)==0 && c.Cargo(1)==0 && c.Cargo(2)==0) &&
+                game.World.Camp.Incoming.All(x=>x==0) && game.World.Camp.Reserved.All(x=>x==0),"PC8 no idle cargo");
+            var resuming=own[0];
+            Check(game.World.Command(Priority(resuming,1))==ZoneResult.Ok,"PC8 new job");
+            game.Step();
+            Check(resuming.Task==CivilianJob.Out && game.World.Camp.Incoming[1]==1,"PC8 immediate work");
+            int stone=game.World.Camp.Stock[1];
+            Check(game.World.Command(Priority(resuming,0))==ZoneResult.Ok,"PC8 change while delivering");
+            Until(span*3+45);
+            Check(game.World.Camp.Stock[1]==stone+1 && game.World.Camp.Incoming[1]==0,
+                "PC8 complete reserved job once");
+            Check(own.Count(c=>zone.ActivityOf(c)==VillageActivity.AtHome)==2 &&
+                  own.Count(c=>zone.ActivityOf(c)==VillageActivity.AtStore)==3,"PC8 homes and founders");
+            Check(zone.Faction(FactionId.Enemy).CommandsExecuted>0,"PC8 AI still active");
+            Debug.Log("PC8 PASS five residents, conversation, save, rest, work priority, cargo, homes and AI");
+        }
+
+        [MenuItem("LUMEN/Test PC-8 Village")]
         public static void CheckAll()
         {
             var game=Start();
@@ -148,6 +196,7 @@ namespace Lumen.Editor
             Check(save.Load(out _).World.Zone.Trails.At(1375,245)==twice,"saved path");
             Debug.Log("PC6 PASS trail diagonal="+first+" repeat="+twice+" idle, branch, workers and fog");
             TestRoad(save);
+            TestVillage(save);
 
             var settled=Start().Export();
             settled.active.zone.outcome=1;
@@ -161,15 +210,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-7 Windows x64")]
+        [MenuItem("LUMEN/Build PC-8 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC7/LUMEN.exe";
+            const string path="Builds/Windows-PC8/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC7 PASS Windows x64");
+            Debug.Log("PC8 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -222,7 +271,7 @@ namespace Lumen.Editor
                 {
                     p.SendMessage("Sync");
                     camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,yaw,0));
-                    RiverDynastyTests.Preview(camera,"PC7-"+name);
+                    RiverDynastyTests.Preview(camera,"PC8-"+name);
                 }
                 Shot("village",3,-23);
                 var tiles=p.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Wildflower meadow").ToArray();
@@ -231,7 +280,24 @@ namespace Lumen.Editor
                 Check(material.shader.isSupported && material.GetTexture("_Shade")!=null &&
                     material.GetTexture("_Wear")!=null,"ground shader");
                 int active=tiles.Count(t=>t.enabled);
-                WalkRoad(p.Campaign);
+                var residents=p.World.Zone.Civilians.Where(c=>c.Owner==FactionId.Player).ToArray();
+                var bodies=p.GetComponentsInChildren<Transform>().Where(o=>o.name.StartsWith("Resident ")).ToArray();
+                Check(bodies.Length==3 && bodies.All(a=>bodies.All(b=>a==b || Vector3.Distance(a.position,b.position)>.8f)),
+                    "PC8 spawn clearance");
+                foreach(var c in residents) Check(p.World.Command(Priority(c,0))==ZoneResult.Ok,"PC8 assign timber");
+                WalkRoad(p.Campaign,()=>
+                {
+                    if(p.World.Zone.Period==VillagePeriod.Midday)
+                        Shot("meeting-"+p.World.Zone.Tick,6,-48);
+                });
+                Shot("rest",9,0);
+                var seated=residents.FirstOrDefault(c=>p.World.Zone.ActivityOf(c)==VillageActivity.Resting);
+                if(seated!=null)
+                {
+                    var torso=bodies.Single(o=>o.name=="Resident "+seated.Id).Find("Tunic");
+                    Check(torso.localPosition.y<.16f && torso.localPosition.y>.13f,"PC8 grounded rest pose");
+                    Debug.Log("PC8 PASS grounded rest pose");
+                }
                 Shot("trail",27);
                 for(int j=0;j<3;j++)
                 {
@@ -258,7 +324,7 @@ namespace Lumen.Editor
                 for(int i=0;i<18;i++) p.Campaign.Step(0,100);
                 Check(RiverMap.OnRiver(CellZ(p.World.Cell)),"bridge viewpoint");
                 Shot("river",9,83);
-                Debug.Log("PC7 PASS PlayMode village, timber, meadow, roads, bank and water. Active tiles "+active+" / "+riverTiles);
+                Debug.Log("PC8 PASS PlayMode residents, spacing, meadow, roads, bank and water. Active tiles "+active+" / "+riverTiles);
                 SessionState.SetBool(Key+"ok",true);
             }
             catch(Exception e) { Debug.LogException(e); }

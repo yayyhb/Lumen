@@ -851,8 +851,8 @@ namespace Lumen.Simulation
         void WalkWorker(CivilianEntity c,bool ready)
         {
             if(!ready) return;
-            c.Cell=StepAlongLanes(c.Owner,c.Cell,c.Target);
-            if(Trails!=null) c.TravelLeft=TravelTicks(c.From,c.Cell,Rules.workerStepTicks);
+            c.Cell=StepAlongLanes(c.Owner,c.Cell,c.Target,c.Task==CivilianJob.Idle);
+            if(Trails!=null && c.From!=c.Cell) c.TravelLeft=TravelTicks(c.From,c.Cell,Rules.workerStepTicks);
         }
 
         void AdvanceCivilians()
@@ -886,6 +886,7 @@ namespace Lumen.Simulation
                 if (c.Task == CivilianJob.Idle)
                 {
                     AssignCivilian(c);
+                    if(Trails!=null && c.Task==CivilianJob.Idle) VisitVillage(c,ready);
                     continue;
                 }
 
@@ -1228,12 +1229,12 @@ namespace Lumen.Simulation
             return best;
         }
 
-        int StepAlongLanes(FactionId owner,int cell, int target)
+        int StepAlongLanes(FactionId owner,int cell,int target,bool local=false)
         {
             if (cell == target) return cell;
             if(Rules.RiverCrossing)
             {
-                int next=RiverStep(owner,cell,target);
+                int next=RiverStep(owner,cell,target,local);
                 Trails.Walk(CellX(cell)*FrontRun.Spacing,CellZ(cell)*FrontRun.Spacing,
                     CellX(next)*FrontRun.Spacing,CellZ(next)*FrontRun.Spacing);
                 return next;

@@ -44,6 +44,7 @@ namespace Lumen
 
         sealed class Body
         {
+            public Villager resident;
             public Transform main,left,right,load,selected;
         }
 
@@ -285,7 +286,12 @@ namespace Lumen
                 int item=-1;
                 for(int r=0;r<run.Camp.Stock.Length;r++) if(c.Cargo(r)>0) { item=r; break; }
                 float t=(s.Tick%s.Rules.workerStepTicks+fraction)/s.Rules.workerStepTicks;
-                if(s.Trails!=null) t=1-(c.TravelLeft-fraction)/ZoneSimulation.TravelTicks(c.From,c.Cell,s.Rules.workerStepTicks);
+                if(s.Trails!=null)
+                {
+                    t=1-(c.TravelLeft-fraction)/ZoneSimulation.TravelTicks(c.From,c.Cell,s.Rules.workerStepTicks);
+                    ResidentActor(c,t,fraction,item,worker==c.Id || run.Companion==c.Id);
+                    continue;
+                }
                 Actor(c.Id,c.Owner,c.From,c.Cell,t,0,item,c.Task!=CivilianJob.Exited,worker==c.Id || run.Companion==c.Id);
             }
             foreach(var u in s.Fighters)

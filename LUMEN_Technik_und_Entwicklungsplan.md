@@ -123,6 +123,7 @@ Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollz
 | M6 auf Windows | Bronzezeit in der Solo- und Koop-Kampagne ausbauen | Kupfer und Zinn wiederholt selbst oder durch Bewohner beschaffen. Abholung, Lager, Werkstatt und Transporte über Speichergrenzen hinweg bilanzieren. Chronik je Person erneut öffnen. |
 | PC-6 | Größeres Flusstal im Solospiel, Trampelpfade und Straßenbau | Erreichbarkeit beider Ufer, diagonale Wegwahl, Bewuchs, Baukosten, Sichtgrenzen und Migration gespeicherter Spuren prüfen. |
 | PC-7 | Landschaft und Vegetation der ersten Solo-Zone | Wald, Wiese, Ressourcenabbau, Flussufer und Gewässer aus Augenhöhe prüfen. Sichtbarkeit der Wege und der Personen sowie Grenzen der Darstellung auf dem PC prüfen. |
+| PC-8 | Dorfleben und Tagesabläufe im Flusstal | Freie Treffen, Ruhe und Heimwege aus der Spieluhr ableiten. Arbeitsvorrang, laufende Aufträge, sichtbare Ladung und Fortsetzung nach dem Laden prüfen. |
 | M7, spätere Wiederaufnahme | Begehbare Kolonien, Cockpit, Orbitalstation, Herstellung und Warenrouten | Aus eigener Sicht starten, fliegen, landen und bauen. Wirtschaft läuft durch, Fracht bleibt beim Speichern im Flug erhalten. Kein Wechsel in die Übersicht. |
 | M8 | Windows-Veröffentlichung vorbereiten | Leistungsprofil, Rechte, Offline-Betrieb, Barrierefreiheit, Installation und Aktualisierung prüfen. Vertrieb nur nach separater Freigabe. |
 | M9 | PvP | Autorität, Wiederbeitritt, Fairness, kein Rücksprung. Artefakte und Impuls nur nach Entscheidung. |
