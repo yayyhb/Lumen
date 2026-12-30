@@ -1,0 +1,9 @@
+{
+  "version": "valley-1",
+  "tickHz": 20,
+  "walkingSpeed": 20,
+  "carrierSpeed": 12,
+  "gatherTicks": 24,
+  "capacity": 6,
+  "wood": 6
+}

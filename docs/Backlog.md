@@ -6,14 +6,17 @@
 - [x] [Spieldesign](../LUMEN_Game_Design_Document.md), [Entwicklungsplan](../LUMEN_Technik_und_Entwicklungsplan.md) und [Entscheidung 010](decisions/010-PC-Ego.md) auf das neue Ziel ausrichten.
 - [x] [Windows-Vorprüfung](test-reports/PC-Plan.md) für Editor, URP-Profil, Input System und x64-Playerdateien durchführen.
 
-### PC-1 · Erste Holzlieferung im Flusstal (Vorschlag, noch nicht begonnen)
+### PC-1 · Erste Holzlieferung im Flusstal (zur Abnahme)
 
-- [ ] Eigene Testszene mit einer steuerbaren Führungsperson und einem autonomen Bewohner aus dem bestehenden Simulationskern erstellen. Die bisherigen Szenen und Speicherdateien erhalten.
-- [ ] Beim Gehen mit Maus und Tastatur ein Vorkommen anvisieren. Aus der Ferne die Entnahme ablehnen, in Reichweite Holz aufnehmen und ins Lager bringen.
-- [ ] Den gleichen Transport im zweiten Durchlauf delegieren. Mit identischem Anfangsbestand müssen Vorkommen, Fracht und Lager am Ende gleich bilanziert sein.
-- [ ] Beide Akteure konkurrieren um die letzte Einheit. Nur eine Reservierung zulassen. Abbruch vor und nach Abholung, volles Lager und doppelte Ablieferung prüfen.
-- [ ] Alle Hinweise auf Deutsch und Englisch. Keine Außenkamera, Pause, Tempowahl oder reguläre Flux-Buchung. Dialoge dürfen keine Weltaktion auslösen.
-- [ ] Eigenständige Windows-x64-Anwendung offline starten. Fokusverlust und Wiederaufnahme prüfen. Nachweisen, dass die alten Speicherstände unverändert sind.
+- [x] [Eigene Szene](../Assets/Scenes/RiverCampPC1.unity) mit steuerbarer Person und einem Bewohner. Gemeinsame Reservierung, Abholung und Ablieferung über [ResourceTransfer](../Assets/Lumen/Simulation/ResourceTransfer.cs).
+- [x] Ziel aus der Ego-Perspektive anvisieren. Entfernung und Eingabe prüfen. Holz selbst vom Stapel zum Lager tragen.
+- [x] Dieselbe Lieferung delegieren und mit identischem Anfangsbestand die Bilanz beider Wege vergleichen.
+- [x] Letzte Einheit, Abbruch vor und nach Abholung, volles Lager, doppelte Ablieferung und Wiederaufnahme nach Schreibfehler testen.
+- [x] Deutsche und englische Anzeigen, durchlaufende Uhr im Auftragsfenster, Tastensperre für Weltaktionen und Sicherung beim Fokuswechsel.
+- [x] Windows-x64-Testbuild mit der einzelnen Flusstal-Szene erstellt und im Hintergrund mit DirectX 11 gestartet.
+- [ ] Persönliche Abnahme der Bedienung und des Spielgefühls durch den Auftraggeber.
+
+[Entscheidung 011](decisions/011-PC1-Flusstal.md) · [Prüfbericht](test-reports/PC-1.md)
 
 ### Anschließende Etappen
 

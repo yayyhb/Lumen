@@ -10,7 +10,7 @@ namespace Lumen.Space
         readonly List<Color32> colors=new List<Color32>();
         readonly List<int> indices=new List<int>();
 
-        void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int rgb)
+        internal void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int rgb)
         {
             int k=vertices.Count;
             var col=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,(byte)(rgb>>24));

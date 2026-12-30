@@ -2,7 +2,7 @@
 
 Version 0.2 · 30.12.2026
 
-Zielarchitektur für den Wechsel auf Windows und durchgehende Ego-Steuerung. Die Spielregeln stehen im [GDD](LUMEN_Game_Design_Document.md), die Abgrenzung zum Bestand in [ADR 010](docs/decisions/010-PC-Ego.md). M6 ist abgenommen, M7 ruht. PC-1 ist die nächste vorgeschlagene Etappe. Der nachfolgende Umbau ist geplant.
+Zielarchitektur für den Wechsel auf Windows und durchgehende Ego-Steuerung. Die Spielregeln stehen im [GDD](LUMEN_Game_Design_Document.md), die Abgrenzung zum Bestand in [ADR 010](docs/decisions/010-PC-Ego.md). M6 ist abgenommen, M7 ruht. [PC-1](docs/test-reports/PC-1.md) erprobt die erste Holzlieferung. Die übrigen Etappen beschreiben den geplanten Umbau.
 
 ## 1. Technologie und Vorprüfung
 
@@ -111,7 +111,7 @@ Windows-Start und Offline-Spiel ohne Store-Verbindung prüfen. Steam ist das ang
 
 ## 10. Entwicklungsfahrplan
 
-Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollziehbar. M6 wurde abgenommen. M7 ist ein angehaltener Raumfahrtversuch mit eigener Speicherdatei. Die PC-Schritte sind vorgeschlagen und beginnen jeweils erst nach Freigabe. Die Kennungen halten bisherige Prüfberichte eindeutig.
+Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollziehbar. M6 wurde abgenommen. M7 ist ein angehaltener Raumfahrtversuch mit eigener Speicherdatei. PC-1 wurde beauftragt. Die nachfolgenden Schritte sind Vorschläge und beginnen jeweils erst nach Freigabe. Die Kennungen halten bisherige Prüfberichte eindeutig.
 
 | Schritt | Umfang | Überprüfbare Abnahme |
 |---|---|---|
