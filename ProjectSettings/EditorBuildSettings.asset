@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/StoneAgeZoneM2.unity
+    guid: 2a9ca9325e7e1dd4cbfd9360861e2a09
+  - enabled: 1
     path: Assets/Scenes/StoneAgePrototype.unity
     guid: e36c9e3e6847c1141a5c0af31d7c9f51
   m_configObjects:

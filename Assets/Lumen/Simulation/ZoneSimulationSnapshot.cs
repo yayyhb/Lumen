@@ -1,0 +1,491 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using Lumen.Progression;
+
+namespace Lumen.Simulation
+{
+    [Serializable]
+    public sealed class DepositDto
+    {
+        public int cell;
+        public int sectorId;
+        public int resourceIndex;
+        public int remaining;
+        public int reservedByWorkerId;
+    }
+
+    [Serializable]
+    public sealed class BuildingDto
+    {
+        public int id;
+        public int kind;
+        public int owner;
+        public int cell;
+        public int sectorId;
+        public int workerId;
+        public int trainingKind;
+        public int trainingTicksLeft;
+    }
+
+    [Serializable]
+    public sealed class CivilianDto
+    {
+        public int id;
+        public int owner;
+        public int cell;
+        public int from;
+        public int target;
+        public int task;
+        public int item;
+        public int targetBuildingId;
+        public int targetDepositCell;
+        public int preferredResource;
+        public int timer;
+        public int[] bag = new int[4];
+    }
+
+    [Serializable]
+    public sealed class FighterDto
+    {
+        public int id;
+        public int owner;
+        public int kind;
+        public int cell;
+        public int from;
+        public int targetCell;
+        public int anchorCell;
+        public int order;
+        public int formation;
+        public int groupId;
+        public int targetUnitId;
+        public int hp;
+        public int maxHp;
+        public int attackCooldown;
+        public int phase;
+        public int state;
+        public int totalAttacks;
+        public int lastAttackTick;
+        public int moveTimer;
+    }
+
+    [Serializable]
+    public sealed class FactionStateDto
+    {
+        public int id;
+        public int[] stock = new int[4];
+        public int[] reserved = new int[4];
+        public int[] incoming = new int[4];
+        public int[] spent = new int[4];
+        public int[] gathered = new int[4];
+        public int[] fledCargo = new int[4];
+        public int[] externalReceived = new int[4];
+        public int producedTools;
+        public int buildingsCaptured;
+        public int commandsExecuted;
+        public int gatherCursor;
+        public FactionResearchDto research = new FactionResearchDto();
+    }
+
+    [Serializable]
+    public sealed class ZoneSimulationDto
+    {
+        public int difficulty;
+        public int enemyPersonality;
+        public string seedHex = "000000000000002A";
+        public string rngStateHex = "000000000000002A";
+        public int tick;
+        public int outcome;
+        public int outcomeTick;
+        public int outcomeTriggeredCount;
+        public bool enemySightingAlerted;
+        public int nextEntityId;
+        public int nextGroupId;
+        public int[] sectorOwners = Array.Empty<int>();
+        public string[] visibilityMaps = Array.Empty<string>();
+        public DepositDto[] deposits = Array.Empty<DepositDto>();
+        public FactionStateDto[] factions = Array.Empty<FactionStateDto>();
+        public BuildingDto[] buildings = Array.Empty<BuildingDto>();
+        public CivilianDto[] civilians = Array.Empty<CivilianDto>();
+        public FighterDto[] fighters = Array.Empty<FighterDto>();
+    }
+
+    public sealed partial class ZoneSimulation
+    {
+        public ZoneSimulationDto ExportSnapshot()
+        {
+            var secOwners = new int[sectors.Length];
+            for (int i = 0; i < sectors.Length; i++) secOwners[i] = (int)sectors[i].Owner;
+
+            var visMaps = new string[factions.Length];
+            for (int fi = 0; fi < factions.Length; fi++)
+            {
+                var sb = new StringBuilder(CellCount);
+                for (int c = 0; c < CellCount; c++) sb.Append((char)('0' + (int)visibility[fi][c]));
+                visMaps[fi] = sb.ToString();
+            }
+
+            var depList = new List<ResourceDeposit>(deposits.Values);
+            depList.Sort((a, b) => a.Cell.CompareTo(b.Cell));
+            var depDtos = new DepositDto[depList.Count];
+            for (int i = 0; i < depList.Count; i++)
+            {
+                var d = depList[i];
+                depDtos[i] = new DepositDto
+                {
+                    cell = d.Cell,
+                    sectorId = d.SectorId,
+                    resourceIndex = d.ResourceIndex,
+                    remaining = d.Remaining,
+                    reservedByWorkerId = d.ReservedByWorkerId
+                };
+            }
+
+            var facDtos = new FactionStateDto[factions.Length];
+            for (int fi = 0; fi < factions.Length; fi++)
+            {
+                var f = factions[fi];
+                facDtos[fi] = new FactionStateDto
+                {
+                    id = (int)f.Id,
+                    stock = (int[])f.Stock.Clone(),
+                    reserved = (int[])f.Reserved.Clone(),
+                    incoming = (int[])f.Incoming.Clone(),
+                    spent = (int[])f.Spent.Clone(),
+                    gathered = (int[])f.Gathered.Clone(),
+                    fledCargo = (int[])f.FledCargo.Clone(),
+                    externalReceived = (int[])f.ExternalReceived.Clone(),
+                    producedTools = f.ProducedTools,
+                    buildingsCaptured = f.BuildingsCaptured,
+                    commandsExecuted = f.CommandsExecuted,
+                    gatherCursor = f.GatherCursor,
+                    research = f.Research.ExportState()
+                };
+            }
+
+            var bDtos = new BuildingDto[buildings.Count];
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                var b = buildings[i];
+                bDtos[i] = new BuildingDto
+                {
+                    id = b.Id,
+                    kind = (int)b.Kind,
+                    owner = (int)b.Owner,
+                    cell = b.Cell,
+                    sectorId = b.SectorId,
+                    workerId = b.WorkerId,
+                    trainingKind = (int)b.TrainingKind,
+                    trainingTicksLeft = b.TrainingTicksLeft
+                };
+            }
+
+            var cDtos = new CivilianDto[civilians.Count];
+            for (int i = 0; i < civilians.Count; i++)
+            {
+                var c = civilians[i];
+                cDtos[i] = new CivilianDto
+                {
+                    id = c.Id,
+                    owner = (int)c.Owner,
+                    cell = c.Cell,
+                    from = c.From,
+                    target = c.Target,
+                    task = (int)c.Task,
+                    item = c.Item,
+                    targetBuildingId = c.TargetBuildingId,
+                    targetDepositCell = c.TargetDepositCell,
+                    preferredResource = c.PreferredResource,
+                    timer = c.Timer,
+                    bag = (int[])c.Bag.Clone()
+                };
+            }
+
+            var fDtos = new FighterDto[fighters.Count];
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                var u = fighters[i];
+                fDtos[i] = new FighterDto
+                {
+                    id = u.Id,
+                    owner = (int)u.Owner,
+                    kind = (int)u.Kind,
+                    cell = u.Cell,
+                    from = u.From,
+                    targetCell = u.TargetCell,
+                    anchorCell = u.AnchorCell,
+                    order = (int)u.Order,
+                    formation = (int)u.Formation,
+                    groupId = u.GroupId,
+                    targetUnitId = u.TargetUnitId,
+                    hp = u.Hp,
+                    maxHp = u.MaxHp,
+                    attackCooldown = u.AttackCooldown,
+                    phase = (int)u.Phase,
+                    state = (int)u.State,
+                    totalAttacks = u.TotalAttacks,
+                    lastAttackTick = u.LastAttackTick,
+                    moveTimer = u.MoveTimer
+                };
+            }
+
+            return new ZoneSimulationDto
+            {
+                difficulty = (int)Difficulty,
+                enemyPersonality = (int)EnemyPersonality,
+                seedHex = Seed.ToString("X16"),
+                rngStateHex = rng.State.ToString("X16"),
+                tick = Tick,
+                outcome = (int)Outcome,
+                outcomeTick = OutcomeTick,
+                outcomeTriggeredCount = OutcomeTriggeredCount,
+                enemySightingAlerted = EnemySightingAlerted,
+                nextEntityId = nextEntityId,
+                nextGroupId = nextGroupId,
+                sectorOwners = secOwners,
+                visibilityMaps = visMaps,
+                deposits = depDtos,
+                factions = facDtos,
+                buildings = bDtos,
+                civilians = cDtos,
+                fighters = fDtos
+            };
+        }
+
+        public static ZoneSimulation RestoreFromSnapshot(ZoneRules rules, ZoneSimulationDto dto, int players=1, int enemies=1)
+        {
+            if (rules == null) throw new ArgumentNullException(nameof(rules));
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+            ulong seed = ParseHex(dto.seedHex);
+            ulong rngState = ParseHex(dto.rngStateHex);
+            var sim = new ZoneSimulation(rules, (DifficultyLevel)dto.difficulty, (AiPersonality)dto.enemyPersonality, seed,
+                players, enemies);
+
+            sim.rng = new DeterministicRng(rngState);
+            sim.Tick = dto.tick;
+            sim.Outcome = (ZoneOutcome)dto.outcome;
+            sim.OutcomeTick = dto.outcomeTick;
+            sim.OutcomeTriggeredCount = dto.outcomeTriggeredCount;
+            sim.EnemySightingAlerted = dto.enemySightingAlerted;
+            sim.nextEntityId = Math.Max(1, dto.nextEntityId);
+            sim.nextGroupId = Math.Max(1, dto.nextGroupId);
+
+            if (dto.sectorOwners == null || dto.sectorOwners.Length != sim.sectors.Length)
+                throw new ArgumentException("Invalid sectorOwners length in snapshot.");
+            for (int i = 0; i < sim.sectors.Length; i++)
+                sim.sectors[i].Owner = (FactionId)dto.sectorOwners[i];
+
+            if (dto.visibilityMaps == null || dto.visibilityMaps.Length != sim.factions.Length)
+                throw new ArgumentException("Invalid visibilityMaps in snapshot.");
+            for (int fi = 0; fi < sim.factions.Length; fi++)
+            {
+                string map = dto.visibilityMaps[fi];
+                if (map == null || map.Length != CellCount)
+                    throw new ArgumentException("Invalid visibility map length in snapshot.");
+                for (int c = 0; c < CellCount; c++)
+                    sim.visibility[fi][c] = (VisibilityState)(map[c] - '0');
+            }
+
+            sim.deposits.Clear();
+            if (dto.deposits != null)
+            {
+                foreach (var d in dto.deposits)
+                {
+                    var dep = new ResourceDeposit(d.cell, d.sectorId, d.resourceIndex, d.remaining)
+                    {
+                        ReservedByWorkerId = d.reservedByWorkerId
+                    };
+                    sim.deposits[d.cell] = dep;
+                }
+            }
+
+            if (dto.factions == null || dto.factions.Length != sim.factions.Length)
+                throw new ArgumentException("Invalid factions in snapshot.");
+            for (int fi = 0; fi < sim.factions.Length; fi++)
+            {
+                var src = dto.factions[fi];
+                var dst = sim.factions[fi];
+                CopyStock(src.stock, dst.Stock);
+                CopyStock(src.reserved, dst.Reserved);
+                CopyStock(src.incoming, dst.Incoming);
+                CopyStock(src.spent, dst.Spent);
+                CopyStock(src.gathered, dst.Gathered);
+                CopyStock(src.fledCargo, dst.FledCargo);
+                if (src.externalReceived != null && src.externalReceived.Length == 4)
+                    CopyStock(src.externalReceived, dst.ExternalReceived);
+                dst.ProducedTools = src.producedTools;
+                dst.BuildingsCaptured = src.buildingsCaptured;
+                dst.CommandsExecuted = src.commandsExecuted;
+                dst.GatherCursor = src.gatherCursor;
+                dst.Research.RestoreState(src.research);
+            }
+
+            sim.buildings.Clear();
+            if (dto.buildings != null)
+            {
+                foreach (var b in dto.buildings)
+                {
+                    sim.buildings.Add(new BuildingEntity(b.id, (BuildingKind)b.kind, (FactionId)b.owner, b.cell, b.sectorId)
+                    {
+                        WorkerId = b.workerId,
+                        TrainingKind = (UnitKind)b.trainingKind,
+                        TrainingTicksLeft = b.trainingTicksLeft
+                    });
+                }
+            }
+
+            sim.civilians.Clear();
+            if (dto.civilians != null)
+            {
+                foreach (var c in dto.civilians)
+                {
+                    var civ = new CivilianEntity(c.id, (FactionId)c.owner, c.cell, sim.factions[c.owner].Stock.Length)
+                    {
+                        From = c.from,
+                        Target = c.target,
+                        Task = (CivilianJob)c.task,
+                        Item = c.item,
+                        TargetBuildingId = c.targetBuildingId,
+                        TargetDepositCell = c.targetDepositCell,
+                        PreferredResource = c.preferredResource,
+                        Timer = c.timer
+                    };
+                    CopyStock(c.bag, civ.Bag);
+                    sim.civilians.Add(civ);
+                }
+            }
+
+            sim.fighters.Clear();
+            if (dto.fighters != null)
+            {
+                foreach (var u in dto.fighters)
+                {
+                    sim.fighters.Add(new CombatUnit(u.id, (FactionId)u.owner, (UnitKind)u.kind, u.cell, u.maxHp, u.groupId)
+                    {
+                        From = u.from,
+                        TargetCell = u.targetCell,
+                        AnchorCell = u.anchorCell,
+                        Order = (UnitOrder)u.order,
+                        Formation = (FormationType)u.formation,
+                        TargetUnitId = u.targetUnitId,
+                        Hp = u.hp,
+                        AttackCooldown = u.attackCooldown,
+                        Phase = (CombatPhase)u.phase,
+                        State = (UnitState)u.state,
+                        TotalAttacks = u.totalAttacks,
+                        LastAttackTick = u.lastAttackTick,
+                        MoveTimer = u.moveTimer
+                    });
+                }
+            }
+
+            sim.events.Clear();
+            return sim;
+        }
+
+        static ulong ParseHex(string hex) =>
+            ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong v) ? v : 42UL;
+
+        static void CopyStock(int[] src, int[] dst)
+        {
+            if (src == null || src.Length != dst.Length) throw new ArgumentException("Unexpected inventory length.");
+            Array.Copy(src,dst,dst.Length);
+        }
+
+        // Credits an authorized expedition or legacy shipment atomically up to storage capacity; returns exact accepted goods.
+        public int[] CreditExternalDelivery(FactionId faction, int[] goods, int extraWorkers, int meleeFighters, int rangedFighters)
+        {
+            var accepted = new int[4];
+            var f = Faction(faction);
+            int cap = CapacityOf(faction);
+            if (goods != null && goods.Length == 4)
+            {
+                for (int r = 0; r < 4; r++)
+                {
+                    if (goods[r] <= 0) continue;
+                    int room = Math.Max(0, cap - f.Stock[r] - f.Incoming[r]);
+                    int qty = Math.Min(goods[r], room);
+                    if (qty <= 0) continue;
+                    f.Stock[r] += qty;
+                    f.ExternalReceived[r] += qty;
+                    accepted[r] = qty;
+                }
+            }
+
+            var store = PrimaryStoreOf(faction);
+            int spawnCell = store != null ? DoorOf(store.Cell) : NearestLane(sectors[HomeSector(faction)].CenterCell);
+            for (int w = 0; w < extraWorkers; w++)
+            {
+                if (ActiveCivilianCount(faction) >= Rules.populationLimit) break;
+                SpawnCivilian(faction, spawnCell);
+            }
+            for (int m = 0; m < meleeFighters; m++)
+            {
+                if (ActiveFighterCount(faction) >= Rules.fighterLimit) break;
+                var cfg = Rules.UnitFor(UnitKind.Melee);
+                fighters.Add(new CombatUnit(nextEntityId++, faction, UnitKind.Melee, spawnCell, cfg.maxHp, nextGroupId++));
+            }
+            for (int rg = 0; rg < rangedFighters; rg++)
+            {
+                if (ActiveFighterCount(faction) >= Rules.fighterLimit) break;
+                var cfg = Rules.UnitFor(UnitKind.Ranged);
+                fighters.Add(new CombatUnit(nextEntityId++, faction, UnitKind.Ranged, spawnCell, cfg.maxHp, nextGroupId++));
+            }
+            RecomputeVisibility();
+            return accepted;
+        }
+
+        // Synchronizes legacy-accrued stock, finite deposit depletion, and worker count when voluntarily revisiting a legacy zone.
+        public void ApplyLegacyMaterialization(int[] legacyStock, int[] legacyDepositRemaining, int legacyWorkerCount)
+        {
+            var pf = Faction(FactionId.Player);
+            for (int r = 0; r < 4; r++)
+            {
+                pf.Stock[r] = Math.Max(0, legacyStock[r]);
+                pf.Reserved[r] = 0;
+                pf.Incoming[r] = 0;
+            }
+
+            // Reconcile player-sector finite deposits to exact legacyDepositRemaining totals.
+            for (int r = 0; r < 3; r++)
+            {
+                var ownedDeps = new List<ResourceDeposit>();
+                int currentSum = 0;
+                foreach (var dep in deposits.Values)
+                {
+                    if (dep.ResourceIndex == r && sectors[dep.SectorId].Owner == FactionId.Player)
+                    {
+                        ownedDeps.Add(dep);
+                        currentSum += dep.Remaining;
+                    }
+                }
+                ownedDeps.Sort((a, b) => a.Cell.CompareTo(b.Cell));
+                int toDeduct = Math.Max(0, currentSum - Math.Max(0, legacyDepositRemaining[r]));
+                for (int i = 0; i < ownedDeps.Count && toDeduct > 0; i++)
+                {
+                    int cut = Math.Min(ownedDeps[i].Remaining, toDeduct);
+                    ownedDeps[i].Remaining -= cut;
+                    toDeduct -= cut;
+                }
+            }
+
+            // Reconcile active player workers if workers departed on an expedition while in legacy mode.
+            int currentWorkers = ActiveCivilianCount(FactionId.Player);
+            if (currentWorkers > legacyWorkerCount)
+            {
+                int remove = currentWorkers - legacyWorkerCount;
+                for (int i = civilians.Count - 1; i >= 0 && remove > 0; i--)
+                {
+                    if (civilians[i].Owner == FactionId.Player && civilians[i].IsActive)
+                    {
+                        civilians[i].Task = CivilianJob.Exited;
+                        remove--;
+                    }
+                }
+            }
+            RecomputeVisibility();
+        }
+    }
+}

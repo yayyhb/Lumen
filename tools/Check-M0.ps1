@@ -1,7 +1,8 @@
 param(
     [switch]$RequireUnity,
     [string]$EditorPath,
-    [switch]$IncludeIOS
+    [switch]$IncludeIOS,
+    [switch]$IncludeAndroid
 )
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -25,15 +26,38 @@ try {
     }
     Write-Output "PASS Git root, documents, $($links.Count) README links, 11 Git rules"
     $versionFile = 'ProjectSettings/ProjectVersion.txt'
-    foreach ($file in $versionFile,'Packages/manifest.json','Packages/packages-lock.json','Assets/Settings/Mobile_RPAsset.asset','ProjectSettings/QualitySettings.asset') {
+    $pipeline = 'Assets/Settings/PC_RPAsset.asset'
+    $renderer = 'Assets/Settings/PC_Renderer.asset'
+    foreach ($file in $versionFile,'Packages/manifest.json','Packages/packages-lock.json',$pipeline,$renderer,'ProjectSettings/QualitySettings.asset') {
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
     }
-    $package = 'com.unity.render-pipelines.universal'
-    $requested = (Get-Content Packages/manifest.json -Raw | ConvertFrom-Json).dependencies.$package
-    $locked = (Get-Content Packages/packages-lock.json -Raw | ConvertFrom-Json).dependencies.$package.version
-    if (!$locked -or $locked -ne $requested) { throw 'Check URP manifest and lock versions' }
-    Write-Output "PASS project files and URP $locked"
-    if (!$RequireUnity -and !$IncludeIOS) {
+    $manifest = (Get-Content Packages/manifest.json -Raw | ConvertFrom-Json).dependencies
+    $lock = (Get-Content Packages/packages-lock.json -Raw | ConvertFrom-Json).dependencies
+    foreach ($package in 'com.unity.render-pipelines.universal','com.unity.inputsystem') {
+        $locked = $lock.$package.version
+        if (!$locked -or $locked -ne $manifest.$package) { throw "Check $package manifest and lock versions" }
+        Write-Output "PASS $package $locked"
+    }
+
+    function Get-LumenAssetGuid([string]$Path) {
+        if ((Get-Content "$Path.meta" -Raw) -notmatch '(?m)^guid: ([0-9a-f]{32})\s*$') { throw "Missing GUID for $Path" }
+        return $Matches[1]
+    }
+    $quality = Get-Content ProjectSettings/QualitySettings.asset -Raw
+    if ($quality -notmatch '(?m)^    Standalone: (\d+)\s*$') { throw 'Standalone quality missing' }
+    $index = [int]$Matches[1]
+    $profiles = $quality -split '(?m)^  - serializedVersion:'
+    $pc = $profiles[$index + 1]
+    $pipelineGuid = Get-LumenAssetGuid $pipeline
+    if ($pc -notmatch '(?m)^    name: PC\s*$' -or $pc -notmatch "customRenderPipeline: .*guid: $pipelineGuid,") {
+        throw 'Standalone must select the PC quality profile and pipeline'
+    }
+    $asset = Get-Content $pipeline -Raw
+    $rendererGuid = Get-LumenAssetGuid $renderer
+    if ($asset -notmatch "(?m)^  m_RendererDataList:\r?\n  - .*guid: $rendererGuid," -or
+        $asset -notmatch '(?m)^  m_DefaultRendererIndex: 0\s*$') { throw 'Review PC default renderer' }
+    Write-Output 'PASS Standalone PC quality, URP asset and default renderer'
+    if (!$RequireUnity -and !$IncludeIOS -and !$IncludeAndroid) {
         Write-Output 'Local editor and build modules not checked'
         exit 0
     }
@@ -49,15 +73,24 @@ try {
         if ($actual -notlike $version) { throw "Editor $actual does not match $version" }
         Write-Output "Editor $actual at $EditorPath"
         $player = Join-Path (Split-Path $EditorPath) 'Data\PlaybackEngines'
-        $android = Join-Path $player 'AndroidPlayer'
-        foreach ($file in 'UnityEditor.Android.Extensions.dll','SDK\platform-tools\adb.exe','NDK\source.properties','OpenJDK\bin\javac.exe') {
-            if (!(Test-Path -LiteralPath (Join-Path $android $file) -PathType Leaf)) { $missing += "AndroidPlayer\$file" }
+        $windows = Join-Path $player 'WindowsStandaloneSupport'
+        $x64 = 'Variations\win64_player_nondevelopment_mono'
+        foreach ($file in 'UnityEditor.WindowsStandalone.Extensions.dll',"$x64\WindowsPlayer.exe","$x64\UnityPlayer.dll") {
+            if (!(Test-Path -LiteralPath (Join-Path $windows $file) -PathType Leaf)) { $missing += "WindowsStandaloneSupport\$file" }
+        }
+        if ($IncludeAndroid) {
+            $android = Join-Path $player 'AndroidPlayer'
+            foreach ($file in 'UnityEditor.Android.Extensions.dll','SDK\platform-tools\adb.exe','NDK\source.properties','OpenJDK\bin\javac.exe') {
+                if (!(Test-Path -LiteralPath (Join-Path $android $file) -PathType Leaf)) { $missing += "AndroidPlayer\$file" }
+            }
+            if (!(Test-Path Assets/Settings/Mobile_RPAsset.asset -PathType Leaf)) { $missing += 'Mobile_RPAsset.asset' }
         }
         if ($IncludeIOS -and !(Test-Path (Join-Path $player 'iOSSupport') -PathType Container)) {
             $missing += 'iOSSupport'
         }
     }
     if ($missing.Count) { throw "Missing: $($missing -join ', ')" }
-    Write-Output "PASS Android module file checks at $android"
+    Write-Output "PASS Windows x64 Mono player files at $windows"
+    if ($IncludeAndroid) { Write-Output "PASS Android module file checks at $android" }
     if ($IncludeIOS) { Write-Output 'PASS iOS module directory check' }
 } finally { Pop-Location }

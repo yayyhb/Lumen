@@ -1,5 +1,34 @@
 # Backlog
 
+## Aktueller Stand · Windows und Ego-Perspektive
+
+- [x] M6 vom Auftraggeber abgenommen. M7 nach dem isolierten Raumfahrtversuch angehalten. Die bisherige Kameraregel wird ersetzt.
+- [x] [Spieldesign](../LUMEN_Game_Design_Document.md), [Entwicklungsplan](../LUMEN_Technik_und_Entwicklungsplan.md) und [Entscheidung 010](decisions/010-PC-Ego.md) auf das neue Ziel ausrichten.
+- [x] [Windows-Vorprüfung](test-reports/PC-Plan.md) für Editor, URP-Profil, Input System und x64-Playerdateien durchführen.
+
+### PC-1 · Erste Holzlieferung im Flusstal (Vorschlag, noch nicht begonnen)
+
+- [ ] Eigene Testszene mit einer steuerbaren Führungsperson und einem autonomen Bewohner aus dem bestehenden Simulationskern erstellen. Die bisherigen Szenen und Speicherdateien erhalten.
+- [ ] Beim Gehen mit Maus und Tastatur ein Vorkommen anvisieren. Aus der Ferne die Entnahme ablehnen, in Reichweite Holz aufnehmen und ins Lager bringen.
+- [ ] Den gleichen Transport im zweiten Durchlauf delegieren. Mit identischem Anfangsbestand müssen Vorkommen, Fracht und Lager am Ende gleich bilanziert sein.
+- [ ] Beide Akteure konkurrieren um die letzte Einheit. Nur eine Reservierung zulassen. Abbruch vor und nach Abholung, volles Lager und doppelte Ablieferung prüfen.
+- [ ] Alle Hinweise auf Deutsch und Englisch. Keine Außenkamera, Pause, Tempowahl oder reguläre Flux-Buchung. Dialoge dürfen keine Weltaktion auslösen.
+- [ ] Eigenständige Windows-x64-Anwendung offline starten. Fokusverlust und Wiederaufnahme prüfen. Nachweisen, dass die alten Speicherstände unverändert sind.
+
+### Anschließende Etappen
+
+| Schritt | Schwerpunkt | Zuvor zu klären |
+|---|---|---|
+| PC-2 | Siedlungsbau, Wirtschaft, Kampf und Gruppenbefehle aus Augenhöhe | D01 bei militärischer Niederlage, D02, D14 |
+| PC-3 | Profil, 3D-Charakter, historische Besetzung und persönliche Partnerwahl | D16, D17 und D18 |
+| PC-4 | Tatsächliche Erbfolge, Zonen-Neustart und Niltal | D01, D04 und D17 einschließlich junger Erben |
+| PC-5 | Koop mit getrennten Führungspersonen und Fortschritt | D06 beim Tod eines Anführers |
+| M7 | Cockpit und Raumhandel in der Ego-Perspektive | Wiederaufnahme gesondert freigeben. D19 vor Nutzung von Flux klären. |
+
+## Frühere Prototypen und Prüfungen
+
+Die folgenden Einträge M0 bis M6 dokumentieren frühere Anforderungen und Teststände. Mobile Prüfungen sind zurückgestellt. Alte Kamera-, Flux- und Neustartregeln werden durch Entscheidung 010 eingegrenzt.
+
 ## M0 · Projektbasis
 
 - [x] Bestand prüfen, Git lokal auf main initialisieren und Originaldokumente erhalten.
@@ -17,9 +46,55 @@
 - [x] Baukosten und Bestände über 4.000 Takte prüfen. Auswahl, Augenhöhe und Platzierung im Playmode prüfen. Siehe [Prüfbericht](test-reports/M1.md).
 - [x] Konkurrierende Reservierungen, Bevölkerungsgrenze, zwei parallele Simulationsinstanzen, virtuelle Gesten, Sprachwechsel und Bauhinweise in drei Querformaten prüfen.
 - [ ] Transportabbruch vor und nach Abholung prüfen, sobald Abbrechen unterstützt wird.
-- [ ] D02 und D07 anhand des Testmodells bewerten und Spielregeln vor endgültiger Festlegung bestätigen.
+- [ ] D02 anhand des Testmodells bewerten. Die frühere Kamerafrage D07 ist durch Entscheidung 010 geklärt.
 - [ ] DE/EN-Anzeige, Kameragesten, Bauauswahl und Lesbarkeit auf Telefon und Tablet prüfen.
-- [ ] Spieltest auswerten. Vor M2 Freigabe einholen.
+- [x] M0 und M1 vom Auftraggeber bestätigt (29.12.2026); D03 in [ADR 005](decisions/005-Combat-Territory.md) festgelegt.
+
+## M2 · KI-Gegner, Kampf, Formationen, Territorium & Forschung
+
+- [x] Reiner C#-Simulationskern (`ZoneRules`, `ResearchGraph`, `ZoneSimulation`) mit 6-Sektor-Karte, Fog of War, 1s-Kampfkadenz, 4 Formationen, Zivilistenschutz und D03-Eroberung/Flucht/Übernahme.
+- [x] Faire KI (`ZoneAiController`) mit 4 Schwierigkeitsgraden (vor Zone wählbar, im Lauf unveränderlich) und 4 Persönlichkeiten ohne Maphack, Gratisressourcen oder Diplomatie.
+- [x] Datengetriebener, azyklischer Steinzeit-Forschungsgraph mit Zyklenprüfung, Schlüsseltechnologien und praktischen Entdeckungsbeiträgen (`StoneAgeM2.json`, DE/EN).
+- [x] 3D-Ansicht (`ZoneView`), DE/EN-HUD (`ZonePrototype`), Unity-Szene (`StoneAgeZoneM2.unity`) und automatisierte Domänen- & Playmode-Tests ([M2-Prüfbericht](test-reports/M2.md)).
+- [x] M2-Szene als Android-APK (`Builds/Android/LUMEN-M2.apk`) gebaut und im Android-Studio-AVD (`Small_Phone`, API 36, `-gpu host`) gestartet (Lobby, DE/EN-Touch, Zonenstart, 3D-Insel, `Bauen`/`Militär`/`Forschung`-Tabs verifiziert).
+- [x] M2-Freigabe sowie Entscheidungen **D01** (Epochen-Neustart ohne Flux; M3-Rewind innerhalb aktiver Zone) und **D13** (Auto-Save & Halt im Hintergrund) in [ADR 006](decisions/006-Flux-Lifecycle.md) festgehalten.
+
+## M3 · Persistenz, Flux-Zeitreise & Mobile-Lebenszyklus
+
+- [x] Verlustfreie Snapshot-/Restore-Serialisierung für `ZoneSimulation`, `ZoneAiController` und `FactionResearch` ([ZoneSimulationSnapshot.cs](../Assets/Lumen/Simulation/ZoneSimulationSnapshot.cs)).
+- [x] Persistentes, nicht rücksetzbares `MetaLedger` (Flux-Saldo, Reichweiten-Upgrades, idempotente `RewardClaimIds`, Transaktionsjournal; kein kaufbares/Werbe-Flux) und Datenmodell ([FluxRules.json](../Assets/Lumen/Resources/FluxRules.json)).
+- [x] Crashsichere atomare Persistenz (`SaveManager`, `FileSaveStorage`, `InMemorySaveStorage` mit Fehler-Injektion in 5 Schreibphasen), `.bak`-Rotation, `.corrupt`-Sicherung, Schemamigration `v1 → v2` und getrennte `UserSettings`.
+- [x] `TimelineSession` mit Snapshot-Ring + Befehlslog-Replay, atomarem Rewind, D01a-Epochen-Neustart, D01b-Zonensperre, PvP-Hartabweisung (`ForbiddenInPvp`) und D13-Hintergrundsicherung.
+- [x] M3-HUD-Integration (Fortsetzen, Backup-Recovery-Hinweis, `Flux`-Tab mit Reichweiten-Upgrade und Kosten-Vorschau/Bestätigung) und vollständige M3-Testsuite ([M3-Prüfbericht](test-reports/M3.md)).
+- [x] M3/M4-Stand als Android-APK (`Builds/Android/LUMEN-M4.apk`) gebaut und im AVD (`Small_Phone`, API 36, `-gpu host`) geprüft (Lobby, DE/EN, Zonenstart, `Flux`-Tab, D13-Hintergrundspeicher + `.bak`-Rotation, Kaltstart mit **Spielstand fortsetzen**); Test auf physischer Android-Zielhardware noch offen.
+- [x] M3 vom Auftraggeber bestätigt (29.12.2026); Entscheidung **D04** (Übergabezeitpunkt, 25 %-Reserve in aktiver Spielzeit, Timeline-gebundene Legacy-Lieferungen) in [ADR 007](decisions/007-Legacy-Campaign.md) festgehalten.
+
+## M4 · Zweite Zone, Expedition, Vermächtnis & Epochenwechsel
+
+- [x] Kampagnen- und Film-Katalog (`CampaignM4.json`, `CampaignCatalog`) mit strikter Kreuzreferenz-Validierung für `epoch_stone` → `epoch_bronze`, `stone_zone_1` (Flusstal), `stone_zone_2` (Hochland) und Film-Platzhalter (`film_stone_to_bronze`).
+- [x] Reduziertes Hintergrundmodell (`LegacySettlementState`) in reiner C#-Domäne mit realen Arbeitern/Vorkommen, D04b-Sicherheitsreserve (`25 %`), echtem Überschuss-Export ohne Defizitstrafe oder Pflichtalarm und striktem Ausschluss paralleler Voll-/Aggregatsimulation.
+- [x] `CampaignSession` mit Zone-2-Freischaltung, atomarem Expeditionstransfer inkl. Kapazitätsprüfung/Überlauf-Erstattung, D04a-Abreise, freiwilligem Rückbesuch, D04c-Zeitreise-Rollback laufender Lieferungen, Epochenwechsel-Gate (Pflichtzonensiege **und** Schlüsseltechnologien) sowie Chronik-Wiederholung.
+- [x] M4-HUD-Integration in `ZonePrototype.cs` (Zonenauswahl, Vermächtnis-Abreise & -Rückbesuch, Epochenwechsel-Schaltfläche, Film-Platzhalter-Modal mit Überspringen/Chronik, DE/EN-Lokalisierung) und vollständige Testsuite ([M4-Prüfbericht](test-reports/M4.md)).
+- [x] M4-Stand als Android-APK (`Builds/Android/LUMEN-M4.apk`) gebaut und im AVD (`Small_Phone`, API 36, `-gpu host`) verifiziert; Prüfung auf physischer Zielhardware bleibt offen.
+
+## M5 · Koop
+
+- [x] [D06](decisions/008-Coop.md) geklärt und M5 vom Auftraggeber abgenommen. Der Host prüft getrennte Zivilisationen, Lieferungen, Wiederbeitritt, Sieg und gemeinsame Zeitreise.
+- [ ] M5 im LAN zwischen zwei Geräten testen. Latenz, Paketverlust, Hintergrundwechsel, Wiederbeitritt und Host-Neustart messen.
+- [x] Individuelle Expeditionen, Schlüsseltechnologien und gemeinsamer Zonenwechsel in M6.1 ergänzt.
+- [ ] 3D-Karte und Sicht pro Gast umsetzen und prüfen.
+- [ ] Vor öffentlichem Netzbetrieb Einladungsschutz, Transportverschlüsselung, Versionsabgleich und robuste Wiederherstellung beschädigter Speicherstände prüfen.
+
+## M6 · Kampagne und Koop (abgenommen)
+
+- [x] [D12 für den ersten Abschnitt](decisions/009-Niltal.md) entschieden. Die Bronzezeit beginnt im Spiel mit Ägypten und dem Niltal.
+- [x] Niltal mit eigener Karte, lokalisierten Technologien, endlichen Metallbeständen, Gussrezept und zweisprachigem Textübergang spielbar. [M6-Prüfbericht](test-reports/M6.md)
+- [x] Epochenwechsel, Expeditionen, alte Lieferungen, Neustart und Spielstandübernahme testen.
+- [ ] Umfang und Balance der Bronzezeit erweitern. Insbesondere Metallnachschub, Forschung nach frühem Ausscheiden eines Koop-Sitzes und KI-Verhalten auf längeren Partien prüfen.
+- [ ] Übergang für die endgültige Filmfassung redaktionell prüfen, animieren, vertonen und untertiteln. Chronik im Koop ergänzen.
+- [ ] Kompletter Ablauf auf physischen Android-Geräten, WLAN-Test und Profiling. Keine Leistungs- oder Veröffentlichungsfreigabe.
+
+## Übergreifende Prüffälle
 
 | Fall | Eingabe | Erwartung |
 |---|---|---|
@@ -29,13 +104,7 @@
 | Produktion | Lager voll oder Zutat fehlt, dann Engpass lösen | Keine Verluste, anschließend genau eine Rezeptbuchung je Durchlauf |
 | Testkarte | Holz, Stein, Nahrung und Werkzeuge | Mindestens eine sichtbare Kette vom Abbau über Lager bis Werkstatt und Verbrauch |
 | Wohnen | Gebäude fertigstellen, erneut prüfen | Begrenzter Zuwachs gemäß D02, keine doppelte Vergabe, autonome Arbeit |
-| Bedienung | Figur antippen, Kamera drehen, zoomen und Perspektive wechseln | Aufgabe sichtbar, keine Fehlplatzierung, Simulation läuft weiter |
-| Anzeige | Telefon und Tablet im Querformat, DE/EN | Lesbare Bedienelemente in sicheren Bildschirmrändern, keine Pause oder Tempowahl |
+| Bedienung | Figur ansprechen, Auftrag erteilen, Bauvorschau abbrechen | Kein Kamerasprung, keine Fehlplatzierung, Simulation läuft weiter |
+| Anzeige | Windows-Fenster, Vollbild, verschiedene Auflösungen und DE/EN | Lesbare Bedienelemente, keine Pause oder Tempowahl |
 
-D09 vor Gerätebewertung und D13 vor Hintergrundwechsel entscheiden.
-
-## Später
-
-Sobald Apple-Hardware bereitsteht, iOS Build Support für die Projektversion ergänzen, lokale Xcode-Toolchain und Signierung auf einem Mac prüfen und die Gerätefälle für iOS nachholen. Bis dahin Plattformzugriffe von der gemeinsamen C#-Simulation trennen. Die ersten Geräteprüfungen erfolgen auf Android.
-
-M2 benötigt D03 zur Eroberung, M3 D01 zu Neustart und Zeitreise. Für M4 unter D04 Übergabezeitpunkt, Lagerreserven und Exporte über Zeitlinien klären. Vor M5 D06 zum Koop-Verhalten entscheiden. Alle weiteren Entscheidungen stehen im [GDD, Abschnitt 18](../LUMEN_Game_Design_Document.md).
+D09 vor Leistungsfreigabe klären. D13 mit Windows-Fokuswechsel prüfen. Die offenen Fragen stehen im [GDD, Abschnitt 18](../LUMEN_Game_Design_Document.md).
