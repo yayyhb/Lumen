@@ -2,14 +2,16 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-4 und PC-5 sind abgenommen. Der M6-Ausbau bringt unerschöpfliche Metallquellen ins Niltal der Windows-Kampagne. PC-6 erprobt ein größeres Flusstal mit Trampelpfaden im Solospiel. M7 ruht.
+**Stand am 30.12.2026** · PC-7 erweitert die Landschaft und Vegetation im Flusstal der ersten Solo-Zone. Die Trampelpfade und der Straßenbau aus PC-6 bleiben erhalten. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-6 ausprobieren
+## PC-7 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC6-Strassen.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-6 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC6/`.
+Das lokale Testpaket `Builds/LUMEN-PC7.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-7 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC7/`.
+
+PC-7 nutzt dieselben lokalen Speicherplätze wie PC-6. Beim Weiterspielen wird die bisherige Partie fortgeschrieben. Auf dem Weg vom Dorf zur Westbrücke liegen die Holzvorkommen und eine offene Blumenwiese. Am Ufer stehen Weiden und Schilf. Auf der Brücke lässt sich der Fluss am besten mit Blick nach Osten beobachten. [Landschaft](docs/decisions/019-PC7-Landschaft.md) · [Prüfbericht](docs/test-reports/PC-7.md)
 
 In der ersten Solo-Zone führt der Blick beim Start nach Norden zur westlichen von drei Brücken. Mit Maus und WASD eine Kurve durch die Wiese laufen, umdrehen und der eigenen Spur folgen. Mit jedem Durchgang drückt sich das Gras weiter nieder und der Boden tritt deutlicher hervor. Auch Bewohner und Truppen hinterlassen Spuren. An einer Abzweigung lässt sich der Unterschied zwischen einem häufig und einem selten genutzten Weg gut sehen.
 

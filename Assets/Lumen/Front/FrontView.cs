@@ -87,10 +87,16 @@ namespace Lumen
                 riverMaterial.SetTexture("_Wear",wear);
                 Shape("Three crossings",Make(RiverLandscape.Create()),Vector3.zero)
                     .GetComponent<MeshRenderer>().sharedMaterial=riverMaterial;
+                CreateMeadows();
             }
             else Shape(nile?"Nile":highland?"Highland":"Valley",Make(nile?NileArt.Landscape():Landscape(highland)),Vector3.zero);
             foreach(var d in run.Zone.Deposits)
-                sources.Add(d.Cell,Shape("Resource",Cached(50+d.ResourceIndex,()=>Deposit(d.ResourceIndex,nile)),Point(d.Cell)));
+            {
+                bool wood=riverMaterial!=null && d.ResourceIndex==0;
+                var resource=Shape("Resource",wood?null:Cached(50+d.ResourceIndex,()=>Deposit(d.ResourceIndex,nile)),Point(d.Cell));
+                if(wood) resource.GetComponent<MeshRenderer>().sharedMaterial=riverMaterial;
+                sources.Add(d.Cell,resource);
+            }
             foreach(int rock in run.Zone.Rocks) Shape("Boulder",Cached(51,()=>Deposit(1)),Point(rock));
             var pole=new Model();
             pole.Drum(0,0,0,.048f,.047f,1.76f,0x68412C);
@@ -252,8 +258,10 @@ namespace Lumen
                     int item=d.ResourceIndex;
                     int stage=3-Mathf.CeilToInt(3f*d.Remaining/s.Rules.depositAmounts[item]);
                     int key=stage==0?50+item:900+10*item+stage;
+                    int variant=d.Cell%5;
+                    if(item==0) key=1000+variant*4+stage;
                     if(!designs.TryGetValue(key,out var model))
-                        designs[key]=model=Make(Deposit(item,false,stage));
+                        designs[key]=model=Make(item==0?RiverFlora.Timber(stage,variant):Deposit(item,false,stage));
                     var filter=source.GetComponent<MeshFilter>();
                     if(filter.sharedMesh!=model) filter.sharedMesh=model;
                 }
@@ -270,6 +278,7 @@ namespace Lumen
                 if(show)
                     Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile));
             }
+            if(riverMaterial!=null) UpdateMeadows();
             foreach(var sec in s.Sectors) flags[sec.Id].gameObject.SetActive(run.Visible(sec.CenterCell));
             foreach(var c in s.Civilians)
             {
@@ -323,6 +332,7 @@ namespace Lumen
             foreach(var m in owned) Object.Destroy(m);
             if(riverMaterial!=null) Object.Destroy(riverMaterial);
             if(wear!=null) Object.Destroy(wear);
+            if(shade!=null) Object.Destroy(shade);
             Object.Destroy(mat);
         }
     }
