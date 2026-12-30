@@ -2,7 +2,7 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · M6 ist abgenommen. Der isolierte Raumfahrtversuch M7 ruht. Der aktuelle Unity-Code zeigt noch die frühere Kameraführung und regulären Flux. Die neue Ego-Kampagne mit Dynastie ist geplant. Die unten beschriebenen alten Szenen bleiben zum Ausprobieren und für Vergleichstests erhalten.
+**Stand am 30.12.2026** · PC-1 ist ein eigener Test der Ego-Steuerung und des Warentransports. M6 ist abgenommen, M7 ruht. Die bisherigen Szenen mit Kamerawahl und Flux sind separat verfügbar. Dynastie und Ego-Kampagne stehen noch aus.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [PC-1 und Backlog](docs/Backlog.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
@@ -17,7 +17,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1 -Re
 
 Der Standardlauf ohne Schalter prüft Projektdateien, Git-Regeln, lokale README-Links, URP, Input System und die Zuordnung des PC-Renderers. `-RequireUnity` prüft zusätzlich die passende Editorversion und lokale Windows-x64-Dateien für Mono. Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. `-IncludeAndroid` und `-IncludeIOS` ergänzen jeweils optionale Modulprüfungen. Der Test startet keinen Editor und baut keine Anwendung.
 
-**Vorschlag für PC-1** · Im Flusstal Holz selbst ins Lager tragen und denselben Auftrag einem Bewohner geben. Das erste Ziel ist eine offline startende Windows-Anwendung mit identischen Warenregeln für beide Wege.
+## PC-1 · Erste Holzlieferung im Flusstal
+
+Die eigenständige [PC-1-Szene](Assets/Scenes/RiverCampPC1.unity) startet direkt in der Ego-Perspektive. Für die lokale Windows-Version `Builds/Windows-PC1/LUMEN.exe` mit dem zugehörigen Datenordner und den Bibliotheken zusammenlassen. Build und Spielstände gehören nicht ins Git-Repository.
+
+**Selbst arbeiten** · Zum Holzstapel links gehen, den Blick auf die Stämme richten und **E** drücken. Bis zur Aufnahme in Reichweite bleiben. Mit der Ladung zum offenen Eingang des Lagers rechts gehen, den Eingang anvisieren und nochmals **E** drücken.
+
+**Delegieren** · **F** beauftragt den Bewohner mit einer Lieferung. Sein Weg und die Ladung sind sichtbar. Das Auftragsfenster zählt eigene und delegierte Lieferungen getrennt. Bei sechs eingelagerten Einheiten ist die Runde abgeschlossen. Im Auftragsfenster kann man auch vorher eine neue Runde bestätigen.
+
+| Eingabe | Aktion |
+|---|---|
+| WASD, Maus oder Pfeiltasten | Gehen und umsehen |
+| E oder Linksklick | Anvisiertes Holz aufnehmen, abliefern oder den Bewohner beauftragen |
+| F | Eine Lieferung beauftragen oder fortsetzen |
+| C | Eigenes Sammeln abbrechen, sonst den Auftrag des Bewohners zurücknehmen. Bereits aufgenommenes Holz bleibt beim Träger. |
+| Tab oder Esc | Aufträge, Rundenneustart und Spielende. Die Simulation läuft im Dialog weiter. |
+| L | Deutsch oder Englisch |
+
+Beim Fokusverlust, Beenden und regelmäßig während der Runde schreibt PC-1 eigene Dateien unter `Application.persistentDataPath` mit den Namen `lumen_pc1.0` und `lumen_pc1.1`. Die älteren Szenen behalten ihre Speicherstände und Regeln.
+
+Zum Nachbauen Unity 6000.7.1f1 mit Ziel Windows x64 öffnen und **LUMEN → Build PC-1 Windows x64** auswählen. Der Eintrag baut nur die PC-1-Szene. **LUMEN → Test PC-1 River Camp** prüft die Wirtschaft. [Prüfbericht](docs/test-reports/PC-1.md) · [Entscheidung 011](docs/decisions/011-PC1-Flusstal.md)
 
 ## Bisherige Prototypen
 

@@ -864,10 +864,7 @@ namespace Lumen.Simulation
                     case CivilianJob.Gather:
                         if (deposits.TryGetValue(c.TargetDepositCell, out var dep) && dep.Remaining > 0)
                         {
-                            dep.Remaining--;
-                            dep.ReservedByWorkerId = -1;
-                            c.Bag[c.Item]++;
-                            f.Gathered[c.Item]++;
+                            ResourceTransfer.PickUp(f, c, dep);
                             f.Research.RecordPracticalDiscovery("gather");
                             c.TargetDepositCell = -1;
                             c.Target = door;
@@ -901,6 +898,7 @@ namespace Lumen.Simulation
                             // Refund to stock if workshop ownership changed before arrival
                             for (int r = 0; r < c.Bag.Length; r++) { f.Stock[r] += c.Bag[r]; c.Bag[r] = 0; }
                             f.Incoming[3]--;
+                            c.Item = -1;
                             c.TargetBuildingId = -1;
                             c.Task = CivilianJob.Idle;
                         }
@@ -924,11 +922,7 @@ namespace Lumen.Simulation
                         break;
                     case CivilianJob.Deliver:
                     case CivilianJob.Return:
-                        f.Stock[c.Item]++;
-                        f.Incoming[c.Item]--;
-                        c.Bag[c.Item] = 0;
-                        c.Item = -1;
-                        c.Task = CivilianJob.Idle;
+                        ResourceTransfer.Deliver(f, c);
                         break;
                 }
             }
@@ -990,10 +984,7 @@ namespace Lumen.Simulation
                 }
                 if (best != null)
                 {
-                    best.ReservedByWorkerId = c.Id;
-                    f.Incoming[res]++;
-                    c.Item = res;
-                    c.TargetDepositCell = best.Cell;
+                    if (!ResourceTransfer.Reserve(f, c, best, cap)) continue;
                     c.Target = DoorOf(best.Cell);
                     c.Task = CivilianJob.Out;
                     return;
