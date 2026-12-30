@@ -9,11 +9,20 @@
 
 ## PC-6 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC6.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-6 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC6/`.
+Das lokale Testpaket `Builds/LUMEN-PC6-Strassen.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-6 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC6/`.
 
 In der ersten Solo-Zone führt der Blick beim Start nach Norden zur westlichen von drei Brücken. Mit Maus und WASD eine Kurve durch die Wiese laufen, umdrehen und der eigenen Spur folgen. Mit jedem Durchgang drückt sich das Gras weiter nieder und der Boden tritt deutlicher hervor. Auch Bewohner und Truppen hinterlassen Spuren. An einer Abzweigung lässt sich der Unterschied zwischen einem häufig und einem selten genutzten Weg gut sehen.
 
-Die Pfade bleiben im eigenen PC-6-Spielstand erhalten. Die späteren Zonen und der Koop-Modus verwenden weiterhin die bisherigen Karten. [Technische Entscheidung](docs/decisions/017-PC6-Flusstal.md) · [Prüfbericht](docs/test-reports/PC-6.md)
+### Einen Erdweg befestigen
+
+1. Mit **T** zuerst Feuer und danach Steinwerkzeuge erforschen.
+2. Im eigenen Gebiet mehrmals dieselbe Strecke gehen. Am Start eignet sich das erste Stück Richtung Westbrücke. Auf der Anzeige unter dem Kompass wechselt „Spuren“ zu „Trampelpfad“.
+3. Auf den Pfad stellen, entlang der Spur schauen und **P** drücken. Leicht nach unten schauen, um die Umrandung zu sehen. Grün bedeutet baubar. Bei Rot erklärt der Hinweis am unteren Rand, was fehlt.
+4. **Linksklick** befestigt die nächsten drei Meter für ein Holz und einen Stein. Für den Anschluss ungefähr drei Meter vorgehen und erneut klicken. **P** oder **Rechtsklick** beendet den Straßenbau.
+
+Ungenutzte Naturpfade wachsen langsam zu. Befestigte Erdwege bleiben erhalten. Bewohner und Truppen bevorzugen sichtbare Wege bei kleinen Umwegen. Die spätere Entwicklung über Schotter und Pflaster bis zum Asphalt ist für spätere Epochen vorgesehen.
+
+Alte PC-6-Spielstände lassen sich laden. Die spätere Kampagne und Koop verwenden weiterhin ihre bisherigen Karten. [Flusstal](docs/decisions/017-PC6-Flusstal.md) · [Straßenbau](docs/decisions/018-PC6-Strassen.md) · [Prüfbericht](docs/test-reports/PC-6.md)
 
 ## Windows vorbereiten
 

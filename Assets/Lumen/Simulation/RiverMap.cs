@@ -3,13 +3,12 @@ using static Lumen.Simulation.ZoneSimulation;
 
 namespace Lumen.Simulation
 {
-    // Fixed lanes never intersect a building plot. Cache a shortest path tree per requested destination.
+    // Buildings occupy odd/odd plots. The remaining nodes stay connected as settlements grow.
     public static class RiverMap
     {
         public const int Rows=33,Middle=16;
         public const string Version="river-pc6-1";
         const int Cells=Rows*Width;
-        static readonly short[][] routes=new short[Cells][];
         public static bool OnRiver(int z)=>z>=Middle-1 && z<=Middle+1;
         public static bool Bridge(int x)=>x==4 || x==12 || x==20;
         public static bool Water(int x,int z)=>OnRiver(z) && !Bridge(x);
@@ -20,38 +19,82 @@ namespace Lumen.Simulation
             return !Water(x,z) && (x%2==0 || z%2==0);
         }
 
-        public static int Next(int cell,int target)
+        // Bounded A* workspace per zone. Prices are read afresh at each decision.
+        internal sealed class Navigation
         {
-            if(!Path(cell) || !Path(target)) throw new ArgumentException("Off river path");
-            var table=routes[target];
-            if(table==null)
+            readonly int[] cost=new int[Cells],score=new int[Cells],first=new int[Cells],open=new int[Cells];
+            static int Estimate(int a,int b)
             {
-                table=new short[Cells];
-                var queue=new int[Cells];
-                int head=0,end=0;
-                void Visit(int node,int parent)
-                {
-                    if(!Path(node) || table[node]!=0) return;
-                    table[node]=(short)(parent+1);
-                    queue[end++]=node;
-                }
-                Visit(target,target);
-                while(head<end)
-                {
-                    int n=queue[head++];
-                    Visit(n-Width,n);
-                    Visit(n+Width,n);
-                    if(CellX(n)>0) Visit(n-1,n);
-                    if(CellX(n)<Width-1) Visit(n+1,n);
-                }
-                routes[target]=table;
+                int dx=Math.Abs(CellX(a)-CellX(b)),dz=Math.Abs(CellZ(a)-CellZ(b));
+                return 80*Math.Max(dx,dz)+32*Math.Min(dx,dz);
             }
-            return table[cell]-1;
+
+            public int Next(ZoneSimulation zone,FactionId owner,int start,int target)
+            {
+                if(!Path(start) || !Path(target)) throw new ArgumentException("Off river path");
+                if(start==target) return target;
+                Array.Clear(cost,0,Cells);
+                cost[start]=1;
+                open[0]=start;
+                int count=1;
+                while(count>0)
+                {
+                    int best=0;
+                    for(int i=1;i<count;i++)
+                        if(score[open[i]]<score[open[best]] ||
+                          (score[open[i]]==score[open[best]] && open[i]<open[best])) best=i;
+                    int at=open[best];
+                    open[best]=open[--count];
+                    if(at==target) return first[at];
+                    int x=CellX(at),z=CellZ(at);
+                    for(int dz=-1;dz<=1;dz++)
+                    for(int dx=-1;dx<=1;dx++)
+                    {
+                        if((dx==0 && dz==0) || (uint)(x+dx)>=Width || (uint)(z+dz)>=Rows) continue;
+                        int next=Id(x+dx,z+dz);
+                        if(!Path(next)) continue;
+                        bool diagonal=dx!=0 && dz!=0;
+                        if(diagonal)
+                        {
+                            if(OnRiver(z) || OnRiver(z+dz)) continue;
+                            int flank=x%2==1?Id(x,z+dz):Id(x+dx,z);
+                            if(zone.VisibilityAt(owner,flank)!=VisibilityState.Visible || !zone.IsPlotFree(flank)) continue;
+                        }
+                        int discount=0;
+                        if(zone.VisibilityAt(owner,at)==VisibilityState.Visible &&
+                           zone.VisibilityAt(owner,next)==VisibilityState.Visible)
+                        {
+                            // Sample along the edge, so a crossing alone gives little incentive.
+                            for(int k=1;k<=4;k++)
+                            {
+                                int wear=zone.Trails.Traffic(x*300+dx*k*60,z*300+dz*k*60);
+                                discount+=wear==Footpaths.Road?5:wear>=Footpaths.PathThreshold?3:0;
+                            }
+                        }
+                        int price=cost[at]+(diagonal?(100-discount)*141/100:100-discount);
+                        if(cost[next]!=0 && price>=cost[next]) continue;
+                        if(cost[next]==0) open[count++]=next;
+                        cost[next]=price;
+                        score[next]=price+Estimate(next,target);
+                        first[next]=at==start?next:first[at];
+                    }
+                }
+                throw new InvalidOperationException("No river route");
+            }
         }
     }
 
     public sealed partial class ZoneSimulation
     {
+        RiverMap.Navigation navigation;
+        public int RiverStep(FactionId owner,int cell,int target)
+        {
+            if(Trails==null) throw new InvalidOperationException("No river map");
+            if(navigation==null) navigation=new RiverMap.Navigation();
+            return navigation.Next(this,owner,cell,target);
+        }
+        public static int TravelTicks(int from,int to,int ticks)=>
+            CellX(from)!=CellX(to) && CellZ(from)!=CellZ(to)?(ticks*141+50)/100:ticks;
         public int MapHeight=>Rules.RiverCrossing?RiverMap.Rows:Height;
         public Footpaths Trails {get;}
         public int MapCells=>Width*MapHeight;

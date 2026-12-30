@@ -174,8 +174,13 @@ namespace Lumen
         void OnApplicationFocus(bool focus) { bool old=Suspended; unfocused=!focus; FocusTransition(old); }
         void OnApplicationPause(bool paused) { bool old=Suspended; background=paused; FocusTransition(old); }
 
+        bool roadMode;
+        int RoadX=>Mathf.RoundToInt(300*Mathf.Sin(heading*Mathf.Deg2Rad));
+        int RoadZ=>Mathf.RoundToInt(300*Mathf.Cos(heading*Mathf.Deg2Rad));
+
         void Open(Page next)
         {
+            roadMode=false;
             StopNaming();
             page=next;
             preview=BuildingKind.None;
@@ -246,11 +251,20 @@ namespace Lumen
         }
 
         Ray Sight => new Ray(eye.transform.position,eye.transform.forward);
+        Vector3 Point(int cell)=>view.Point(cell);
 
         int Ground()
         {
             var r=Sight;
             var pos=r.GetPoint(r.direction.y<-.01f?Mathf.Min(16,-r.origin.y/r.direction.y):16);
+            if(Zone.Trails!=null)
+            {
+                for(int n=1;n<=64;n++)
+                {
+                    pos=r.GetPoint(n*.25f);
+                    if(pos.y<=RiverLandscape.Height(pos.x,pos.z)) break;
+                }
+            }
             return Zone.Lane(ZoneSimulation.Id(
                 Mathf.Clamp(Mathf.RoundToInt(pos.x/3)+12,0,24),Mathf.Clamp(Mathf.RoundToInt(pos.z/3)+7,0,Zone.MapHeight-1)));
         }
@@ -307,6 +321,7 @@ namespace Lumen
             eye.transform.SetPositionAndRotation(Vector3.Lerp(last,Feet(World),t)+Vector3.up*1.63f,Quaternion.Euler(pitch,heading,0));
             site=preview==BuildingKind.None?-1:Plot();
             view.Sync(t,preview,site,site>=0 && World.CheckSite(preview,site)==ZoneResult.Ok,selected,worker);
+            if(Zone.Trails!=null) view.RoadPreview(roadMode,RoadX,RoadZ);
             if(Campaign!=null) view.SyncFamily(Campaign);
             AimAt();
         }
@@ -375,7 +390,7 @@ namespace Lumen
             }
             else if(!naming && page!=Page.Result)
             {
-                if(Press(Key.Tab) | Press(Key.Escape)) Open(PanelOpen || preview!=BuildingKind.None?Page.Field:Page.Camp);
+                if(Press(Key.Tab) | Press(Key.Escape)) Open(PanelOpen || roadMode || preview!=BuildingKind.None?Page.Field:Page.Camp);
                 else if(Press(Key.B)) Open(page==Page.Build?Page.Field:Page.Build);
                 else if(Press(Key.T)) Open(page==Page.Tech?Page.Field:Page.Tech);
                 else if(Press(Key.G)) Open(World.Peaceful?Page.Result:page==Page.Army?Page.Field:Page.Army);
@@ -441,6 +456,26 @@ namespace Lumen
             if(resolved || before/150!=Zone.Tick/150) SaveGame();
             bool use=Press(Key.E),all=Press(Key.Q),defend=Press(Key.H),retreat=Press(Key.R),gather=Press(Key.Space);
             if(PanelOpen || skipLook>0) return;
+            if(Zone.Trails!=null && Press(Key.P))
+            {
+                preview=BuildingKind.None;
+                roadMode=!roadMode;
+                return;
+            }
+            if(roadMode)
+            {
+                if(right) roadMode=false;
+                else if(left)
+                {
+                    if(World.BuildRoad(RoadX,RoadZ)==ZoneResult.Ok)
+                    {
+                        Say(T("3 m Erdweg befestigt","3 m of dirt road completed"));
+                        SaveGame();
+                    }
+                    else Say(RoadHint());
+                }
+                return;
+            }
             if(preview!=BuildingKind.None)
             {
                 if(right) Open(Page.Field);
