@@ -6,7 +6,7 @@ using static Lumen.FrontArt;
 
 namespace Lumen
 {
-    internal sealed class FrontView : System.IDisposable
+    public sealed partial class FrontView : System.IDisposable
     {
         readonly Transform root,ghost,held,marker;
         readonly Material mat;
@@ -50,15 +50,17 @@ namespace Lumen
             return obj.transform;
         }
 
-        public FrontView(Transform owner,Camera eye,FrontRun world)
+        readonly bool nile;
+        public FrontView(Transform owner,Camera eye,FrontRun world,bool highland=false)
         {
             root=new GameObject("PC2 Valley").transform;
             root.SetParent(owner,false);
             run=world;
             mat=new Material(Resources.Load<Shader>("RiverPC1"));
-            Shape("Valley",Make(Landscape()),Vector3.zero);
+            nile=world.Zone.Rules.Metalwork!=null;
+            Shape(nile?"Nile":highland?"Highland":"Valley",Make(nile?NileArt.Landscape():Landscape(highland)),Vector3.zero);
             foreach(var d in run.Zone.Deposits)
-                sources.Add(d.Cell,Shape("Resource",Cached(50+d.ResourceIndex,()=>Deposit(d.ResourceIndex)),Point(d.Cell)));
+                sources.Add(d.Cell,Shape("Resource",Cached(50+d.ResourceIndex,()=>Deposit(d.ResourceIndex,nile)),Point(d.Cell)));
             foreach(int rock in run.Zone.Rocks) Shape("Boulder",Cached(51,()=>Deposit(1)),Point(rock));
             var pole=new Model();
             pole.Drum(0,0,0,.048f,.047f,1.76f,0x68412C);
@@ -85,6 +87,12 @@ namespace Lumen
         {
             marker.gameObject.SetActive(cell>=0);
             if(cell>=0) marker.position=Point(cell);
+        }
+
+        public void ShowWorld(bool show)
+        {
+            root.gameObject.SetActive(show);
+            if(!show) held.gameObject.SetActive(false);
         }
 
         static Model Item(int item)
@@ -116,7 +124,9 @@ namespace Lumen
             {
                 if(!shown) return;
                 int color=owner==FactionId.Player?Teal:Red;
-                var mesh=Cached(100+(int)owner*10+type,()=>Person(color,type!=0,type==2));
+                int variant=run.HasPeople && type==0?id%15:-1;
+                int key=variant<0?100+(int)owner*10+type:400+20*(int)owner+variant;
+                var mesh=Cached(key,()=>Person(color,type!=0,type==2,variant));
                 var main=Shape("Expander",mesh,Point(cell));
                 b=new Body{main=main,left=Shape("L",leg,P(-.14f,.65f,0),main),
                     right=Shape("R",leg,P(.14f,.65f,0),main),load=Shape("Load",null,P(0,.98f,.38f),main),
@@ -143,10 +153,43 @@ namespace Lumen
 
         public Vector3 ActorPoint(int id) => actors[id].main.position;
 
+        Model Equipped(int hand)
+        {
+            var m=Item(hand);
+            if(hand!=3 || !run.HasPeople) return m;
+            int skin=LeaderStudio.Skin[run.SkinTone];
+            m.Globe(0,.14f,0,.068f,new[]{skin,skin,skin,skin},12);
+            for(int j=0;j<4;j++) m.Box(-.018f,.098f+j*.026f,-.036f,.105f,.023f,.048f,skin,9);
+            ValleyView.Beam(m,P(.013f,.14f,.008f),P(.077f,.021f,-.124f),.058f,skin);
+            ValleyView.Beam(m,P(.055f,.072f,-.082f),P(.164f,-.11f,-.21f),.071f,LeaderStudio.Cloth[run.Sleeve]);
+            ValleyView.Beam(m,P(.049f,.077f,-.076f),P(.061f,.055f,-.094f),.072f,Gold);
+            return m;
+        }
+
         int previewKey=-1;
+        Transform bench;
         public void Sync(float fraction,BuildingKind kind,int site,bool allowed,HashSet<int> selected,int worker)
         {
             var s=run.Zone;
+            if(run.BenchStore>0 && bench==null)
+            {
+                var seat=new Model();
+                for(int i=-1;i<=1;i+=2)
+                {
+                    seat.Box(i*.52f,.2f,0,.24f,.4f,.43f,0x818585);
+                    seat.Box(i*.52f,.67f,.18f,.08f,.6f,.08f,0x764624);
+                }
+                seat.Box(0,.44f,0,1.58f,.12f,.53f,0xC68A49);
+                seat.Box(0,.85f,.18f,1.58f,.19f,.09f,0xB3773E);
+                seat.Box(0,.85f,.12f,.11f,.11f,.02f,Gold,0,45);
+                bench=Shape("Bench",Make(seat),Point(s.BuildingById(run.BenchStore).Cell)+P(1.03f,0,-1.7f));
+            }
+            if(bench!=null)
+            {
+                var store=s.BuildingById(run.BenchStore);
+                bench.gameObject.SetActive(store!=null && (store.Owner==FactionId.Player || run.Visible(store.Cell)));
+                if(store!=null) bench.position=Point(store.Cell)+P(1.03f,0,-1.7f);
+            }
             foreach(var d in s.Deposits)
                 sources[d.Cell].gameObject.SetActive(d.Remaining>0 && run.Visible(d.Cell));
             foreach(var b in s.Buildings)
@@ -159,7 +202,7 @@ namespace Lumen
                 }
                 model.gameObject.SetActive(show);
                 if(show)
-                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red));
+                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile));
             }
             foreach(var sec in s.Sectors) flags[sec.Id].gameObject.SetActive(run.Visible(sec.CenterCell));
             foreach(var c in s.Civilians)
@@ -167,7 +210,7 @@ namespace Lumen
                 int item=-1;
                 for(int r=0;r<4;r++) if(c.Cargo(r)>0) { item=r; break; }
                 float t=(s.Tick%s.Rules.workerStepTicks+fraction)/s.Rules.workerStepTicks;
-                Actor(c.Id,c.Owner,c.From,c.Cell,t,0,item,c.Task!=CivilianJob.Exited,worker==c.Id);
+                Actor(c.Id,c.Owner,c.From,c.Cell,t,0,item,c.Task!=CivilianJob.Exited,worker==c.Id || run.Companion==c.Id);
             }
             foreach(var u in s.Fighters)
             {
@@ -187,7 +230,7 @@ namespace Lumen
                 int key=300+(int)kind+(allowed?0:10);
                 if(key!=previewKey)
                 {
-                    Change(ghost,key,()=>Building(kind,allowed?0x50DFAA:0xE96741,true));
+                    Change(ghost,key,()=>Building(kind,allowed?0x50DFAA:0xE96741,true,nile));
                     previewKey=key;
                 }
                 ghost.position=Point(site);
@@ -197,7 +240,7 @@ namespace Lumen
             held.gameObject.SetActive(!preview && hand>=0);
             if(hand>=0)
             {
-                Change(held,200+hand,()=>Item(hand));
+                Change(held,500+hand,()=>Equipped(hand));
                 float swing=hand==3 && run.Cooldown>0?
                     Mathf.Sin(Mathf.Clamp01((s.Rules.UnitFor(UnitKind.Melee).attackIntervalTicks-run.Cooldown+fraction)/4)*Mathf.PI):0;
                 held.localPosition=hand==0?P(.07f,-.25f,.54f):hand==3?

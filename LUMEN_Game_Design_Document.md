@@ -150,12 +150,12 @@ FEST: dynamische KI baut Wirtschaft auf, expandiert, greift an und verfolgt Pers
 ### 9.1 Profil und Figur
 **FEST** · Der Spieler wählt zu Beginn einen männlichen oder weiblichen Anführer und gestaltet Gesicht und Körper in einem umfangreichen 3D-Editor. Die Vorschau dient nur der Charaktererstellung. Während des Spiels gibt es keine Außenkamera. Eine kontinuierliche sichtbare Alterung entfällt auch auf dem PC. Der natürliche Tod durch Alter ist gesondert offen.
 
-**ENTWURF** · Ein lokales Profil bündelt Einstellungen und verweist auf getrennte Kampagnen. Name, Erscheinung, familiäre Bindungen und Aufgaben gehören zur konkreten Figur der jeweiligen Spielwelt. Der Tod einer Figur löscht weder das Profil noch andere Kampagnen. Stammbaumansicht, profilweite Statistiken und Merkmalsvererbung sind Vorschläge. Das Solospiel braucht kein Onlinekonto.
+**FEST für PC-3** · Ein lokales Profil hat einen Namen und eine Sprache. Jede Partie erhält eine eigene Figur mit Namen, Erscheinung, Bindungen und Aufgaben. Der Tod einer Figur löscht weder das Profil noch andere Kampagnen. Das Solospiel braucht kein Onlinekonto. Fähigkeiten folgen später. Stammbaumansicht, profilweite Statistiken und Merkmalsvererbung bleiben Vorschläge.
 
 ### 9.2 Persönliche Partnerwahl
 **FEST** · Der Spieler wählt selbst eine konkrete Person aus der Bevölkerung. Eine Ehe innerhalb des eigenen Volkes und mit Angehörigen eines anderen Volkes ist möglich. Der Partner wird weder automatisch zugeteilt noch an das Vorhandensein einer fremden Fraktion gebunden. Die Eheschließung begründet keinen diplomatischen Vertrag mit einer gegnerischen KI.
 
-**ENTWURF** · Der Spieler lernt eine erwachsene Person kennen, erledigt persönliche oder gemeinschaftliche Aufgaben und kann bei beiderseitiger Zustimmung heiraten. Beispiele sind das gemeinsame Einrichten eines Hauses oder eine Lieferung an die Gemeinschaft. Nach Abschluss der Aufgaben und der Eheschließung kann ein Kind Teil der Familie werden. Die konkreten Voraussetzungen, die Einwilligung, der zeitliche Ablauf und der Zugang zu Personen anderer Fraktionen sind vor der Umsetzung zu klären. Der Weg muss auch in einer Zone mit nur einem Volk und nach einem Sieg erreichbar bleiben.
+**FEST für PC-3** · Im eigenen Dorf eine erwachsene Person ansprechen. Auch Zugewanderte anderer Herkunft sind wählbar. Nach einer gemeinsamen Lieferung und einer Bauaufgabe können beide einer Ehe zustimmen. Der Weg muss auch in einer Zone mit nur einer Kultur auf beiden Seiten und nach einem Sieg erreichbar bleiben. [Entscheidung 013](docs/decisions/013-PC3-Flusstal.md) beschreibt die erste Umsetzung. Voraussetzungen und zeitlicher Ablauf für Kinder sowie Kontakte mit Angehörigen anderer Fraktionen bleiben offen.
 
 ### 9.3 Nachfolge und Tod (FEST)
 Der Erbe ist eine eigenständige Person in der Siedlung. Bei der Übergabe übernimmt der Spieler genau diese Person mit ihrer Identität. Die Figur des bisherigen Anführers wird nicht umbenannt oder als Erbe kopiert.
@@ -260,9 +260,9 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | D13 | Automatisches Sichern und Anhalten im Offline-Hintergrund | Windows-Fokuswechsel testen |
 | D14 | PC-2 mit eigenem Nahkampf und Truppenbefehlen, vorläufig eine Sekunde zwischen Schlägen. Detailwerte, Forschungsgraph, Balance und visuelle Prioritäten weiter testen | kontinuierliche Tests |
 | D15 | genaue Freies-Spiel-/Sandbox-Regeln und Generator-Qualitätskriterien | spätere Modusproduktion |
-| D16 | Profilumfang, Lernfortschritt und Fähigkeiten durch eigenes Handeln | vor Profil- und Fähigkeitssystem |
-| D17 | Partneraufgaben, Ehe, Kinderzahl, Nachfolgerwahl, Entwicklungsstufen, natürlicher Tod und alter Herrscher | vor Familiensimulation |
-| D18 | Szenarien und zulässige Völkerkombinationen, Kulturentwicklung, alternative Siegbedingungen | vor Ausbau der Kampagne |
+| D16 | Ein lokales Profil mit Name, Sprache und Figur je Partie. Lernfortschritt und Fähigkeiten folgen später | vor Fähigkeitssystem |
+| D17 | Erwachsene im eigenen Dorf einschließlich Zugewanderter, Lieferung, Bau und gegenseitige Zustimmung. Kinderzahl, Nachfolgerwahl, Entwicklungsstufen, natürlicher Tod und alter Herrscher offen | vor PC-4 klären, soweit für die Nachfolge nötig |
+| D18 | Mitteleuropäisches Flusstal mit belegten jungsteinzeitlichen Nachbarkulturen. Weitere Szenarien, Kulturentwicklung und alternative Siegbedingungen bleiben offen | vor weiterem Kampagnenausbau |
 | D19 | Verwendung von Flux im Endgame | vor Aktivierung |
 
 Bei Konflikten mit dem historischen Startauftrag gelten die in [Entscheidung 010](docs/decisions/010-PC-Ego.md) dokumentierten Änderungen. Die offenen Fragen blockieren jeweils nur die betroffene Funktion.

@@ -23,6 +23,7 @@ namespace Lumen.Simulation
     [Serializable]
     public sealed class FrontState
     {
+        public PeopleState people;
         public ZoneSimulationDto zone;
         public ZoneAiDto ai;
         public int x,z,source=-1,load=-1,gatherLeft;
@@ -33,8 +34,10 @@ namespace Lumen.Simulation
     {
         public const int Spacing=300;
         const FactionId Player=FactionId.Player;
-        const int PersonalId=1000000000;
-        readonly CivilianEntity carrier=new CivilianEntity(PersonalId,Player,0);
+        const int Founder=1000000000;
+        readonly CivilianEntity carrier=new CivilianEntity(Founder,Player,0);
+        int PersonalId=>carrier.Id;
+        public int LeaderId=>PersonalId;
         readonly ZoneAiController ai;
         public ZoneSimulation Zone {get;}
         public FactionState Camp => Zone.Faction(Player);
@@ -59,19 +62,27 @@ namespace Lumen.Simulation
         {
             if(!Ended && !Peaceful) throw new InvalidOperationException("Match still active");
             if(Health==0) { level=Zone.Difficulty; profile=Zone.EnemyPersonality; }
-            return new FrontRun(Zone.Rules,level,profile)
+            var next=new FrontRun(Zone.Rules,level,profile)
             {
                 Defeats=Defeats,LastDefeatTick=LastDefeatTick,LastDifficulty=LastDifficulty,LastProfile=LastProfile
             };
+            if(Health==0 && HasPeople)
+            {
+                next.people=People;
+                next.people.attempt=checked(people.attempt+1);
+                next.people.store=-1;
+                next.ClearBond();
+            }
+            return next;
         }
         public static int CellAt(int x,int z) => ZoneSimulation.Id((x+150)/Spacing,(z+150)/Spacing);
         public bool Visible(int cell) => (uint)cell<ZoneSimulation.CellCount &&
             Zone.VisibilityAt(Player,cell)==VisibilityState.Visible;
 
-        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality)
+        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42)
         {
             if((uint)difficulty>3 || (uint)personality>3) throw new ArgumentOutOfRangeException();
-            Zone=new ZoneSimulation(rules,difficulty,personality);
+            Zone=new ZoneSimulation(rules,difficulty,personality,seed);
             ai=new ZoneAiController(FactionId.Enemy,personality);
             X=3*Spacing;
             Z=70;
@@ -86,6 +97,7 @@ namespace Lumen.Simulation
                (uint)s.ai.personality>3 || s.zone.tick<0 || (uint)s.zone.outcome>2 ||
                s.ai.lastPlanTick>s.zone.tick) throw new ArgumentException("Invalid front data");
             Zone=ZoneSimulation.RestoreFromSnapshot(rules,s.zone);
+            if(s.people?.version==2) carrier=new CivilianEntity(s.people.leaderId,Player,0);
             ai=ZoneAiController.RestoreFromState(s.ai);
             X=s.x;
             Z=s.z;
@@ -134,11 +146,12 @@ namespace Lumen.Simulation
                         throw new ArgumentException("Invalid stock");
             }
             Zone.PlaceObserver(Cell);
+            if(s.people?.version>0) RestorePeople(s.people);
         }
 
         public FrontState Snapshot() => new FrontState
         {
-            zone=Zone.ExportSnapshot(),ai=ai.ExportState(),x=X,z=Z,source=Gathering,
+            people=People,zone=Zone.ExportSnapshot(),ai=ai.ExportState(),x=X,z=Z,source=Gathering,
             gatherLeft=GatherLeft,load=Load,health=Health,cooldown=Cooldown,defeats=Defeats,
             lastDefeatTick=LastDefeatTick,lastDifficulty=(int)LastDifficulty,lastProfile=(int)LastProfile
         };
@@ -309,6 +322,8 @@ namespace Lumen.Simulation
                 }
                 else if(!Peaceful) DefendAgainstLeader();
             }
+            if(!Ended && Companion>0 && Bond!=BondStage.Married && !Zone.CivilianById(Companion).IsActive)
+                ClearBond();
         }
     }
 }

@@ -35,6 +35,8 @@ Der PlayMode-Test beendet den Editor selbst. Vor dem Bauen den Abschluss abwarte
 & $editor -batchmode -quit -buildTarget Win64 -projectPath $PWD.Path -executeMethod Lumen.Editor.ValleyFrontTests.BuildWindows -logFile "$PWD\Logs\PC2-Build.log"
 ```
 
-## Manuelle Abnahme offen
+## Abnahme
+
+Der Auftraggeber hat PC-2 abgenommen und die Fortsetzung freigegeben. Die folgenden Punkte bleiben als Anleitung für erneute Spieltests erhalten.
 
 [Steuerung](../../README.md) mit echter Maus und Tastatur im normalen Fenster prüfen. Zwei Durchläufe mit unterschiedlicher Aufgabenteilung spielen. Lesbarkeit der Bauvorschau, Trefferdistanz, Führung einer Gruppe im Gefecht, Spieltempo und Übergang in den friedlichen Betrieb bewerten. Den Spielstand auf der Festplatte durch reguläres Beenden und Wiederöffnen prüfen. Die automatisierten Tests decken keine vollständige manuelle Partie, Langzeitstabilität, Leistungswerte oder sämtliche Kombinationen aus Schwierigkeit und Persönlichkeit ab.
