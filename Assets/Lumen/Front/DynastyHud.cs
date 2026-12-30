@@ -9,6 +9,10 @@ namespace Lumen
     {
         ExpeditionManifest trip;
         string retryCulture;
+        readonly string[] childNames={"Eno","Sina","Olin","Mara","Lio","Alva","Nara","Riko","Linea","Elio","Juna","Vito"};
+        int childName;
+        string childDraft;
+        bool daughter;
         DifficultyLevel nextLevel;
         AiPersonality nextProfile;
         public static CampaignCatalog ReadCatalog()=>new CampaignCatalog(
@@ -19,6 +23,9 @@ namespace Lumen
             nextLevel=Zone.Difficulty;
             nextProfile=Zone.EnemyPersonality;
             retryCulture=World.People.home;
+            childName=0;
+            childDraft=null;
+            daughter=false;
             trip=null;
             LoadText();
             if(rules.Metalwork!=null)
@@ -111,6 +118,8 @@ namespace Lumen
             if(page==Page.Film)
             {
                 var film=Campaign.Film;
+                if(Campaign.Elder.timeJump) Text(x+26,y+49,754,30,Campaign.Elder.to+
+                    T(" ist erwachsen geworden und führt die Reise an."," grew up and now leads the expedition."),16,Mint,true);
                 Text(x+26,y+80,762,42,English?film.titleEn:film.titleDe,24,Amber,true);
                 Paragraph(x+26,y+137,762,150,English?film.historicalFactsEn:film.historicalFactsDe,Paper);
                 Paragraph(x+26,y+302,762,111,English?film.expandersFictionEn:film.expandersFictionDe,Mint);
@@ -118,7 +127,8 @@ namespace Lumen
                 if(Button(x+23,y+575,768,T("Weiter    /    Enter","Continue    /    Enter"),true)) EndFilm();
                 return;
             }
-            if(page==Page.Family) FamilyPanel(x,y);
+            if(page==Page.Tree) FamilyTree(x,y);
+            else if(page==Page.Family) FamilyPanel(x,y);
             else if(page==Page.Travel) TravelPanel(x,y);
             else LegacyPanel(x,y);
             if(Button(x+23,y+575,374,T("Zurück ins Spiel","Back to game"))) Open(Page.Field);
@@ -154,7 +164,8 @@ namespace Lumen
             for(int j=0;j<Math.Min(3,events.Count);j++)
             {
                 var e=events[events.Count-1-j];
-                Text(x+23,y+365+j*36,760,34,e.from+"   >   "+e.to+"    /    "+(e.died?T("Tod","Death"):T("Epochenwechsel","New epoch")),17,Paper,true);
+                Text(x+23,y+365+j*36,760,34,e.from+"   >   "+e.to+"    /    "+(e.died?T("Tod","Death"):T("Epochenwechsel","New epoch"))+
+                    (e.timeJump?T("    ·    Zeitsprung","    ·    Time jump"):""),16,Paper,true);
             }
             if(Campaign.CanReplay && Button(x+23,y+498,768,T("Übergang ins Niltal ansehen","Replay the Nile transition"))) Open(Page.Film);
         }
@@ -191,7 +202,7 @@ namespace Lumen
             if(Button(x+435,y+282,350,L.personalities[(int)nextProfile])) nextProfile=(AiPersonality)(((int)nextProfile+1)%4);
             Paragraph(x+435,y+344,350,126,Campaign.Region==0?
                 T("Die bisherige Führung zieht weiter. Die Siedlung bleibt erhalten.","Your leader continues. The settlement remains active."):
-                T("Mit der Abreise beginnt die Bronzezeit. Der Erbe übernimmt.","Departure begins the Bronze Age. Your heir takes over."),Mint);
+                T("Dein Erbe führt die Reise in die Bronzezeit an. Du reist als Familienmitglied mit.","Your heir leads the journey into the Bronze Age. You travel with them as family."),Mint);
             var status=Campaign.CheckTravel(trip);
             if(status==TravelStatus.Ready)
             {
@@ -205,15 +216,9 @@ namespace Lumen
             var p=World.People;
             Text(x+23,y+68,760,36,p.leaderName+"    /    "+Culture(p.home)+"    /    "+T("Versuch ","Attempt ")+p.attempt,21,Mint,true);
             string partner=p.stage==BondStage.Married?World.Person(p.companion).Name:T("Noch keine Ehe","Not married");
-            Text(x+23,y+114,760,30,T("Ehepartner    /    ","Spouse    /    ")+partner,18,Paper,true);
-            if(Campaign.Heir!=null)
-            {
-                var h=Campaign.Heir;
-                Text(x+23,y+166,768,38,T("Nachfolge    /    ","Heir    /    ")+h.name,22,Amber,true);
-                Paragraph(x+23,y+215,752,82,T("Bei deinem Tod übernimmt die nächste Generation sofort im Dorf. Beim Wechsel in die Bronzezeit führt sie die Expedition an.",
-                    "On death your heir takes over in the village. When the Bronze Age begins, your heir leads the expedition."),Paper);
-            }
-            else if(p.stage!=BondStage.Married)
+            Text(x+23,y+114,506,30,T("Ehepartner    /    ","Spouse    /    ")+partner,18,Paper,true);
+            if(Button(x+536,y+109,255,T("Stammbaum    /    K","Family tree    /    K"))) { ShowTree(); return; }
+            if(p.stage!=BondStage.Married)
             {
                 Paragraph(x+23,y+161,757,98,T("Für ein Kind brauchst du eine Ehe. Sprich im Dorf mit einer erwachsenen Person und erfüllt zusammen die Aufgaben.",
                     "Marriage is required before starting a family. Meet an adult resident and complete your shared tasks."),Paper);
@@ -234,13 +239,75 @@ namespace Lumen
                     T("    ·    E zum Aufheben","    ·    E to retrieve"),17,Paper,true);
             }
             var status=Campaign.Gate();
+            if(Campaign.Elder!=null)
+                Text(x+23,y+483,768,38,T("Als Familienmitglied im Dorf    /    ","Living in the village as family    /    ")+Campaign.Elder.from,18,Mint,true);
             Text(x+23,y+427,768,40,Reason(status),18,Amber);
             if(status==TravelStatus.Ready && Button(x+23,y+485,768,T("Expedition vorbereiten","Prepare expedition"),true)) BeginTravel();
         }
 
         void FamilyChoice(float x,float y)
         {
-            Text(x+23,y+161,757,98,T("Familienplanung","Family planning"),18,Paper);
+            var children=Campaign.Children;
+            string info=Campaign.Heir==null?T("Euer Kind wächst im Dorf auf.","Your child will grow up in the village."):
+                T("Kinder   ","Children   ")+children.Count+T("     /     Nachfolge   ","     /     Heir   ")+Campaign.Heir.name+
+                (Campaign.Growing?T("    ·    Kind","    ·    Child"):T("    ·    Erwachsen","    ·    Adult"));
+            Text(x+23,y+165,758,36,info,18,Amber,true);
+            if(Button(x+23,y+216,180,daughter?T("Tochter","Daughter"):T("Sohn","Son"))) daughter=!daughter;
+            if(childDraft==null) SuggestChildName();
+            if(Button(x+213,y+216,388,(editing==3?"":T("Name    /    ","Name    /    "))+childDraft+(editing==3?"|":""),editing==3))
+                EditChildName();
+            if(Button(x+611,y+216,180,T("Vorschlag","Suggest")))
+            {
+                StopNaming();
+                childName=(childName+1)%childNames.Length;
+                SuggestChildName();
+            }
+            if(!Button(x+23,y+278,768,children.Count==0?T("Gemeinsam für ein Kind entscheiden","Decide together to have a child"):
+                T("Gemeinsam für ein weiteres Kind entscheiden","Decide together to have another child"),true)) return;
+            ConfirmChild();
+        }
+
+        void EditChildName()
+        {
+            if(page!=Page.Family || World.Bond!=BondStage.Married) return;
+            if(editing==3) { StopNaming(); return; }
+            if(childDraft==null) SuggestChildName();
+            typing=UnityEngine.InputSystem.Keyboard.current;
+            if(typing!=null) { typing.onTextInput+=TypeName; EditName(3); }
+        }
+
+        void ConfirmChild()
+        {
+            if(page!=Page.Family || childDraft==null) return;
+            StopNaming();
+            if(Campaign.WelcomeChild(World.LeaderId,childDraft.Trim(),daughter))
+            {
+                SaveGame();
+                Say(childDraft.Trim()+T(" wächst jetzt im Dorf auf."," is growing up in the village."));
+                childDraft=null;
+            }
+            else Say(T("Wähle einen anderen Namen oder prüfe die Ehe.","Choose another name or check your marriage."));
+        }
+
+        void SuggestChildName()
+        {
+            for(int i=0;i<childNames.Length;i++)
+            {
+                childDraft=childNames[childName];
+                bool used=childDraft==World.People.leaderName || childDraft==World.Person(World.Companion).Name;
+                foreach(var c in Campaign.Children) used|=string.Equals(childDraft,c.name,StringComparison.OrdinalIgnoreCase);
+                if(!used) return;
+                childName=(childName+1)%childNames.Length;
+            }
+            childDraft=childNames[childName]+" "+(Campaign.Children.Count+1);
+        }
+
+        void StopNaming()
+        {
+            if(editing!=3) return;
+            if(typing!=null) typing.onTextInput-=TypeName;
+            typing=null;
+            editing=0;
         }
 
         void ChooseRetryCulture(float x,float y)

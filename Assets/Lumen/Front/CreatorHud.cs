@@ -34,13 +34,13 @@ namespace Lumen
 
         string EditedName
         {
-            get => editing==1?draft.profileName:draft.leaderName;
-            set { if(editing==1) draft.profileName=value; else draft.leaderName=value; }
+            get => editing==3?childDraft:editing==1?draft.profileName:draft.leaderName;
+            set { if(editing==3) childDraft=value; else if(editing==1) draft.profileName=value; else draft.leaderName=value; }
         }
 
         void TypeName(char c)
         {
-            if(Suspended || editing==0 || !Creating) return;
+            if(Suspended || editing==0 || !(Creating || (editing==3 && page==Page.Family))) return;
             if(!char.IsLetterOrDigit(c) && c!=' ' && c!='-' && c!='\'' && c!='’') return;
             if(replaceName) EditedName="";
             replaceName=false;
@@ -55,6 +55,7 @@ namespace Lumen
 
         void EndStudio()
         {
+            editing=0;
             if(typing!=null) typing.onTextInput-=TypeName;
             typing=null;
             studio?.Dispose();

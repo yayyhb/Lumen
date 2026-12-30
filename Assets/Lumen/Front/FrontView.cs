@@ -251,8 +251,8 @@ namespace Lumen
 
         public void Dispose()
         {
-            if(root!=null) Object.Destroy(root.gameObject);
-            if(held!=null) Object.Destroy(held.gameObject);
+            if(root!=null) { root.gameObject.SetActive(false); Object.Destroy(root.gameObject); }
+            if(held!=null) { held.gameObject.SetActive(false); Object.Destroy(held.gameObject); }
             foreach(var m in owned) Object.Destroy(m);
             Object.Destroy(mat);
         }

@@ -19,12 +19,15 @@ Der Standardlauf ohne Schalter prüft Projektdateien, Git-Regeln, lokale README-
 
 ## PC-4 · Familie und Aufbruch ins Niltal
 
-Die [PC-4-Szene](Assets/Scenes/RiverDynastyPC4.unity) verwendet einen eigenen Kampagnenspielstand. **Enter** startet den Editor. Die Schritte für Profil, Figur und Hochzeit unter PC-3 gelten auch hier. **J** öffnet die Familie und zeigt die noch fehlenden Ziele. Die Zeit läuft weiter.
+Starte `Builds/Windows-PC4/LUMEN.exe` mit dem zugehörigen Datenordner und den Bibliotheken. Die [PC-4-Szene](Assets/Scenes/RiverDynastyPC4.unity) verwendet einen eigenen Kampagnenspielstand. **Enter** startet den Editor. Die Schritte für Profil, Figur und Hochzeit unter PC-3 gelten auch hier. **J** öffnet die Familie und zeigt die noch fehlenden Ziele. Die Zeit läuft weiter.
 
+- Nach der Hochzeit mit **J** für jedes Kind einzeln die Familienentscheidung treffen. Namen anklicken und tippen oder einen Vorschlag übernehmen. Die Kindheit dauert im Test pro Kind drei aktive Spielminuten. Bei früher Nachfolge überspringt die Erzählung die restliche Kindheit.
+- **K** öffnet den Stammbaum auch direkt im Spiel. Die Linien verbinden die Eltern mit allen Kindern. Mit den Pfeilen durch die Geschwister blättern. „Eltern“ führt eine Generation zurück, „Nachfolge“ zur nächsten und „Heute“ zur amtierenden Führung. Ein goldener Ring kennzeichnet den Erben im Dorf. Bei Tod oder Epochenwechsel übernimmt immer das älteste Kind.
 - Nach dem ersten Sieg über **J** eine Expedition ins Hochland vorbereiten. Waren, Bewohner und Truppen wählen und vor dem Aufbruch die Schwierigkeit festlegen. Eine bestehende Ehe bleibt erhalten.
 - Unter **Vermächtnis und Chronik** lassen sich die Bestände der früheren Siedlungen prüfen und Überschusslieferungen umschalten.
-- Für die Bronzezeit müssen beide Steinzeitzonen gewonnen, Feuer und Steinwerkzeuge erforscht und ein Erbe vorhanden sein. Beim bestätigten Aufbruch ins Niltal übernimmt der Erbe. Die Übergangstafeln lassen sich mit **Enter** schließen und in der Chronik erneut aufrufen.
+- Für die Bronzezeit müssen beide Steinzeitzonen gewonnen, Feuer und Steinwerkzeuge erforscht und ein Erbe vorhanden sein. Beim bestätigten Aufbruch ins Niltal übernimmt der Erbe. Die bisherige Führung reist mit und ist am Lager am türkisfarbenen Ring erkennbar. Die Übergangstafeln lassen sich mit **Enter** schließen und in der Chronik erneut aufrufen.
 - Stirbt die Führung mit Erben, geht das Spiel am Standort des Erben weiter. **J** zeigt die Richtung zu zurückgelassener Ladung. Mit **E** am Todesort aufheben.
+- Ohne Erben nur die aktuelle Zone neu beginnen. Für die Steinzeit ist die Kultur erneut wählbar. Im Niltal ist bisher nur Ägypten verfügbar. Bei einer militärischen Niederlage öffnet sich die Zonenauswahl. Bereits zugestellte Importe gehen mit dem Versuch verloren. Die Expedition wird einmal übernommen und laufende Lieferungen bleiben erhalten.
 
 **LUMEN → Build PC-4 Windows x64** erstellt `Builds/Windows-PC4/LUMEN.exe`. Die Sicherungen `lumen_pc4.0` und `lumen_pc4.1` liegen getrennt von älteren Versuchen unter `Application.persistentDataPath`. [Entscheidungen](docs/decisions/014-PC4-Dynastie.md) · [Prüfbericht](docs/test-reports/PC-4.md)
 

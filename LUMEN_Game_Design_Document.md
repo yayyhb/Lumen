@@ -148,14 +148,14 @@ FEST: dynamische KI baut Wirtschaft auf, expandiert, greift an und verfolgt Pers
 ## 9. Spielerprofil, Familie und Erbfolge
 
 ### 9.1 Profil und Figur
-**FEST** · Der Spieler wählt zu Beginn einen männlichen oder weiblichen Anführer und gestaltet Gesicht und Körper in einem umfangreichen 3D-Editor. Die Vorschau dient nur der Charaktererstellung. Während des Spiels gibt es keine Außenkamera. Eine kontinuierliche sichtbare Alterung entfällt auch auf dem PC. Der natürliche Tod durch Alter ist gesondert offen.
+**FEST** · Der Spieler wählt zu Beginn einen männlichen oder weiblichen Anführer und gestaltet Gesicht und Körper in einem umfangreichen 3D-Editor. Die Vorschau dient nur der Charaktererstellung. Während des Spiels gibt es keine Außenkamera. Eine kontinuierliche sichtbare Alterung entfällt auch auf dem PC. Im PC-4-Prototyp gibt es keinen natürlichen Tod durch Alter.
 
-**FEST für PC-3** · Ein lokales Profil hat einen Namen und eine Sprache. Jede Partie erhält eine eigene Figur mit Namen, Erscheinung, Bindungen und Aufgaben. Der Tod einer Figur löscht weder das Profil noch andere Kampagnen. Das Solospiel braucht kein Onlinekonto. Fähigkeiten folgen später. Stammbaumansicht, profilweite Statistiken und Merkmalsvererbung bleiben Vorschläge.
+**FEST für PC-3** · Ein lokales Profil hat einen Namen und eine Sprache. Jede Partie erhält eine eigene Figur mit Namen, Erscheinung, Bindungen und Aufgaben. Der Tod einer Figur löscht weder das Profil noch andere Kampagnen. Das Solospiel braucht kein Onlinekonto. Fähigkeiten folgen später. Profilweite Statistiken und Merkmalsvererbung bleiben Vorschläge.
 
 ### 9.2 Persönliche Partnerwahl
 **FEST** · Der Spieler wählt selbst eine konkrete Person aus der Bevölkerung. Eine Ehe innerhalb des eigenen Volkes und mit Angehörigen eines anderen Volkes ist möglich. Der Partner wird weder automatisch zugeteilt noch an das Vorhandensein einer fremden Fraktion gebunden. Die Eheschließung begründet keinen diplomatischen Vertrag mit einer gegnerischen KI.
 
-**FEST für PC-3** · Im eigenen Dorf eine erwachsene Person ansprechen. Auch Zugewanderte anderer Herkunft sind wählbar. Nach einer gemeinsamen Lieferung und einer Bauaufgabe können beide einer Ehe zustimmen. Der Weg muss auch in einer Zone mit nur einer Kultur auf beiden Seiten und nach einem Sieg erreichbar bleiben. [Entscheidung 013](docs/decisions/013-PC3-Flusstal.md) beschreibt die erste Umsetzung. Voraussetzungen und zeitlicher Ablauf für Kinder sowie Kontakte mit Angehörigen anderer Fraktionen bleiben offen.
+**FEST für PC-3** · Im eigenen Dorf eine erwachsene Person ansprechen. Auch Zugewanderte anderer Herkunft sind wählbar. Nach einer gemeinsamen Lieferung und einer Bauaufgabe können beide einer Ehe zustimmen. Der Weg muss auch in einer Zone mit nur einer Kultur auf beiden Seiten und nach einem Sieg erreichbar bleiben. [Entscheidung 013](docs/decisions/013-PC3-Flusstal.md) beschreibt die erste Umsetzung. Kontakte mit Angehörigen anderer Fraktionen bleiben offen.
 
 ### 9.3 Nachfolge und Tod (FEST)
 Der Erbe ist eine eigenständige Person in der Siedlung. Bei der Übergabe übernimmt der Spieler genau diese Person mit ihrer Identität. Die Figur des bisherigen Anführers wird nicht umbenannt oder als Erbe kopiert.
@@ -169,7 +169,11 @@ Der Erbe ist eine eigenständige Person in der Siedlung. Bei der Übergabe über
 | Alle Pflichtsiege und Technologien vorhanden, Erbe fehlt | In der aktuellen Epoche weiterspielen und die Nachfolge sichern. |
 | Vollständige Voraussetzungen und bestätigter Epochenwechsel | Der bisherige Erbe regiert in der neuen Epoche. Für den nächsten Übergang braucht er einen eigenen Erben. |
 
-**OFFEN** · Entwicklungsstufen und Übernahme bei einem noch jungen Erben, mehrere Kinder und Auswahl, Rolle des bisherigen Anführers bei regulärer Übergabe, möglicher Volkswechsel nach einem Neustart, Tod im Koop sowie gleichzeitige militärische Niederlage und Nachfolge. Ein Erbe hebt die militärische Niederlage seiner Fraktion nicht auf.
+**FEST für PC-4** · Beim Tod ohne Erben die Kultur für den neuen Versuch aus den regional zulässigen Optionen wählen. Die militärische Niederlage hat Vorrang und führt mit gespeichertem Ergebnis zur Zonenauswahl. Der Neustart stellt den Eintrittszustand der Zone einschließlich der einmaligen Expedition wieder her. Bereits zugestellte Importe des gescheiterten Versuchs verfallen. Laufende Lieferungen und Altsiedlungen bleiben erhalten. [Entscheidung 014](docs/decisions/014-PC4-Dynastie.md)
+
+**FEST für PC-4** · Nach der Hochzeit kann die Familie mehrere Kinder bekommen. Für jedes Kind treffen die Eltern eine gemeinsame Entscheidung. Die Kinder wachsen im Dorf auf. Der Stammbaum der Partie hält beide Eltern und alle Geschwister über Generationen und Epochen hinweg fest. Bei Tod oder Epochenwechsel übernimmt immer das älteste Kind. Bei einer frühen Übergabe überbrückt ein erzählerischer Zeitsprung die verbleibende Kindheit. Der Erbe tritt die Nachfolge immer als erwachsene Person an. Beim Epochenwechsel reist die bisherige Führung als Familienmitglied ins Niltal.
+
+**OFFEN** · Tod im Koop und spätere Ausgestaltung der Kindheitsphase.
 
 ### 9.4 Flux (FEST)
 Im regulären Solo- und Koop-Spiel entfallen Flux-Siegprämien, Zeitreisen, Upgrades und die dazugehörigen Anzeigen. Es gibt keine Flux-Zahlung für die Nachfolge. Die M3-Mechanik bleibt als technische Vorarbeit für das Endgame erhalten. Zeitpunkt, Funktion und Kosten dort sind OFFEN. Kein käuflicher oder durch Werbung verdienter Flux und keine Zeitreise im PvP.
@@ -245,10 +249,10 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 ## 18. Entscheidungen und offene Fragen
 | ID | Entscheidung | Spätestens |
 |---|---|---|
-| D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Bei militärischer Niederlage mit lebendem Anführer Ergebnis behalten und zur Zonenauswahl. Volkswahl und Nachfolge bei gleichzeitiger Niederlage bleiben offen | vor PC-4 |
+| D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Regionale Kultur neu wählen. Militärische Niederlage hat Vorrang, Ergebnis behalten und zur Zonenauswahl | PC-4 fest |
 | D02 | Steinzeit-Prototyp mit 3 Bewohnern, 2 je neuem Haus, maximal 10 ohne kostenlosen Ersatz. Familien anderer Bewohner und spätere Epochen offen | vor weiterer Bevölkerungsplanung |
 | D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
-| D04 | Übergabe und Reserve gemäß ADR 007. Kein regulärer Flux-Rücksprung | vor Anpassung an Neustarts prüfen |
+| D04 | Übergabe und Reserve gemäß ADR 007. Expedition einmalig, zugestellte Importe verfallen beim Neustart, laufende Lieferungen bleiben erhalten | PC-4 fest |
 | D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |
 | D06 | Koop gemäß ADR 008 ohne regulären Flux. Folgen des Führungstods pro Sitz offen | vor Koop-Nachfolge |
 | D07 | Ausschließlich aktive Ego-Perspektive bis ins Cockpit | entschieden, ersetzt den Kamerawechsel |
@@ -261,7 +265,7 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | D14 | PC-2 mit eigenem Nahkampf und Truppenbefehlen, vorläufig eine Sekunde zwischen Schlägen. Detailwerte, Forschungsgraph, Balance und visuelle Prioritäten weiter testen | kontinuierliche Tests |
 | D15 | genaue Freies-Spiel-/Sandbox-Regeln und Generator-Qualitätskriterien | spätere Modusproduktion |
 | D16 | Ein lokales Profil mit Name, Sprache und Figur je Partie. Lernfortschritt und Fähigkeiten folgen später | vor Fähigkeitssystem |
-| D17 | Erwachsene im eigenen Dorf einschließlich Zugewanderter, Lieferung, Bau und gegenseitige Zustimmung. Kinderzahl, Nachfolgerwahl, Entwicklungsstufen, natürlicher Tod und alter Herrscher offen | vor PC-4 klären, soweit für die Nachfolge nötig |
+| D17 | Partnerwahl und Ehe gemäß PC-3. Mehrere Kinder, ältestes Kind als Erbe und fortlaufender Stammbaum, Kindheit im Dorf, frühe Nachfolge durch Zeitsprung. Bisherige Führung reist mit, kein natürlicher Alterstod im Prototyp | PC-4 fest |
 | D18 | Mitteleuropäisches Flusstal mit belegten jungsteinzeitlichen Nachbarkulturen. Weitere Szenarien, Kulturentwicklung und alternative Siegbedingungen bleiben offen | vor weiterem Kampagnenausbau |
 | D19 | Verwendung von Flux im Endgame | vor Aktivierung |
 

@@ -12,7 +12,7 @@ namespace Lumen
     public sealed partial class ValleyFront : MonoBehaviour
     {
         const FactionId Own=FactionId.Player;
-        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy }
+        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy, Tree }
         [SerializeField] bool campaignMode;
         public Dynasty Campaign { get; private set; }
         DynastySave dynastySave;
@@ -160,6 +160,7 @@ namespace Lumen
 
         void Open(Page next)
         {
+            StopNaming();
             page=next;
             preview=BuildingKind.None;
             site=-1;
@@ -325,16 +326,27 @@ namespace Lumen
                 else if(Press(Key.Tab)) SelectSection((section+1)%3);
                 return;
             }
-            if(Press(Key.L)) { English=!English; noticeUntil=0; }
+            bool naming=editing==3;
+            if(naming)
+            {
+                if(Press(Key.Backspace)) Erase();
+                if(Press(Key.Enter) | Press(Key.Escape)) StopNaming();
+            }
+            if(!naming && Press(Key.L)) { English=!English; noticeUntil=0; }
             if(page==Page.Start) { if(Press(Key.Enter)) Begin(); return; }
             if(World.Ended) return;
             bool won=World.Peaceful;
-            if(Campaign!=null && Press(Key.J) && page!=Page.Film) Open(page==Page.Family?Page.Field:Page.Family);
+            if(!naming && Campaign!=null && Press(Key.J) && page!=Page.Film) Open(page==Page.Family?Page.Field:Page.Family);
+            if(!naming && Campaign!=null && Press(Key.K) && page!=Page.Film)
+            {
+                if(page==Page.Tree) Open(Page.Field);
+                else ShowTree();
+            }
             if(page==Page.Film)
             {
                 if(Press(Key.Escape) || Press(Key.Enter)) EndFilm();
             }
-            else if(page!=Page.Result)
+            else if(!naming && page!=Page.Result)
             {
                 if(Press(Key.Tab) | Press(Key.Escape)) Open(PanelOpen || preview!=BuildingKind.None?Page.Field:Page.Camp);
                 else if(Press(Key.B)) Open(page==Page.Build?Page.Field:Page.Build);
@@ -376,7 +388,9 @@ namespace Lumen
                 {
                     Present(Campaign.World,0,9,true);
                     SaveGame();
-                    Say(T("Die Führung übernimmt ","Now leading   ")+World.People.leaderName);
+                    var handover=Campaign.History[Campaign.History.Count-1];
+                    Say(handover.timeJump?World.People.leaderName+T(" ist nun erwachsen und übernimmt."," is now an adult and takes over."):
+                        T("Die Führung übernimmt ","Now leading   ")+World.People.leaderName);
                     return;
                 }
                 accumulator-=rules.TickDuration;
