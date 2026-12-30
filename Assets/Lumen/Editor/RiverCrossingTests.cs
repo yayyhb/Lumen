@@ -12,7 +12,7 @@ using static Lumen.Simulation.ZoneSimulation;
 namespace Lumen.Editor
 {
     [InitializeOnLoad]
-    public static class RiverCrossingTests
+    public static partial class RiverCrossingTests
     {
         const string Scene="Assets/Scenes/RiverCrossingPC6.unity",Key="Lumen.PC6.Test";
         static void Check(bool ok,string reason)
@@ -130,11 +130,12 @@ namespace Lumen.Editor
         static ZoneSimulationDto OldVillage()
         {
             var run=Start().World;
-            Check(run.Command(new ZoneCommand{Kind=ZoneCommandKind.Build,Cell=Id(5,1),BuildingKind=BuildingKind.Home})==ZoneResult.Ok,"PC9 hut");
             for(int i=0;i<5;i++) run.Zone.Advance();
             var old=run.Zone.ExportSnapshot();
             old.householdVersion=0;
-            old.buildings=old.buildings.Where(b=>b.kind!=(int)BuildingKind.Home || b.cell==Id(5,1)).ToArray();
+            old.constructionVersion=0;
+            old.buildings=old.buildings.Where(b=>b.kind!=(int)BuildingKind.Home).Append(new BuildingDto{
+                id=old.nextEntityId++,cell=Id(5,1),kind=(int)BuildingKind.Home,workerId=-1}).ToArray();
             foreach(var c in old.civilians) c.homeId=0;
             var hut=old.buildings.Last();
             hut.nextResidentTick=hut.placesLeft=0;
@@ -265,7 +266,7 @@ namespace Lumen.Editor
             Debug.Log("PC9 PASS couple, child, arrival, reservation, blocked work, three days and replay");
         }
 
-        [MenuItem("LUMEN/Test PC-9 Village")]
+        [MenuItem("LUMEN/Test PC-10 Construction")]
         public static void CheckAll()
         {
             var game=Start();
@@ -343,6 +344,7 @@ namespace Lumen.Editor
             TestVillage(save);
             TestHousing();
             TestFamilies(save);
+            TestConstruction(save);
 
             var settled=Start().Export();
             settled.active.zone.outcome=1;
@@ -356,15 +358,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-9 Windows x64")]
+        [MenuItem("LUMEN/Build PC-10 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC9/LUMEN.exe";
+            const string path="Builds/Windows-PC10/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC9 PASS Windows x64");
+            Debug.Log("PC10 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -379,12 +381,17 @@ namespace Lumen.Editor
                 ZoneM5Tests.RunDomainTests();
                 ZoneM6Tests.RunDomainTests();
                 BuildWindows();
-                EditorSceneManager.OpenScene(Scene);
-                SessionState.SetBool(Key,true);
-                SessionState.SetBool(Key+"ok",false);
-                EditorApplication.delayCall+=EditorApplication.EnterPlaymode;
+                RunViews();
             }
             catch(Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void RunViews()
+        {
+            EditorSceneManager.OpenScene(Scene);
+            SessionState.SetBool(Key,true);
+            SessionState.SetBool(Key+"ok",false);
+            EditorApplication.delayCall+=EditorApplication.EnterPlaymode;
         }
 
         static RiverCrossingTests()
@@ -417,7 +424,7 @@ namespace Lumen.Editor
                 {
                     p.SendMessage("Sync");
                     camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,yaw,0));
-                    RiverDynastyTests.Preview(camera,"PC9-"+name);
+                    RiverDynastyTests.Preview(camera,"PC10-"+name);
                 }
                 Shot("village",3,-23);
                 var tiles=p.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Wildflower meadow").ToArray();
@@ -471,7 +478,10 @@ namespace Lumen.Editor
                 Check(RiverMap.OnRiver(CellZ(p.World.Cell)),"bridge viewpoint");
                 Shot("river",9,83);
                 foreach(var o in p.GetComponentsInChildren<Transform>())
-                    if(o.name=="PC2 Valley" || o.name=="Hands") o.gameObject.SetActive(false);
+                    if(o.name=="PC2 Valley") o.gameObject.SetActive(false);
+                // Held items belong to the camera, outside the terrain root.
+                foreach(var o in camera.GetComponentsInChildren<Transform>())
+                    if(o.name=="Hands") o.gameObject.SetActive(false);
                 var test=Encounter();
                 using(var village=new FrontView(p.transform,camera,test.World))
                 {
@@ -479,7 +489,7 @@ namespace Lumen.Editor
                     {
                         village.Sync(0,BuildingKind.None,-1,false,new System.Collections.Generic.HashSet<int>(),-1);
                         camera.transform.SetPositionAndRotation(FrontView.Feet(test.World)+Vector3.up*1.63f,Quaternion.Euler(5,yaw,0));
-                        RiverDynastyTests.Preview(camera,"PC9-"+label);
+                        RiverDynastyTests.Preview(camera,"PC10-"+label);
                     }
                     PreviewFamily("hearts",-29);
                     Check(p.GetComponentsInChildren<Transform>().Count(t=>t.name=="Heart")==2,"PC9 two hearts");
@@ -490,6 +500,7 @@ namespace Lumen.Editor
                     Debug.Log("PC9 PASS PlayMode hearts and child");
                 }
                 Debug.Log("PC8 PASS PlayMode residents, spacing, meadow, roads, bank and water. Active tiles "+active+" / "+riverTiles);
+                PreviewConstruction(p,camera);
                 SessionState.SetBool(Key+"ok",true);
             }
             catch(Exception e) { Debug.LogException(e); }

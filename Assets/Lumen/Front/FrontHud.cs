@@ -68,6 +68,7 @@ namespace Lumen
                     T("Linksklick zum Bauen","Left click to build"):L.errors[(int)check])+T("    ·    Rechts abbrechen","    ·    Right click to cancel");
             }
             if(World.GatherLeft>0) return T("Sammeln","Gathering")+"   "+(World.GatherLeft*rules.TickDuration).ToString("0.0")+" s    ·    E   "+L.ui.cancel;
+            if(AimedHut() is BuildingEntity construction) return HutPrompt(construction);
             if(aim==Aim.Deposit)
             {
                 var d=Zone.DepositAt(target);
@@ -187,6 +188,7 @@ namespace Lumen
             Box(W*.5f-1,H*.5f-9,2,18,Ink);
             Box(W*.5f-3,H*.5f-3,6,6,Paper,3);
             Box(W*.5f-440,H-110,880,86,Ink);
+            if(!roadMode && preview==BuildingKind.None && AimedHut() is BuildingEntity hut) HutProgress(hut);
             Text(W*.5f-435,H-103,870,34,roadMode?RoadHint():Prompt(),18,Paper);
             Text(W*.5f-435,H-69,870,36,"Tab   "+L.ui.overview+"      B   "+L.ui.build+"      T   "+L.ui.research+
                 "      G   "+(World.Peaceful?L.ui.victory:L.ui.army+"  "+selected.Count+"/"+Zone.ActiveFighterCount(Own))+"      L   "+L.languageButton,16,Amber);
@@ -339,8 +341,9 @@ namespace Lumen
                         }
                         Text(x,y+407,720,31,T("Bauplatz anvisieren. Grün bedeutet baubar.",
                             "Aim at a plot. Green means you can build."),17,Paper);
-                        Text(x,y+438,720,31,T("Mit Linksklick bauen, mit Rechtsklick abbrechen.",
-                            "Left click to build, right click to cancel."),17,Mint);
+                        Text(x,y+438,720,31,Zone.Trails!=null?
+                            T("Linksklick setzt die Baustelle. Bei Hütten mit E mitbauen.","Left click to place. Hold E to help build a hut."):
+                            T("Mit Linksklick bauen, mit Rechtsklick abbrechen.","Left click to build, right click to cancel."),17,Mint);
                     }
                     else
                     {

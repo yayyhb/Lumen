@@ -28,6 +28,7 @@ namespace Lumen.Simulation
         public int trainingKind;
         public int trainingTicksLeft;
         public int nextResidentTick;
+        public int hutState,hutWork;
         public int placesLeft;
     }
 
@@ -99,6 +100,7 @@ namespace Lumen.Simulation
     {
         public string trailGrid;
         public int householdVersion;
+        public int constructionVersion;
         public int difficulty;
         public int enemyPersonality;
         public string seedHex = "000000000000002A";
@@ -186,6 +188,7 @@ namespace Lumen.Simulation
                     workerId = b.WorkerId,
                     trainingKind = (int)b.TrainingKind,
                     nextResidentTick = b.NextResidentTick,
+                    hutState=(int)b.HutState, hutWork=b.HutWork,
                     placesLeft = b.PlacesLeft,
                     trainingTicksLeft = b.TrainingTicksLeft
                 };
@@ -249,6 +252,7 @@ namespace Lumen.Simulation
             {
                 trailGrid=Trails?.Save(),
                 householdVersion=Trails==null?0:1,
+                constructionVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
                 seedHex = Seed.ToString("X16"),
@@ -275,10 +279,12 @@ namespace Lumen.Simulation
         {
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if(!rules.RiverCrossing && (dto.householdVersion!=0 ||
+            if(!rules.RiverCrossing && (dto.householdVersion!=0 || dto.constructionVersion!=0 ||
                (dto.civilians!=null && Array.Exists(dto.civilians,c=>c.dependent || c.partnerId!=0 || c.homeId!=0 ||
-                   c.parentA!=0 || c.parentB!=0 || c.bornAt!=0 || c.pairedAt!=0 || c.reservedHomeId!=0)) ||
-               (dto.buildings!=null && Array.Exists(dto.buildings,b=>b.nextResidentTick!=0 || b.placesLeft!=0))))
+                   c.parentA!=0 || c.parentB!=0 || c.bornAt!=0 || c.pairedAt!=0 || c.reservedHomeId!=0 ||
+                   (uint)c.task>(int)CivilianJob.Exited)) ||
+               (dto.buildings!=null && Array.Exists(dto.buildings,b=>b.nextResidentTick!=0 || b.placesLeft!=0 ||
+                   b.hutState!=0 || b.hutWork!=0))))
                 throw new ArgumentException("Unexpected river households");
 
             ulong seed = ParseHex(dto.seedHex);
@@ -355,6 +361,7 @@ namespace Lumen.Simulation
                         WorkerId = b.workerId,
                         TrainingKind = (UnitKind)b.trainingKind,
                         NextResidentTick = b.nextResidentTick,
+                        HutState=(HutState)b.hutState, HutWork=b.hutWork,
                         PlacesLeft = b.placesLeft,
                         TrainingTicksLeft = b.trainingTicksLeft
                     });
@@ -415,6 +422,7 @@ namespace Lumen.Simulation
             {
                 sim.Trails.Load(dto.trailGrid);
                 sim.RestoreHouseholds(dto.householdVersion,leaderCell);
+                sim.ValidateHuts(dto.constructionVersion);
                 foreach(var c in sim.civilians)
                     if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target) ||
                         (uint)c.TravelLeft>TravelTicks(c.From,c.Cell,sim.Rules.workerStepTicks))

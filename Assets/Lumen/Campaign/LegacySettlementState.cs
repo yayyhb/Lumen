@@ -164,7 +164,7 @@ namespace Lumen.Campaign
             {
                 if (b.Owner != owner) continue;
                 if (b.Kind == BuildingKind.Workshop) legacy.WorkshopCount++;
-                else if (b.Kind == BuildingKind.Home) legacy.HomeCount++;
+                else if (b.Kind == BuildingKind.Home && !b.UnderConstruction) legacy.HomeCount++;
             }
 
             foreach (var s in sim.Sectors)

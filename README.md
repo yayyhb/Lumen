@@ -2,14 +2,24 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-9 ergänzt Familien der Dorfbewohner und Wohnplätze in der ersten Solo-Zone. Die Dorfübersicht zeigt Erwachsene, Kinder, Beziehungen und reservierte Plätze. Die Raumfahrtetappe M7 ruht.
+**Stand am 30.12.2026** · In PC-10 bauen Dorfbewohner neue Hütten in der ersten Solo-Zone. Die Führungsperson kann vor Ort mitarbeiten. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-9 ausprobieren
+## PC-10 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC9-Zufall.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-9 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC9/`. Die bisherigen Solo-Spielstände aus PC-6 bis PC-8 werden weiterverwendet.
+Das lokale Testpaket `Builds/LUMEN-PC10.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-10 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC10/`. Die bisherigen Solo-Spielstände aus PC-6 bis PC-9 werden weiterverwendet.
+
+### Eine Hütte mitbauen
+
+1. **B** drücken und mit **2** die Hütte wählen. Einen freien Platz im eigenen Gebiet anvisieren. Bei grüner Vorschau mit der linken Maustaste bestätigen. Rechtsklick verwirft die Vorschau.
+2. Im Lager sind jetzt 2 Holz, 1 Stein, 1 Nahrung und 1 Werkzeug reserviert. Ein erwachsener Bewohner holt das Material ab und trägt es zur Baustelle. Mit **N** lässt sich der Auftrag verfolgen.
+3. Die Baustelle anvisieren. Die Anzeige nennt die Bauphase, den Fortschritt und die zuständige Person. Nach der Lieferung entstehen Fundament, Holzgerüst, Wände und Dach.
+4. Mit freien Händen bis auf 3,8 Meter herangehen und **E** gedrückt halten. Der Bau geht dann doppelt so schnell. Nach dem Loslassen, beim Wegsehen oder beim Weggehen baut der Bewohner selbstständig weiter.
+5. Unter **N** prüfen, dass die beiden Erwachsenenplätze erst mit Fertigstellung verfügbar werden. Ab dann gelten die zufälligen Termine für Nachwuchs und Zuzug.
+
+Die beiden Starthütten und bereits bewohnte Hütten stehen von Anfang an. Für Werkstatt, Kaserne und Außenposten bleibt der Bauablauf unverändert. [Bauablauf und Übernahme](docs/decisions/022-PC10-Huettenbau.md) · [Prüfbericht PC-10](docs/test-reports/PC-10.md)
 
 ### Das Dorf beobachten
 

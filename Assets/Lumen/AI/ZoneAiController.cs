@@ -129,7 +129,9 @@ namespace Lumen.AI
             }
 
             // 9. Additional housing up to difficulty worker target.
-            bool needsHousing=sim.Trails!=null?sim.AdultCapacity(faction)<desiredWorkers:obs.ActiveCivilians<desiredWorkers && homes<3;
+            // Count planned beds as well, so one pending job does not trigger repeated orders.
+            bool needsHousing=sim.Trails!=null?CountBuildings(obs,BuildingKind.Home)*sim.Rules.perHome<desiredWorkers:
+                obs.ActiveCivilians<desiredWorkers && homes<3;
             if (needsHousing && TryBuildInOwnedSector(sim, obs, BuildingKind.Home))
                 return;
 
@@ -299,7 +301,8 @@ namespace Lumen.AI
             if (!assaultActive && obs.OwnFighters.Count >= threshold) assaultActive = true;
             if (assaultActive && obs.OwnFighters.Count <= Math.Max(1, threshold / 2)) assaultActive = false;
 
-            if (!assaultActive)
+            // Surviving units without territory must use visible targets or scout instead of rallying.
+            if (!assaultActive && obs.OwnedSectors.Count>0)
             {
                 // Hold defensive formation near home border until ready.
                 var home = sim.PrimaryStoreOf(faction);

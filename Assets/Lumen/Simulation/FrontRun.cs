@@ -291,7 +291,7 @@ namespace Lumen.Simulation
             carrier.Task=CivilianJob.Idle;
         }
 
-        public void Step(int x=0,int z=0)
+        public void Step(int x=0,int z=0,int helpHut=-1)
         {
             if(Ended) return;
             if(Math.Abs((long)x)>100 || Math.Abs((long)z)>100) throw new ArgumentOutOfRangeException();
@@ -315,11 +315,12 @@ namespace Lumen.Simulation
                     Camp.Research.RecordPracticalDiscovery("gather");
                 }
             }
-            if(Peaceful) Zone.AdvancePeacefulSettlement();
+            HelpingHut=helpHut>0 && CheckHelp(helpHut)==ZoneResult.Ok?helpHut:-1;
+            if(Peaceful) Zone.AdvancePeacefulSettlement(HelpingHut);
             else
             {
                 ai.Step(Zone);
-                Zone.Advance();
+                Zone.Advance(HelpingHut);
                 if(Zone.Outcome==ZoneOutcome.Defeat)
                 {
                     Defeats++;
@@ -329,6 +330,7 @@ namespace Lumen.Simulation
                 }
                 else if(!Peaceful) DefendAgainstLeader();
             }
+            if(HelpingHut>0 && CheckHelp(HelpingHut)!=ZoneResult.Ok) HelpingHut=-1;
             if(!Ended && Companion>0 && Bond!=BondStage.Married && !Zone.CivilianById(Companion).IsActive)
                 ClearBond();
         }

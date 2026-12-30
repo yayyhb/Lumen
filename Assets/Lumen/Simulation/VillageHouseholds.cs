@@ -77,7 +77,7 @@ namespace Lumen.Simulation
             }
         }
 
-        int Beds(BuildingEntity home)=>home.Kind==BuildingKind.Home?Rules.perHome:0;
+        int Beds(BuildingEntity home)=>home.Kind==BuildingKind.Home && !home.UnderConstruction?Rules.perHome:0;
 
         int Used(int id)
         {

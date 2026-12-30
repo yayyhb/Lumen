@@ -60,7 +60,7 @@ namespace Lumen.Campaign
                    dto.activeWorkers<1 || dto.capacity<=0 ||
                    (i==0 && stone.RiverCrossing?dto.lastSimSnapshot?.civilians==null ||
                        Array.FindAll(dto.lastSimSnapshot.civilians,c=>c!=null && c.owner==(int)Own &&
-                           !c.dependent && c.task<(int)CivilianJob.Fleeing).Length!=dto.activeWorkers:
+                           !c.dependent && IsActive(c)).Length!=dto.activeWorkers:
                        dto.activeWorkers>stone.populationLimit) ||
                    dto.reservePercent!=catalog.Legacy.reservePercent || !Amounts(dto.stock,4) ||
                    dto.exportEnabled?.Length!=4 || !Amounts(dto.totalGatheredLegacy,3) ||
@@ -165,6 +165,8 @@ namespace Lumen.Campaign
                 ExpeditionResult.InsufficientSource:ExpeditionResult.Ok;
         }
 
+        static bool IsActive(CivilianDto c)=>c.task!=(int)CivilianJob.Fleeing && c.task!=(int)CivilianJob.Exited;
+
         // Called on the proposed next campaign only. The source remains playable until the save commits.
         internal void Depart(FrontRun source,FrontRun destination,ExpeditionManifest m,List<int> workers)
         {
@@ -176,14 +178,19 @@ namespace Lumen.Campaign
             // Close local jobs and release reservations once when changing simulation model.
             foreach(var c in snap.civilians)
             {
-                if(c.owner!=(int)Own || c.task>=(int)CivilianJob.Fleeing) continue;
+                if(c.owner!=(int)Own || !IsActive(c)) continue;
                 for(int r=0;r<4;r++) { v.Stock[r]+=c.bag[r]; c.bag[r]=0; }
                 c.task=workers.Contains(c.id)?(int)CivilianJob.Exited:(int)CivilianJob.Idle;
                 c.timer=0;
                 c.item=c.targetBuildingId=c.targetDepositCell=-1;
             }
             foreach(var d in snap.deposits) d.reservedByWorkerId=-1;
-            foreach(var b in snap.buildings) b.workerId=-1;
+            foreach(var b in snap.buildings)
+            {
+                b.workerId=-1;
+                if(b.hutState==(int)HutState.InTransit || b.hutState==(int)HutState.Reserved)
+                    b.hutState=(int)HutState.NeedsStock;
+            }
             int melee=m.meleeFighters,ranged=m.rangedFighters;
             foreach(var u in snap.fighters)
                 if(u.owner==(int)Own && u.state==(int)UnitState.Active)

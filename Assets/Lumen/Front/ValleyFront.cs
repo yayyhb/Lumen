@@ -230,6 +230,7 @@ namespace Lumen
 
         void Interact()
         {
+            if(AimedHut()!=null && World.GatherLeft==0) return;
             if(Campaign!=null && PickUpParcel()) return;
             if(World.GatherLeft>0) { if(allianceMode) Issue(Intent.Cancel); else World.CancelGather(); return; }
             if(aim==Aim.Fighter)
@@ -426,13 +427,15 @@ namespace Lumen
             }
             if(skipLook>0) { skipLook--; left=right=false; }
             int before=Zone.Tick,hp=World.Health;
+            int assist=!PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
+                k?.eKey.isPressed==true && !left && !right?AimedHut()?.Id ?? -1:-1;
             if(allianceMode) MoveAlliance(x,z);
             else accumulator+=dt;
             while(!allianceMode && accumulator>=rules.TickDuration && !World.Ended)
             {
                 last=Feet(World);
-                if(Campaign==null) World.Step(x,z);
-                else if(Campaign.Step(x,z))
+                if(Campaign==null) World.Step(x,z,assist);
+                else if(Campaign.Step(x,z,assist))
                 {
                     Present(Campaign.World,0,9,true);
                     SaveGame();
@@ -484,7 +487,15 @@ namespace Lumen
             if(preview!=BuildingKind.None)
             {
                 if(right) Open(Page.Field);
-                else if(left && Send(new ZoneCommand{Kind=ZoneCommandKind.Build,Cell=site,BuildingKind=preview})) Open(Page.Field);
+                else if(left && Send(new ZoneCommand{Kind=ZoneCommandKind.Build,Cell=site,BuildingKind=preview}))
+                {
+                    if(Zone.Trails!=null && preview==BuildingKind.Home)
+                    {
+                        Say(T("Baustelle gesetzt. Material im Lager reserviert.","Site marked. Supplies reserved at the store."));
+                        SaveGame();
+                    }
+                    Open(Page.Field);
+                }
                 return;
             }
             if(use) { Interact(); return; }

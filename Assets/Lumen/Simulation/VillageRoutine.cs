@@ -14,7 +14,7 @@ namespace Lumen.Simulation
         {
             if(person.HomeId==0 || !person.IsActive) return null;
             var home=BuildingById(person.HomeId);
-            return home!=null && home.Owner==person.Owner && home.Kind==BuildingKind.Home?home:null;
+            return home!=null && home.Owner==person.Owner && Beds(home)>0?home:null;
         }
 
         int VillageStop(CivilianEntity person)

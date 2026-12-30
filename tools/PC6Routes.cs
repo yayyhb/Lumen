@@ -130,10 +130,10 @@ static class PC6Routes
         foreach(int plot in new[]{ZoneSimulation.Id(5,1),ZoneSimulation.Id(3,1),ZoneSimulation.Id(7,3),ZoneSimulation.Id(3,5)})
             Check(village.Execute(new ZoneCommand{Actor=own,Kind=ZoneCommandKind.Build,
                 BuildingKind=BuildingKind.Home,Cell=plot})==ZoneResult.Ok,"new place "+plot);
-        Check(village.ActiveCivilianCount(own)==3 && village.AdultCapacity(own)==12,"housing without instant workers");
+        Check(village.ActiveCivilianCount(own)==3 && village.AdultCapacity(own)==4,"unfinished huts grant no beds");
         ZoneSimulationDto birth=null;
         int maxChildren=0;
-        for(int i=0;i<5*village.DayTicks;i++)
+        for(int i=0;i<6*village.DayTicks;i++)
         {
             village.Advance();
             int n=village.Children(own);
@@ -142,7 +142,7 @@ static class PC6Routes
             if(village.ActiveCivilianCount(own)+n>12) throw new InvalidOperationException("overflow");
             if(i%100==0) village=ZoneSimulation.RestoreFromSnapshot(rules,village.ExportSnapshot());
         }
-        Check(maxChildren>0 && village.ActiveCivilianCount(own)==12 && village.Children(own)==0,
+        Check(maxChildren>0 && village.AdultCapacity(own)==12 && village.ActiveCivilianCount(own)==12 && village.Children(own)==0,
             "natural encounters, peak children "+maxChildren+", twelve working adults after growth");
         var person=birth.civilians.First(c=>c.dependent && c.owner==0);
         int cell=ZoneSimulation.Id(4,2);

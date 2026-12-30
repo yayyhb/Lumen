@@ -208,8 +208,8 @@ namespace Lumen
 
         Model Equipped(int hand)
         {
-            var m=Item(hand);
-            if(hand!=3 || !run.HasPeople) return m;
+            var m=hand==6?HutArt.Mallet():Item(hand);
+            if((hand!=3 && hand!=6) || !run.HasPeople) return m;
             int skin=LeaderStudio.Skin[run.SkinTone];
             m.Globe(0,.14f,0,.068f,new[]{skin,skin,skin,skin},12);
             for(int j=0;j<4;j++) m.Box(-.018f,.098f+j*.026f,-.036f,.105f,.023f,.048f,skin,9);
@@ -276,7 +276,12 @@ namespace Lumen
                     sites.Add(b.Id,model=Shape("Building",null,Point(b.Cell)));
                 }
                 model.gameObject.SetActive(show);
-                if(show)
+                if(show && b.UnderConstruction)
+                {
+                    int stage=s.HutStage(b);
+                    Change(model,3100+stage+(int)b.Owner*10,()=>HutArt.Site(stage,b.Owner==FactionId.Player?Teal:Red));
+                }
+                else if(show)
                     Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile));
             }
             if(riverMaterial!=null) UpdateMeadows();
@@ -318,11 +323,19 @@ namespace Lumen
                 ghost.position=Point(site);
                 ghost.localScale=Vector3.one*.88f;
             }
-            int hand=run.Load<0 && !run.Peaceful?3:run.Load;
+            int hand=run.HelpingHut>0?6:run.Load<0 && !run.Peaceful?3:run.Load;
             held.gameObject.SetActive(!preview && hand>=0);
             if(hand>=0)
             {
                 Change(held,500+hand,()=>Equipped(hand));
+                if(hand==6)
+                {
+                    float t=(s.Tick+fraction)*s.Rules.TickDuration;
+                    float hit=Mathf.Pow(.5f-.5f*Mathf.Cos(3*Mathf.PI*t),2);
+                    held.localPosition=P(.31f-.12f*hit,-.33f-.057f*hit,.57f+.14f*hit);
+                    held.localRotation=Quaternion.Euler(6+62*hit,-13,-19+10*hit);
+                    return;
+                }
                 float swing=hand==3 && run.Cooldown>0?
                     Mathf.Sin(Mathf.Clamp01((s.Rules.UnitFor(UnitKind.Melee).attackIntervalTicks-run.Cooldown+fraction)/4)*Mathf.PI):0;
                 held.localPosition=hand==0?P(.07f,-.25f,.54f):hand==3?

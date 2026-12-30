@@ -97,6 +97,14 @@
 - [x] Haushalte und Wohnplätze mit stabilen Personen-IDs, Speicherübernahme und gemeinsamen Tests für Spieler und KI umsetzen. Nachfolge der Führung getrennt halten.
 - [ ] Im freien Windows-Spiel die Erkennbarkeit der Herzen, den Rhythmus des Zuzugs, die Auswahl bei mehr als zehn Personen und das Verhältnis von Wohnraum zu Arbeit abnehmen. [Prüfbericht](test-reports/PC-9.md)
 
+### PC-10 · Hüttenbau aus der Ego-Perspektive
+
+- [x] [Bauablauf und Besitzerwechsel](decisions/022-PC10-Huettenbau.md) für neue Hütten auf beiden Seiten der ersten Solo-Zone festlegen.
+- [x] Material reservieren, von einem Erwachsenen liefern lassen und den Wohnraum erst bei Fertigstellung freigeben.
+- [x] Bauphasen darstellen, Mitarbeit mit **E** ermöglichen und den Bau nach Loslassen autonom fortsetzen.
+- [x] Speichern, Übernahme vor und nach der Lieferung sowie Fortsetzung durch die neue Seite prüfen.
+- [ ] Baugeschwindigkeit, Reichweite, Sicht auf die Baustelle und Verständlichkeit der Anzeige im freien Windows-Spiel abnehmen. [Prüfbericht](test-reports/PC-10.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |
