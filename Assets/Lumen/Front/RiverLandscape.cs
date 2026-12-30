@@ -8,9 +8,57 @@ namespace Lumen
     internal static class RiverLandscape
     {
         const float River=27;
+        internal static readonly int[] Willows={-35,-18,-9,7,17,32};
         static readonly int[] Wood={0xA46B3A,0xC1874D,0xB17940,0xCB9759};
-        // The high byte marks blades (1) or soil (2) for the footpath shader.
-        static readonly int[] Greens={0x0156834B,0x01769749,0x01A3B958,0x01C8CA65};
+        const int Water=0x04000000, Sky=0x05000000, Ridge=0x06000000, Beach=0x07000000;
+
+        // Continuous silhouettes in three depth bands leave open sight lines over the river.
+        static void Mountains(Model m)
+        {
+            for(int layer=0;layer<3;layer++)
+            {
+                const int count=128;
+                Vector3 Point(int k,int level)
+                {
+                    float a=2*Mathf.PI*(k%count)/(float)count;
+                    float t=a+layer*2.35f;
+                    float fold=.55f*Mathf.Sin(7*t)+.23f*Mathf.Cos(13*t)+.21f*Mathf.Sin(27*t);
+                    float radius=61+layer*18+6*fold+level*5;
+                    float peak=(9+layer*10)*(1+.57f*fold)+3*Mathf.Cos(4*a);
+                    float height=level==0?-5:level==1?peak*.55f:level==2?peak*(.82f+.096f*Mathf.Sin(31*t)):peak;
+                    return P(radius*Mathf.Cos(a),height,River+radius*1.14f*Mathf.Sin(a));
+                }
+                for(int k=0;k<count;k++)
+                for(int level=0;level<3;level++)
+                {
+                    var a=Point(k,level); var b=Point(k+1,level);
+                    var c=Point(k+1,level+1); var d=Point(k,level+1);
+                    int color=layer==0?0x376754:layer==1?0x447275:0x567588;
+                    if(layer==2 && level==2 && (c.y+d.y)>64) color=0xE2E9D9;
+                    m.Face(a,b,c,c,Ridge|color);
+                    m.Face(a,c,d,d,Ridge|color);
+                }
+            }
+        }
+
+        static void Forest(Model m)
+        {
+            var rng=new System.Random(445);
+            float R(float min,float max)=>min+(float)rng.NextDouble()*(max-min);
+            for(int n=0;n<95;n++)
+            {
+                float a=n*2.4f;
+                float px=R(42,59)*Mathf.Cos(a),pz=River+R(54,69)*Mathf.Sin(a);
+                for(int k=0;k<8;k++)
+                {
+                    float x=px+R(-6,6),z=pz+R(-6,6);
+                    if(Mathf.Abs(x)<38.65f && Mathf.Abs(z-River)<50.6f || Mathf.Abs(z-River)<5.5f) continue;
+                    float y=Height(x,z),h=R(4,11);
+                    if(k%3==0) RiverFlora.Tree(m,P(x,y,z),h,n*8+k,false,true);
+                    else Pine(m,x,z,h,y);
+                }
+            }
+        }
 
         // Flat building pads alternate with gentle slopes. Match the two triangles of each tile.
         static float Node(float x,float z)
@@ -37,7 +85,9 @@ namespace Lumen
             var m=new Model();
             var rng=new System.Random(614);
             float R(float min,float max)=>min+(float)rng.NextDouble()*(max-min);
-            m.Globe(0,0,River,142,new[]{Cream,Cream,Cream,Cream,Cream,Cream},36);
+            m.Globe(0,0,0,194,new[]{Sky,Sky,Sky,Sky,Sky,Sky,Sky,Sky},48);
+            Mountains(m);
+            Forest(m);
             for(int side=-1;side<=1;side+=2)
             {
                 float bank=River+side*4.5f;
@@ -49,56 +99,48 @@ namespace Lumen
                     m.Face(Ground(x,z),Ground(x,z+1.5f),Ground(x+1.5f,z+1.5f),Ground(x+1.5f,z),
                         side<0?0x0297B454:0x0291AD65);
                 }
-                m.Box(0,-.17f,bank+side*.37f,120,.31f,1.3f,0xD6B775);
-                for(int i=0;i<140;i++)
+                // The sloped gravel shelf stays on the water side of the movement boundary.
+                for(int k=-138;k<138;k++)
                 {
-                    float x=R(-51,51),z=bank-side*R(.12f,.73f);
+                    Vector3 Edge(int index)
+                    {
+                        float x=index*.5f;
+                        float width=.7f+.27f*Mathf.Sin(x*.83f)+.21f*Mathf.Cos(x*2.64f);
+                        return P(x,-.64f,bank-side*width);
+                    }
+                    m.Face(P(k*.5f,-.021f,bank),P((k+1)*.5f,-.021f,bank),Edge(k+1),Edge(k),Beach|0xB49E73);
+                }
+                foreach(int pos in Willows)
+                {
+                    float x=pos+side*1.07f;
+                    RiverFlora.Tree(m,P(x,-.42f,bank-side*.51f),R(5.3f,7.3f),rng.Next(1000),true);
+                    for(int n=0;n<6;n++)
+                    {
+                        float dx=R(-1.36f,1.36f);
+                        RiverFlora.Clump(m,P(x+dx,-.16f,bank-side*.39f),R(.36f,.7f),R(.36f,.79f),0x03578543);
+                    }
+                }
+                for(int i=0;i<235;i++)
+                {
+                    float x=R(-58,58),z=bank-side*R(.12f,1.34f);
                     if(Mathf.Abs(x-24*Mathf.Round(x/24))<1.85f) continue;
-                    float h=R(.13f,.61f);
-                    m.Drum(x,-.64f,z,h*1.36f,h*.62f,h,i%2==0?0x878F80:0xB7AC87,7);
-                    if(i%3==0)
-                        for(int j=0;j<5;j++)
+                    float h=R(.075f,.53f);
+                    RiverFlora.Clump(m,P(x,-.38f,z),h*1.29f,h,i%2==0?0x7C8580:0xB4AA94,6);
+                    if(i%4==0)
+                        for(int j=0;j<9;j++)
                         {
-                            float dx=R(-.26f,.26f),t=R(.41f,1.27f);
-                            Beam(m,P(x+dx,-.38f,z),P(x+1.6f*dx,t-.38f,z),.022f,0x718743);
-                            if(j%2==0) m.Drum(x+dx*1.6f,t-.41f,z,.046f,.031f,.22f,0x8B492D,6);
+                            float dx=R(-.26f,.26f),t=R(.43f,1.37f);
+                            var root=P(x+dx,-.48f,z+R(-.22f,.22f));
+                            var tip=root+P(.8f*dx,t,.07f);
+                            Beam(m,root,tip,.015f,0x87933F);
+                            if(j%3==0) m.Drum(tip.x,tip.y-.15f,tip.z,.041f,.029f,.19f,0x7E4427,5);
+                            var leaf=tip+P(dx*.73f,-.13f,-.11f);
+                            m.Face(root-P(.046f,0,0),root+P(.046f,0,0),leaf,leaf,0x037BA344);
                         }
                 }
             }
-            m.Box(0,-.8f,River,150,.7f,11,0x348C9D);
-            for(int i=0;i<640;i++)
-            {
-                float x=R(-54,54),z=R(-4.4f,4.4f);
-                Oval(m,x,-.445f+i*.000035f,River+z,R(.18f,1.9f),R(.04f,.26f),
-                    Mathf.Abs(z)>3.4f?0x75C6AF:i%3==0?0x449FA7:0x327F98,6);
-                if(i%3==0) m.Box(x,-.408f,River+z,R(.12f,1.04f),.009f,.039f,0xB6EEDE,R(-8,8));
-            }
-            for(int i=0;i<15000;i++)
-            {
-                float x=R(-37.4f,37.4f),z=R(-22.4f,76.4f);
-                if(Mathf.Abs(z-River)<4.5f) continue;
-                float h=R(.085f,.36f),y=Height(x,z);
-                for(int j=-1;j<2;j++)
-                {
-                    var a=P(x+.071f*j,y-.024f,z);
-                    var b=a+P(j*.11f,h,.049f);
-                    m.Face(a-P(.033f,0,.03f),a+P(.033f,0,.03f),b,b,Greens[(i+j+1)%4]);
-                }
-                if(i%19==0) m.Drum(x,y+h*.78f,z,.034f,.084f,.064f,i%4==0?0x01FFF0CB:0x01F9BC31,5);
-            }
-            for(int i=0;i<74;i++)
-            {
-                float a=i*2.39f, x=Mathf.Cos(a)*58, z=River+Mathf.Sin(a)*77;
-                float r=R(7,15),h=R(13,36);
-                m.Drum(x,-3,z,r,r*.18f,h,i%2==0?0x386864:0x547981,7);
-                m.Drum(x,h-3,z,r*.18f,.05f,h*.2f,h>24?Cream:0x78966D,7);
-            }
-            for(int i=0;i<460;i++)
-            {
-                float x=R(-52,52),z=R(-37,91);
-                if(Mathf.Abs(x)<39 && Mathf.Abs(z-River)<51 || Mathf.Abs(z-River)<5) continue;
-                Pine(m,x,z,R(3,10),Height(x,z));
-            }
+            m.Face(P(-80,-.445f,River-5),P(-80,-.445f,River+5),P(80,-.445f,River+5),
+                P(80,-.445f,River-5),Water|0x348C9D);
             int[] paints={0xC15336,0xD49328,0x207A83};
             for(int i=0;i<3;i++) Crossing(m,24*(i-1),i,paints[i]);
             return m;

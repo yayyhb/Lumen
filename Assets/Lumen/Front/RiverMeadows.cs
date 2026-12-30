@@ -1,0 +1,92 @@
+using Lumen.Simulation;
+using UnityEngine;
+
+namespace Lumen
+{
+    public sealed partial class FrontView
+    {
+        MeshRenderer[] meadows;
+        Texture2D shade;
+        byte[] shadowPixels,canopy;
+        int shadeTick=-1;
+
+        void CreateMeadows()
+        {
+            meadows=new MeshRenderer[RiverFlora.Columns*RiverFlora.Rows];
+            for(int i=0;i<meadows.Length;i++)
+            {
+                var patch=RiverFlora.Meadow(i%RiverFlora.Columns,i/RiverFlora.Columns);
+                var renderer=Shape("Wildflower meadow",Make(patch),Vector3.zero).GetComponent<MeshRenderer>();
+                renderer.sharedMaterial=riverMaterial;
+                meadows[i]=renderer;
+            }
+            shade=new Texture2D(Footpaths.Width,Footpaths.Height,TextureFormat.R8,false,true)
+                {wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            riverMaterial.SetTexture("_Shade",shade);
+            shadowPixels=new byte[Footpaths.Width*Footpaths.Height];
+            canopy=new byte[run.Zone.MapCells];
+        }
+
+        // Soft contact and canopy shadows. Only rebuild when a visible source or building changes.
+        void UpdateMeadows()
+        {
+            var position=Feet(run);
+            foreach(var renderer in meadows)
+            {
+                bool near=(renderer.bounds.center-position).sqrMagnitude<40*40;
+                if(renderer.enabled!=near) renderer.enabled=near;
+            }
+            var zone=run.Zone;
+            if(shadeTick==zone.Tick) return;
+            bool dirty=shadeTick<0;
+            shadeTick=zone.Tick;
+            void Set(int cell,int level)
+            {
+                if(canopy[cell]==level) return;
+                canopy[cell]=(byte)level;
+                dirty=true;
+            }
+            foreach(var d in zone.Deposits)
+            {
+                int level=d.ResourceIndex==0?Mathf.CeilToInt(3f*d.Remaining/zone.Rules.depositAmounts[0]):1;
+                Set(d.Cell,run.Visible(d.Cell)?level:0);
+            }
+            foreach(var b in zone.Buildings)
+                Set(b.Cell,b.Owner==FactionId.Player || run.Visible(b.Cell)?4:0);
+            if(!dirty) return;
+            System.Array.Clear(shadowPixels,0,shadowPixels.Length);
+            for(int i=0;i<canopy.Length;i++)
+            {
+                if(canopy[i]==0) continue;
+                var p=Point(i);
+                Shadow(p.x,p.z,1.9f,1.65f,221);
+                if(canopy[i]>=2) Shadow(p.x+1.4f,p.z+1.16f,2.4f,1.87f,184);
+                if(canopy[i]==3) Shadow(p.x+2.25f,p.z+1.51f,2.3f,1.94f,159);
+            }
+            foreach(int rock in zone.Rocks) Shadow(Point(rock).x,Point(rock).z,1.85f,1.7f,211);
+            foreach(int x in RiverLandscape.Willows)
+                for(int side=-1;side<=1;side+=2)
+                    Shadow(x+side*1.07f+1.24f,27+side*4+1.05f,3.8f,2.52f,174);
+            foreach(int x in new[]{-24,0,24}) Shadow(x+.4f,27,2.35f,6.52f,221);
+            shade.SetPixelData(shadowPixels,0);
+            shade.Apply(false);
+        }
+
+        void Shadow(float x,float z,float rx,float rz,int power)
+        {
+            const float scale=Footpaths.Samples/3f;
+            float cx=(x+37.5f)*scale-.5f,cz=(z+22.5f)*scale-.5f;
+            rx*=scale; rz*=scale;
+            int x0=Mathf.Max(0,Mathf.FloorToInt(cx-rx)),x1=Mathf.Min(Footpaths.Width-1,Mathf.CeilToInt(cx+rx));
+            int z0=Mathf.Max(0,Mathf.FloorToInt(cz-rz)),z1=Mathf.Min(Footpaths.Height-1,Mathf.CeilToInt(cz+rz));
+            for(int v=z0;v<=z1;v++)
+            for(int u=x0;u<=x1;u++)
+            {
+                float dx=(u-cx)/rx,dz=(v-cz)/rz;
+                float weight=Mathf.Clamp01((1-dx*dx-dz*dz)*1.6f);
+                int i=v*Footpaths.Width+u;
+                shadowPixels[i]=(byte)Mathf.Max(shadowPixels[i],weight*power);
+            }
+        }
+    }
+}

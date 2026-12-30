@@ -205,15 +205,16 @@ namespace Lumen.Editor
         internal static void Preview(Camera camera,string title)
         {
             var old=RenderTexture.active;
-            var target=RenderTexture.GetTemporary(960,540,24);
-            var pixels=new Texture2D(960,540,TextureFormat.RGB24,false);
+            int width=title.StartsWith("PC7-")?1280:960,height=width*9/16;
+            var target=RenderTexture.GetTemporary(width,height,24);
+            var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);
             try
             {
                 camera.targetTexture=target;
                 camera.Render();
                 RenderTexture.active=target;
-                pixels.ReadPixels(new Rect(0,0,960,540),0,0);
-                System.IO.File.WriteAllBytes("Logs/"+(title.StartsWith("PC6-")?"":"PC4-")+title+".png",pixels.EncodeToPNG());
+                pixels.ReadPixels(new Rect(0,0,width,height),0,0);
+                System.IO.File.WriteAllBytes("Logs/"+(title.StartsWith("PC6-") || title.StartsWith("PC7-")?"":"PC4-")+title+".png",pixels.EncodeToPNG());
             }
             finally
             {

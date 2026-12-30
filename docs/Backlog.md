@@ -74,6 +74,14 @@
 - [x] Im Flusstal hügeliges Gelände und sichtbaren Abbau von Holz, Steinen und Nahrung darstellen.
 - [ ] Übertragung auf weitere Karten und Koop festlegen. Schotter, Pflaster und Asphalt je nach späterer Epoche mit eigenen Technologien und Kosten ausarbeiten.
 
+### PC-7 · Landschaft und Vegetation
+
+- [x] Mischwald, Bergketten, Weiden und Uferbewuchs im ersten Flusstal gestalten.
+- [x] Holzvorkommen und Baumstümpfe an den Abbau und die Sichtbarkeit koppeln.
+- [x] Wiesen mit Wildblumen, Wind, Schatten und entfernungsabhängiger Darstellung ergänzen. Straßen und Spuren beibehalten.
+- [x] Wasser mit Strömung und flachen Uferbereichen darstellen.
+- [ ] Sicht auf Personen, Wege und Brücken in einer Windows-Partie abnehmen und die Leistung auf dem Gaming-PC messen. [Prüfbericht](test-reports/PC-7.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |

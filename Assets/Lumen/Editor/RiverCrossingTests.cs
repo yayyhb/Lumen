@@ -161,15 +161,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-6 Windows x64")]
+        [MenuItem("LUMEN/Build PC-7 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC6/LUMEN.exe";
+            const string path="Builds/Windows-PC7/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC6 PASS Windows x64");
+            Debug.Log("PC7 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -218,12 +218,19 @@ namespace Lumen.Editor
                 p.SendMessage("LaunchPeople");
                 Check(p.World.Zone.MapHeight==33 && !p.PanelOpen && Camera.allCamerasCount==1,"scene");
                 var camera=Camera.main;
-                void Shot(string name,float pitch)
+                void Shot(string name,float pitch,float yaw=0)
                 {
                     p.SendMessage("Sync");
-                    camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,0,0));
-                    RiverDynastyTests.Preview(camera,"PC6-"+name);
+                    camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,yaw,0));
+                    RiverDynastyTests.Preview(camera,"PC7-"+name);
                 }
+                Shot("village",3,-23);
+                var tiles=p.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Wildflower meadow").ToArray();
+                Check(tiles.Length==30 && tiles.Any(t=>t.enabled) && tiles.Any(t=>!t.enabled),"meadow culling");
+                var material=tiles[0].sharedMaterial;
+                Check(material.shader.isSupported && material.GetTexture("_Shade")!=null &&
+                    material.GetTexture("_Wear")!=null,"ground shader");
+                int active=tiles.Count(t=>t.enabled);
                 WalkRoad(p.Campaign);
                 Shot("trail",27);
                 for(int j=0;j<3;j++)
@@ -235,6 +242,7 @@ namespace Lumen.Editor
                 Shot("road",27);
                 for(int i=0;i<57;i++) p.Campaign.Step(0,100);
                 Shot("hills",23);
+                Shot("grove",2,-47);
                 for(int n=0;n<6;n++)
                 {
                     for(int i=0;i<18;i++) p.Campaign.Step(0,100);
@@ -244,7 +252,13 @@ namespace Lumen.Editor
                 for(int i=0;i<17;i++) p.Campaign.Step(0,100);
                 Shot("crossing",12);
                 Check(!p.World.Ended && p.World.Zone.Trails.At(1200,3600)>90,"repeated crossings");
-                Debug.Log("PC6 PASS PlayMode meadow, paths and bridge");
+                int riverTiles=tiles.Count(t=>t.enabled);
+                Check(riverTiles>active && riverTiles<tiles.Length,"meadow streaming along route");
+                Shot("bank",4,52);
+                for(int i=0;i<18;i++) p.Campaign.Step(0,100);
+                Check(RiverMap.OnRiver(CellZ(p.World.Cell)),"bridge viewpoint");
+                Shot("river",9,83);
+                Debug.Log("PC7 PASS PlayMode village, timber, meadow, roads, bank and water. Active tiles "+active+" / "+riverTiles);
                 SessionState.SetBool(Key+"ok",true);
             }
             catch(Exception e) { Debug.LogException(e); }
