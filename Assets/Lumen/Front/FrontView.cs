@@ -208,7 +208,7 @@ namespace Lumen
 
         Model Equipped(int hand)
         {
-            var m=hand==6?HutArt.Mallet():Item(hand);
+            var m=hand==6?ConstructionArt.Mallet():Item(hand);
             if((hand!=3 && hand!=6) || !run.HasPeople) return m;
             int skin=LeaderStudio.Skin[run.SkinTone];
             m.Globe(0,.14f,0,.068f,new[]{skin,skin,skin,skin},12);
@@ -278,11 +278,11 @@ namespace Lumen
                 model.gameObject.SetActive(show);
                 if(show && b.UnderConstruction)
                 {
-                    int stage=s.HutStage(b);
-                    Change(model,3100+stage+(int)b.Owner*10,()=>HutArt.Site(stage,b.Owner==FactionId.Player?Teal:Red));
+                    int stage=s.ConstructionStage(b);
+                    Change(model,3100+stage+(int)b.Owner*10+(int)b.Kind*100,()=>ConstructionArt.Site(b.Kind,stage,b.Owner==FactionId.Player?Teal:Red));
                 }
                 else if(show)
-                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile));
+                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile,s.Trails!=null));
             }
             if(riverMaterial!=null) UpdateMeadows();
             foreach(var sec in s.Sectors) flags[sec.Id].gameObject.SetActive(run.Visible(sec.CenterCell));
@@ -323,7 +323,7 @@ namespace Lumen
                 ghost.position=Point(site);
                 ghost.localScale=Vector3.one*.88f;
             }
-            int hand=run.HelpingHut>0?6:run.Load<0 && !run.Peaceful?3:run.Load;
+            int hand=run.HelpingSite>0?6:run.Load<0 && !run.Peaceful?3:run.Load;
             held.gameObject.SetActive(!preview && hand>=0);
             if(hand>=0)
             {

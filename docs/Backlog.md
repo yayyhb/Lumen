@@ -105,6 +105,13 @@
 - [x] Speichern, Übernahme vor und nach der Lieferung sowie Fortsetzung durch die neue Seite prüfen.
 - [ ] Baugeschwindigkeit, Reichweite, Sicht auf die Baustelle und Verständlichkeit der Anzeige im freien Windows-Spiel abnehmen. [Prüfbericht](test-reports/PC-10.md)
 
+### PC-11 · Werkstatt und Kaserne im Flusstal
+
+- [x] [Bauphasen der Hütte](decisions/023-PC11-Werkstatt-Kaserne.md) auf beide Gebäude und beide Seiten der ersten Solo-Zone übertragen.
+- [x] Material getrennt reservieren, anliefern und bei Eroberung nach Lieferstatus behandeln.
+- [x] Fortschritt und Mitarbeit mit **E** anzeigen. Werkzeugproduktion und Ausbildung erst in fertigen Gebäuden erlauben.
+- [ ] Im freien Windows-Spiel Bauzeit, Erkennbarkeit der Gebäude und den Übergang zur ersten Ausbildung abnehmen. [Prüfbericht](test-reports/PC-11.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |

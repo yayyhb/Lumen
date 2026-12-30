@@ -222,7 +222,7 @@ namespace Lumen.AI
             for (int i = 0; i < obs.OwnBuildings.Count; i++)
             {
                 var b = obs.OwnBuildings[i];
-                if (b.Kind != BuildingKind.Barracks || b.IsTraining) continue;
+                if (b.Kind != BuildingKind.Barracks || b.UnderConstruction || b.IsTraining) continue;
 
                 bool preferRanged = (personality == AiPersonality.Tactician || personality == AiPersonality.Defensive)
                     && (obs.ActiveFighters % 2 == 1);

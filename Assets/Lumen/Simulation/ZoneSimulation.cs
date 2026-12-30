@@ -4,7 +4,7 @@ using Lumen.Progression;
 
 namespace Lumen.Simulation
 {
-    public enum CivilianJob { Idle, Out, Gather, Deliver, Collect, Supply, Craft, Return, Fleeing, Exited, FetchHut, SupplyHut, BuildHut }
+    public enum CivilianJob { Idle, Out, Gather, Deliver, Collect, Supply, Craft, Return, Fleeing, Exited, FetchMaterials, SupplySite, BuildSite }
     public enum UnitOrder { Idle, Move, Attack, Defend, Retreat }
     public enum UnitState { Active, Retreating, Surrendered, Withdrawn }
     public enum CombatPhase { Ready, Windup, Recovery }
@@ -62,9 +62,9 @@ namespace Lumen.Simulation
         public UnitKind TrainingKind { get; internal set; }
         public int TrainingTicksLeft { get; internal set; }
         public int NextResidentTick { get; internal set; }
-        public HutState HutState { get; internal set; }
-        public int HutWork { get; internal set; }
-        public bool UnderConstruction=>HutState!=HutState.Finished;
+        public ConstructionState ConstructionState { get; internal set; }
+        public int BuildWork { get; internal set; }
+        public bool UnderConstruction=>ConstructionState!=ConstructionState.Finished;
         internal int PlacesLeft;
         public bool IsTraining => TrainingTicksLeft > 0;
 
@@ -90,7 +90,7 @@ namespace Lumen.Simulation
         public bool Dependent { get; internal set; }
         public int ReservedHomeId { get; internal set; }
         public bool CanWork => IsActive && !Dependent;
-        public bool IsBuilder=>Task==CivilianJob.FetchHut || Task==CivilianJob.SupplyHut || Task==CivilianJob.BuildHut;
+        public bool IsBuilder=>Task==CivilianJob.FetchMaterials || Task==CivilianJob.SupplySite || Task==CivilianJob.BuildSite;
         public int Id { get; }
         public FactionId Owner { get; }
         public int Cell { get; internal set; }
@@ -667,10 +667,10 @@ namespace Lumen.Simulation
             if (check != ZoneResult.Ok) return check;
 
             var b = CreateBuilding(kind, actor, cell);
-            if (kind == BuildingKind.Home && Trails!=null)
+            if (Trails!=null && UsesConstruction(kind))
             {
-                ReserveHut(b);
-                Emit("HutStarted",actor,b.Id,"");
+                ReserveSite(b);
+                Emit("ConstructionStarted",actor,b.Id,kind.ToString());
                 return ZoneResult.Ok;
             }
             DebitStock(actor, Rules.BuildingCost(kind));
@@ -705,7 +705,7 @@ namespace Lumen.Simulation
             var b = BuildingById(barracksId);
             if (b == null || b.Kind != BuildingKind.Barracks) return ZoneResult.Invalid;
             if (b.Owner != actor) return ZoneResult.WrongOwner;
-            if (b.IsTraining) return ZoneResult.Occupied;
+            if (b.UnderConstruction || b.IsTraining) return ZoneResult.Occupied;
             if (kind == UnitKind.Ranged && !Faction(actor).Research.IsRangedUnlocked())
                 return ZoneResult.TechLocked;
             if (ActiveFighterCount(actor) + TrainingFighterCount(actor) >= Rules.fighterLimit)
@@ -927,10 +927,10 @@ namespace Lumen.Simulation
 
                 switch (c.Task)
                 {
-                    case CivilianJob.FetchHut:
-                    case CivilianJob.SupplyHut:
-                    case CivilianJob.BuildHut:
-                        WorkOnHut(c,assistance);
+                    case CivilianJob.FetchMaterials:
+                    case CivilianJob.SupplySite:
+                    case CivilianJob.BuildSite:
+                        WorkOnSite(c,assistance);
                         break;
                     case CivilianJob.Out:
                         c.Task = CivilianJob.Gather;
@@ -1013,7 +1013,7 @@ namespace Lumen.Simulation
             var f = Faction(c.Owner);
             var store = PrimaryStoreOf(c.Owner);
             if (store == null) return;
-            if(Trails!=null && AssignHut(c,store)) return;
+            if(Trails!=null && AssignSite(c,store)) return;
             int cap = CapacityOf(c.Owner);
 
             // Try workshop crafting when tools are needed without starving raw materials for construction.
@@ -1026,7 +1026,7 @@ namespace Lumen.Simulation
                 for (int i = 0; i < buildings.Count; i++)
                 {
                     var b = buildings[i];
-                    if (b.Owner != c.Owner || b.Kind != BuildingKind.Workshop || b.WorkerId != -1) continue;
+                    if (b.Owner != c.Owner || b.Kind != BuildingKind.Workshop || b.UnderConstruction || b.WorkerId != -1) continue;
                     b.WorkerId = c.Id;
                     f.Incoming[3]++;
                     c.Item = casting ? CastingJob : -1;
@@ -1077,7 +1077,7 @@ namespace Lumen.Simulation
             for (int i = 0; i < buildings.Count; i++)
             {
                 var b = buildings[i];
-                if (b.Kind == BuildingKind.Barracks && b.TrainingTicksLeft > 0)
+                if (b.Kind == BuildingKind.Barracks && !b.UnderConstruction && b.TrainingTicksLeft > 0)
                 {
                     b.TrainingTicksLeft--;
                     if (b.TrainingTicksLeft == 0)
@@ -1381,7 +1381,7 @@ namespace Lumen.Simulation
                     b.WorkerId = -1;
                 }
                 b.TrainingTicksLeft = 0;
-                if(b.UnderConstruction) TransferHut(b);
+                if(b.UnderConstruction) TransferSite(b);
                 b.NextResidentTick=0;
                 b.PlacesLeft=0;
                 b.Owner = newOwner;
@@ -1414,10 +1414,10 @@ namespace Lumen.Simulation
         void ReleaseCivilianJobForFlee(CivilianEntity c)
         {
             var f = Faction(c.Owner);
-            if(c.Task==CivilianJob.SupplyHut)
+            if(c.Task==CivilianJob.SupplySite)
             {
-                var hut=BuildingById(c.TargetBuildingId);
-                hut.HutState=HutState.NeedsStock;
+                var site=BuildingById(c.TargetBuildingId);
+                site.ConstructionState=ConstructionState.NeedsStock;
                 for(int r=0;r<c.Bag.Length;r++) { f.FledCargo[r]+=c.Bag[r]; c.Bag[r]=0; }
             }
             else if (c.Task == CivilianJob.Collect)
@@ -1464,7 +1464,7 @@ namespace Lumen.Simulation
             for (int i = 0; i < buildings.Count; i++)
             {
                 var b = buildings[i];
-                if (b.Owner != owner) continue;
+                if (b.Owner != owner || b.UnderConstruction) continue;
                 if (b.Kind == BuildingKind.Store || b.Kind == BuildingKind.MilitaryOutpost || b.Kind == BuildingKind.Barracks)
                     return true;
             }
@@ -1586,7 +1586,7 @@ namespace Lumen.Simulation
                 if(Trails!=null)
                 {
                     Mix(b.NextResidentTick); Mix(b.PlacesLeft);
-                    Mix((int)b.HutState); Mix(b.HutWork); Mix(b.WorkerId);
+                    Mix((int)b.ConstructionState); Mix(b.BuildWork); Mix(b.WorkerId);
                 }
             }
             for (int i = 0; i < civilians.Count; i++)

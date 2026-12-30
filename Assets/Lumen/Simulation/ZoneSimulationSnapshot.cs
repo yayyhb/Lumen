@@ -28,6 +28,7 @@ namespace Lumen.Simulation
         public int trainingKind;
         public int trainingTicksLeft;
         public int nextResidentTick;
+        // Keep PC-10 wire names and ordinal values for saved sites and jobs.
         public int hutState,hutWork;
         public int placesLeft;
     }
@@ -188,7 +189,7 @@ namespace Lumen.Simulation
                     workerId = b.WorkerId,
                     trainingKind = (int)b.TrainingKind,
                     nextResidentTick = b.NextResidentTick,
-                    hutState=(int)b.HutState, hutWork=b.HutWork,
+                    hutState=(int)b.ConstructionState, hutWork=b.BuildWork,
                     placesLeft = b.PlacesLeft,
                     trainingTicksLeft = b.TrainingTicksLeft
                 };
@@ -252,7 +253,7 @@ namespace Lumen.Simulation
             {
                 trailGrid=Trails?.Save(),
                 householdVersion=Trails==null?0:1,
-                constructionVersion=Trails==null?0:1,
+                constructionVersion=Trails==null?0:2,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
                 seedHex = Seed.ToString("X16"),
@@ -361,7 +362,7 @@ namespace Lumen.Simulation
                         WorkerId = b.workerId,
                         TrainingKind = (UnitKind)b.trainingKind,
                         NextResidentTick = b.nextResidentTick,
-                        HutState=(HutState)b.hutState, HutWork=b.hutWork,
+                        ConstructionState=(ConstructionState)b.hutState, BuildWork=b.hutWork,
                         PlacesLeft = b.placesLeft,
                         TrainingTicksLeft = b.trainingTicksLeft
                     });
@@ -422,7 +423,7 @@ namespace Lumen.Simulation
             {
                 sim.Trails.Load(dto.trailGrid);
                 sim.RestoreHouseholds(dto.householdVersion,leaderCell);
-                sim.ValidateHuts(dto.constructionVersion);
+                sim.ValidateConstruction(dto.constructionVersion);
                 foreach(var c in sim.civilians)
                     if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target) ||
                         (uint)c.TravelLeft>TravelTicks(c.From,c.Cell,sim.Rules.workerStepTicks))

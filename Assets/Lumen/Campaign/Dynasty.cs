@@ -260,10 +260,10 @@ namespace Lumen.Campaign
             return TravelStatus.Ready;
         }
 
-        public bool Step(int x=0,int z=0,int helpHut=-1)
+        public bool Step(int x=0,int z=0,int helpSite=-1)
         {
             if(World.Ended) return false;
-            World.Step(x,z,helpHut);
+            World.Step(x,z,helpSite);
             Road.Tick(World.Zone);
             if(World.Health>0 || Heir==null || World.Zone.Outcome==ZoneOutcome.Defeat) return false;
             World.CancelGather();

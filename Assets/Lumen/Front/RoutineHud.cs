@@ -25,10 +25,10 @@ namespace Lumen
             }
             switch(c.Task)
             {
-                case CivilianJob.FetchHut: return T("Holt Baumaterial","Fetching hut supplies");
-                case CivilianJob.SupplyHut: return T("Liefert zur Baustelle","Supplying the hut");
-                case CivilianJob.BuildHut: return Zone.BuilderPresent(Zone.BuildingById(c.TargetBuildingId))?
-                    T("Baut Hütte ","Building hut ")+c.TargetBuildingId:T("Zur Baustelle","Going to the site");
+                case CivilianJob.FetchMaterials: return T("Holt Baumaterial","Fetching building materials");
+                case CivilianJob.SupplySite: return T("Liefert zur Baustelle","Delivering to the site");
+                case CivilianJob.BuildSite: return Zone.BuilderPresent(Zone.BuildingById(c.TargetBuildingId))?
+                    T("Baut ","Building ")+L.buildings[(int)Zone.BuildingById(c.TargetBuildingId).Kind]+" "+c.TargetBuildingId:T("Zur Baustelle","Going to the site");
                 case CivilianJob.Out: return T("Zum Vorkommen","Heading to source");
                 case CivilianJob.Gather: return c.Item==0?T("Fällt Holz","Cutting timber"):
                     c.Item==1?T("Bricht Stein","Quarrying stone"):T("Sammelt Nahrung","Gathering food");
@@ -55,7 +55,7 @@ namespace Lumen
 
         string LoadName(CivilianEntity c)
         {
-            if(c.Task==CivilianJob.SupplyHut) return T("Baumaterial","Hut supplies");
+            if(c.Task==CivilianJob.SupplySite) return T("Baumaterial","Building materials");
             string goods="";
             for(int i=0;i<World.Camp.Stock.Length;i++)
                 if(c.Cargo(i)>0) goods+=(goods.Length==0?"":" + ")+c.Cargo(i)+" "+L.resources[i];

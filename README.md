@@ -2,14 +2,23 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · In PC-10 bauen Dorfbewohner neue Hütten in der ersten Solo-Zone. Die Führungsperson kann vor Ort mitarbeiten. Die Raumfahrtetappe M7 ruht.
+**Stand am 31.12.2026** · In PC-11 bauen beide Dörfer Werkstätten, Hütten und Kasernen im Flusstal in sichtbaren Phasen. Die Führungsperson kann vor Ort mitarbeiten. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-10 ausprobieren
+## PC-11 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC10.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-10 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC10/`. Die bisherigen Solo-Spielstände aus PC-6 bis PC-9 werden weiterverwendet.
+Das lokale Testpaket `Builds/LUMEN-PC11.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-11 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC11/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-10. Vor einem späteren Rückwechsel zur alten Version den bisherigen Spielstand sichern.
+
+### Werkstatt und Kaserne mitbauen
+
+1. Mit **B**, dann **1** die Werkstatt wählen. Im eigenen Gebiet einen grünen Bauplatz mit Linksklick bestätigen. Im Lager bleiben 3 Holz und 2 Stein bis zur Abholung reserviert.
+2. Mit **B**, dann **3** eine Kaserne platzieren. Die 4 Holz, 3 Stein und das Werkzeug für die zweite Baustelle sind im Startvorrat ebenfalls enthalten. Mit **N** lassen sich beide Lieferungen verfolgen.
+3. Das Schild am Pflock zeigt das spätere Gebäudesymbol. Nach der Lieferung eine der Baustellen aus der Nähe anvisieren. Mit freien Händen **E** halten, um dort mitzuarbeiten. Beim Loslassen baut der Bewohner weiter. In der letzten Bauphase erkennt man die Werkbank oder das leere Speergestell.
+4. Sobald die Werkstatt fertig ist, kann ein freier Bewohner mit automatischem Auftrag Werkzeuge herstellen. Für die Ausbildung müssen die Kaserne fertig und die Ausbildungskosten im Lager verfügbar sein. Unter **G** eine Einheit wählen.
+
+[Regeln für beide Gebäude](docs/decisions/023-PC11-Werkstatt-Kaserne.md) · [Prüfbericht PC-11](docs/test-reports/PC-11.md)
 
 ### Eine Hütte mitbauen
 
@@ -19,7 +28,7 @@ Das lokale Testpaket `Builds/LUMEN-PC10.zip` vollständig entpacken und `LUMEN.e
 4. Mit freien Händen bis auf 3,8 Meter herangehen und **E** gedrückt halten. Der Bau geht dann doppelt so schnell. Nach dem Loslassen, beim Wegsehen oder beim Weggehen baut der Bewohner selbstständig weiter.
 5. Unter **N** prüfen, dass die beiden Erwachsenenplätze erst mit Fertigstellung verfügbar werden. Ab dann gelten die zufälligen Termine für Nachwuchs und Zuzug.
 
-Die beiden Starthütten und bereits bewohnte Hütten stehen von Anfang an. Für Werkstatt, Kaserne und Außenposten bleibt der Bauablauf unverändert. [Bauablauf und Übernahme](docs/decisions/022-PC10-Huettenbau.md) · [Prüfbericht PC-10](docs/test-reports/PC-10.md)
+Die beiden Starthütten und bereits bewohnte Hütten stehen von Anfang an. Außenposten behalten ihren bisherigen Bauablauf. [Bauablauf und Übernahme](docs/decisions/022-PC10-Huettenbau.md) · [Prüfbericht PC-10](docs/test-reports/PC-10.md)
 
 ### Das Dorf beobachten
 

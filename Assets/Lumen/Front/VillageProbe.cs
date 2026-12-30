@@ -12,9 +12,9 @@ namespace Lumen
         IEnumerator CheckVillagePanel()
         {
             bool failed=false;
-            void Observe(string message,string stack,LogType kind)
+            void Observe(string message,string stack,LogType severity)
             {
-                if(kind==LogType.Exception || kind==LogType.Error || kind==LogType.Assert) failed=true;
+                if(severity==LogType.Exception || severity==LogType.Error || severity==LogType.Assert) failed=true;
             }
             Application.logMessageReceived+=Observe;
             var keyboard=InputSystem.AddDevice<Keyboard>();
@@ -46,7 +46,11 @@ namespace Lumen
             yield return null;
             SaveGame();
             failed|=page!=Page.Field || writeError;
-            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-lumenHutCheck")>=0)
+            var args=System.Environment.GetCommandLineArgs();
+            var kind=System.Array.IndexOf(args,"-lumenWorkshopCheck")>=0?BuildingKind.Workshop:
+                System.Array.IndexOf(args,"-lumenBarracksCheck")>=0?BuildingKind.Barracks:
+                System.Array.IndexOf(args,"-lumenHutCheck")>=0?BuildingKind.Home:BuildingKind.None;
+            if(kind!=BuildingKind.None)
             {
                 var pointer=InputSystem.AddDevice<Mouse>();
                 int plot=ZoneSimulation.Id(5,1);
@@ -59,40 +63,41 @@ namespace Lumen
                 Release();
                 yield return null;
                 failed|=page!=Page.Build;
-                Press(Key.Digit2);
+                Press(kind==BuildingKind.Home?Key.Digit2:kind==BuildingKind.Workshop?Key.Digit1:Key.Digit3);
                 yield return null;
                 Release();
                 yield return null;
                 yield return null;
-                failed|=preview!=BuildingKind.Home || site!=plot;
+                failed|=preview!=kind || site!=plot;
                 InputSystem.QueueStateEvent(pointer,new MouseState().WithButton(MouseButton.Left));
                 yield return null;
                 InputSystem.QueueStateEvent(pointer,new MouseState());
                 yield return null;
-                var hut=Zone.BuildingAt(plot);
-                failed|=hut==null || !hut.UnderConstruction || Zone.AdultCapacity(Own)!=4;
+                var construction=Zone.BuildingAt(plot);
+                failed|=construction==null || construction.Kind!=kind || !construction.UnderConstruction || Zone.AdultCapacity(Own)!=4;
                 double deadline=Time.realtimeSinceStartupAsDouble+40;
-                while(!failed && !Zone.BuilderPresent(hut) && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
-                failed|=hut==null || !Zone.BuilderPresent(hut);
+                while(!failed && !Zone.BuilderPresent(construction) && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
+                failed|=construction==null || !Zone.BuilderPresent(construction);
                 if(!failed)
                 {
-                    int before=Zone.Tick,progress=hut.HutWork;
+                    int before=Zone.Tick,progress=construction.BuildWork;
                     Press(Key.E);
                     while(Zone.Tick-before<10 && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
-                    int together=hut.HutWork-progress;
-                    failed|=World.HelpingHut!=hut.Id || together!=2*(Zone.Tick-before);
+                    int together=construction.BuildWork-progress;
+                    failed|=World.HelpingSite!=construction.Id || together!=2*(Zone.Tick-before);
                     Release();
                     before=Zone.Tick;
-                    progress=hut.HutWork;
+                    progress=construction.BuildWork;
                     while(Zone.Tick-before<5 && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
-                    int alone=hut.HutWork-progress;
-                    failed|=World.HelpingHut!=-1 || alone!=Zone.Tick-before;
-                    while(hut.UnderConstruction && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
-                    failed|=Zone.AdultCapacity(Own)!=6 || hut.NextResidentTick<=Zone.Tick;
-                    Debug.Log("HUT PLAYER work together="+together+" solo="+alone+" beds="+Zone.AdultCapacity(Own));
+                    int alone=construction.BuildWork-progress;
+                    failed|=World.HelpingSite!=-1 || alone!=Zone.Tick-before;
+                    while(construction.UnderConstruction && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
+                    failed|=construction.UnderConstruction || Zone.AdultCapacity(Own)!=(kind==BuildingKind.Home?6:4) ||
+                        (kind==BuildingKind.Home?construction.NextResidentTick<=Zone.Tick:construction.NextResidentTick!=0);
+                    Debug.Log(kind+" PLAYER work together="+together+" solo="+alone+" beds="+Zone.AdultCapacity(Own));
                 }
                 InputSystem.RemoveDevice(pointer);
-                Debug.Log("HUT PLAYER "+(failed?"FAIL":"PASS")+" B / 2 / click / hold E / release, tick="+Zone.Tick);
+                Debug.Log(kind+" PLAYER "+(failed?"FAIL":"PASS")+" B / select / click / hold E / release, tick="+Zone.Tick);
             }
             InputSystem.RemoveDevice(keyboard);
             Application.logMessageReceived-=Observe;

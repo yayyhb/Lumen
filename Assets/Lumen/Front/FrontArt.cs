@@ -121,7 +121,7 @@ namespace Lumen
             return m;
         }
 
-        public static Model Building(BuildingKind kind,int team,bool ghost=false,bool nile=false)
+        public static Model Building(BuildingKind kind,int team,bool ghost=false,bool nile=false,bool river=false)
         {
             var m=new Model();
             int timber=ghost?team:Wood, dark=ghost?team:Dark,roof=ghost?team:0xEBAC47;
@@ -182,6 +182,7 @@ namespace Lumen
                 m.Drum(.47f,1,-.72f,.2f,.17f,.24f,Rock,7);
                 m.Box(-.4f,1.04f,-.66f,.53f,.07f,.065f,Gold);
             }
+            if(kind==BuildingKind.Barracks && river && !ghost && !nile) ConstructionArt.Rack(m);
             if(kind==BuildingKind.Barracks || kind==BuildingKind.MilitaryOutpost)
             {
                 for(int i=-1;i<=1;i++)

@@ -1,11 +1,12 @@
 using UnityEngine;
+using Lumen.Simulation;
 using Model=Lumen.Space.OrbitMesh;
 using static Lumen.ValleyView;
 using static Lumen.FrontArt;
 
 namespace Lumen
 {
-    internal static class HutArt
+    internal static class ConstructionArt
     {
         const int Bark=0x613923,Timber=0xA56233,Rope=0xE2B36A;
 
@@ -19,7 +20,7 @@ namespace Lumen
             return m;
         }
 
-        internal static Model Bundle()
+        internal static Model Bundle(BuildingKind kind)
         {
             var m=new Model();
             for(int s=-1;s<=1;s+=2)
@@ -28,17 +29,49 @@ namespace Lumen
                 Beam(m,P(-.2f,.09f,s*.25f),P(.2f,.09f,s*.25f),.024f,Rope);
             }
             m.Drum(0,.09f,-.12f,.117f,.084f,.12f,0x899391,7);
-            m.Drum(0,.09f,.12f,.089f,.059f,.17f,0xAF6537,8);
+            if(kind==BuildingKind.Home) m.Drum(0,.09f,.12f,.089f,.059f,.17f,0xAF6537,8);
+            else
+            {
+                m.Drum(0,.09f,.12f,.117f,.084f,.12f,0x758481,7);
+                Beam(m,P(-.14f,.15f,-.46f),P(-.14f,.15f,.46f),.073f,Timber,true);
+                if(kind==BuildingKind.Workshop) return m;
+                m.Drum(0,.19f,0,.1f,.075f,.13f,0x929B98,6);
+            }
             Beam(m,P(.14f,.10f,-.29f),P(.14f,.12f,.29f),.024f,Bark);
             m.Box(.14f,.12f,.21f,.14f,.105f,.066f,0x6E7C82);
             return m;
         }
 
-        // The posts, lintel and ridge line up with the completed hut.
-        internal static Model Site(int stage,int team)
+        // Repeat the entrance symbol on the front corner stake until the roof is complete.
+        static void Marker(Model m,BuildingKind kind,int team)
+        {
+            const float x=-1.23f,z=-1.21f;
+            m.Drum(x,.62f,z,.045f,.04f,.59f,Bark,7);
+            m.Box(x,1.08f,z,.5f,.5f,.108f,team,45);
+            for(int s=-1;s<=1;s+=2) m.Box(x,1.08f+.245f*s,z,.55f,.038f,.125f,Timber,45);
+            void Mark(float offset,float y,float w,float h,float roll)
+            {
+                m.Box(x-.05f+offset*.707f,y,z-.05f-offset*.707f,w,h,.032f,Cream,45,roll);
+            }
+            if(kind==BuildingKind.Workshop)
+            {
+                Mark(-.025f,1.045f,.05f,.29f,-32);
+                Mark(.055f,1.173f,.24f,.09f,-32);
+            }
+            else if(kind==BuildingKind.Barracks)
+            {
+                Mark(0,1.08f,.055f,.39f,-44);
+                Mark(0,1.08f,.055f,.39f,44);
+            }
+            else for(int s=-1;s<=1;s+=2) Mark(s*.082f,1.08f,.25f,.065f,-s*40);
+        }
+
+        // The posts, lintel and ridge line up with the completed building.
+        internal static Model Site(BuildingKind kind,int stage,int team)
         {
             var m=new Model();
             Oval(m,0,.026f,0,1.73f,1.7f,0x966742);
+            Marker(m,kind,team);
             for(int side=-1;side<=1;side+=2)
             {
                 for(int end=-1;end<=1;end+=2)
@@ -80,10 +113,37 @@ namespace Lumen
                 Beam(m,P(-1,y,1),P(1,y,1),.093f,wood);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    Beam(m,P(s*1.07f,y,-1),P(s*1.07f,y,1),.093f,wood,true);
-                    Beam(m,P(s*.51f,y,-1),P(s,y,-1),.093f,wood,true);
+                    if(kind==BuildingKind.Home || i<5)
+                        Beam(m,P(s*1.07f,y,-1),P(s*1.07f,y,1),.093f,wood,true);
+                    if(kind==BuildingKind.Home) Beam(m,P(s*.51f,y,-1),P(s,y,-1),.093f,wood,true);
                 }
             }
+            if(kind==BuildingKind.Workshop)
+            {
+                for(int s=-1;s<=1;s+=2)
+                {
+                    m.Box(.72f*s,.56f,-.66f,.18f,.64f,.65f,Bark);
+                    m.Box(0,.93f,-.66f+.18f*s,1.94f,.13f,.34f,Timber);
+                }
+                m.Box(0,.45f,-.66f,1.6f,.14f,.12f,Bark);
+            }
+            if(kind==BuildingKind.Barracks) Rack(m);
+            Roof(m);
+            return m;
+        }
+
+        internal static void Rack(Model m)
+        {
+            for(int s=-1;s<=1;s+=2)
+            {
+                m.Drum(s*.6f,.24f,-.86f,.071f,.066f,1.12f,Bark,7);
+                for(int i=0;i<3;i++) m.Drum(s*.6f,1.02f+i*.052f,-.86f,.083f,.083f,.044f,Rope,7);
+            }
+            for(int i=0;i<2;i++) m.Box(0,.53f+i*.54f,-.91f,1.62f,.12f,.12f,Timber);
+        }
+
+        static void Roof(Model m)
+        {
             Beam(m,P(0,3.05f,-1.48f),P(0,3.05f,1.48f),.107f,Bark,true);
             for(int s=-1;s<=1;s+=2)
             {
@@ -92,7 +152,6 @@ namespace Lumen
                 for(int i=0;i<3;i++)
                     m.Box(s*(.19f+i*.38f),2.95f-i*.3f,.64f,.52f,.14f,1.48f,0xE4A64A,0,-s*39);
             }
-            return m;
         }
     }
 }

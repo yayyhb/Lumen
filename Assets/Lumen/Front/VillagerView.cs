@@ -82,7 +82,7 @@ namespace Lumen
             }
             else if(v.heart!=null) v.heart.gameObject.SetActive(false);
             var offset=ResidentOffset(c);
-            if(c.Cell==c.Target && (c.Task==CivilianJob.SupplyHut || c.Task==CivilianJob.BuildHut))
+            if(c.Cell==c.Target && (c.Task==CivilianJob.SupplySite || c.Task==CivilianJob.BuildSite))
                 offset=Vector3.Lerp(offset,P(-.92f,0,1.22f),t);
             if(RiverMap.OnRiver(ZoneSimulation.CellZ(c.Cell))) offset.x*=.8f;
             Vector3 from=Point(c.From),to=Point(c.Cell);
@@ -92,7 +92,7 @@ namespace Lumen
             bool sitting=action==VillageActivity.Resting;
             var friend=run.Zone.ConversationPartner(c);
             bool gathering=c.Task==CivilianJob.Gather;
-            bool building=c.Task==CivilianJob.BuildHut && run.Zone.BuilderPresent(run.Zone.BuildingById(c.TargetBuildingId));
+            bool building=c.Task==CivilianJob.BuildSite && run.Zone.BuilderPresent(run.Zone.BuildingById(c.TargetBuildingId));
             bool making=c.Task==CivilianJob.Craft || building;
             bool usingTool=making || (gathering && c.Item!=2);
             bool carrying=cargo>=0 && !making;
@@ -154,7 +154,11 @@ namespace Lumen
             b.load.gameObject.SetActive(carrying);
             if(carrying)
             {
-                if(c.Task==CivilianJob.SupplyHut) Change(b.load,3120,HutArt.Bundle);
+                if(c.Task==CivilianJob.SupplySite)
+                {
+                    var kind=run.Zone.BuildingById(c.TargetBuildingId).Kind;
+                    Change(b.load,3120+(int)kind,()=>ConstructionArt.Bundle(kind));
+                }
                 else Change(b.load,200+cargo,()=>Item(cargo));
                 b.load.localRotation=Quaternion.Euler(0,90,0);
             }

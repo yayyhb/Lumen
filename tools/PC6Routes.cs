@@ -184,12 +184,22 @@ static class PC6Routes
         Check(ZoneSimulation.TravelTicks(start,ZoneSimulation.Id(5,2),4)==6,"diagonal duration");
         var idle=new FrontRun(rules,0,0);
         bool crossed=false;
+        bool sawWorkshop=false,sawBarracks=false;
         for(int t=0;t<4000 && !idle.Ended && !idle.Peaceful;t++)
         {
             idle.Step(0,0);
+            foreach(var site in idle.Zone.Buildings)
+            {
+                if(site.Owner!=FactionId.Enemy || !site.UnderConstruction) continue;
+                sawWorkshop|=site.Kind==BuildingKind.Workshop && site.BuildWork>0;
+                sawBarracks|=site.Kind==BuildingKind.Barracks && site.BuildWork>0;
+                if(site.IsTraining || (site.WorkerId!=-1 && !idle.Zone.CivilianById(site.WorkerId).IsBuilder))
+                    throw new InvalidOperationException("AI used unfinished "+site.Kind);
+            }
             foreach(var u in idle.Zone.Fighters)
                 if(u.Owner==FactionId.Enemy && ZoneSimulation.CellZ(u.Cell)<15) crossed=true;
         }
+        Check(sawWorkshop && sawBarracks,"AI built workshop and barracks in stages");
         Check(crossed,"AI crossed the river");
         Console.WriteLine("Idle player at tick "+idle.Zone.Tick+" / "+idle.Zone.Outcome);
         bool victory=false;

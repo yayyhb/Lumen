@@ -68,7 +68,7 @@ namespace Lumen
                     T("Linksklick zum Bauen","Left click to build"):L.errors[(int)check])+T("    ·    Rechts abbrechen","    ·    Right click to cancel");
             }
             if(World.GatherLeft>0) return T("Sammeln","Gathering")+"   "+(World.GatherLeft*rules.TickDuration).ToString("0.0")+" s    ·    E   "+L.ui.cancel;
-            if(AimedHut() is BuildingEntity construction) return HutPrompt(construction);
+            if(AimedSite() is BuildingEntity construction) return SitePrompt(construction);
             if(aim==Aim.Deposit)
             {
                 var d=Zone.DepositAt(target);
@@ -110,14 +110,22 @@ namespace Lumen
             if(World.Peaceful) return L.ui.victory+"    /    G";
             foreach(var u in Zone.Fighters)
                 if(u.Owner!=Own && u.State==UnitState.Active && World.Visible(u.Cell)) return L.ui.enemySpotted;
-            bool shop=false,barracks=false;
+            bool shop=false,barracks=false,shopSite=false,barracksSite=false;
             foreach(var b in Zone.Buildings)
             {
                 if(b.Owner!=Own) continue;
+                if(b.UnderConstruction)
+                {
+                    shopSite|=b.Kind==BuildingKind.Workshop;
+                    barracksSite|=b.Kind==BuildingKind.Barracks;
+                    continue;
+                }
                 shop|=b.Kind==BuildingKind.Workshop;
                 barracks|=b.Kind==BuildingKind.Barracks;
             }
+            if(!shop && shopSite) return T("Werkstatt im Bau","Building workshop");
             if(!shop) return T("B  +  1    Werkstatt errichten","B  +  1    Build a workshop");
+            if(!barracks && barracksSite) return T("Kaserne im Bau","Building barracks");
             if(!barracks) return T("B  +  3    Kaserne errichten","B  +  3    Build a barracks");
             if(Zone.ActiveFighterCount(Own)==0) return T("G    Truppen ausbilden","G    Train troops");
             return T("Nach Nordosten vorrücken","Advance northeast");
@@ -188,7 +196,7 @@ namespace Lumen
             Box(W*.5f-1,H*.5f-9,2,18,Ink);
             Box(W*.5f-3,H*.5f-3,6,6,Paper,3);
             Box(W*.5f-440,H-110,880,86,Ink);
-            if(!roadMode && preview==BuildingKind.None && AimedHut() is BuildingEntity hut) HutProgress(hut);
+            if(!roadMode && preview==BuildingKind.None && AimedSite() is BuildingEntity siteInfo) SiteProgress(siteInfo);
             Text(W*.5f-435,H-103,870,34,roadMode?RoadHint():Prompt(),18,Paper);
             Text(W*.5f-435,H-69,870,36,"Tab   "+L.ui.overview+"      B   "+L.ui.build+"      T   "+L.ui.research+
                 "      G   "+(World.Peaceful?L.ui.victory:L.ui.army+"  "+selected.Count+"/"+Zone.ActiveFighterCount(Own))+"      L   "+L.languageButton,16,Amber);
@@ -342,7 +350,7 @@ namespace Lumen
                         Text(x,y+407,720,31,T("Bauplatz anvisieren. Grün bedeutet baubar.",
                             "Aim at a plot. Green means you can build."),17,Paper);
                         Text(x,y+438,720,31,Zone.Trails!=null?
-                            T("Linksklick setzt die Baustelle. Bei Hütten mit E mitbauen.","Left click to place. Hold E to help build a hut."):
+                            T("Linksklick zum Setzen. Bei 1 bis 3 mit E mitbauen.","Left click to place. Hold E to help with buildings 1–3."):
                             T("Mit Linksklick bauen, mit Rechtsklick abbrechen.","Left click to build, right click to cancel."),17,Mint);
                     }
                     else

@@ -188,8 +188,8 @@ namespace Lumen.Campaign
             foreach(var b in snap.buildings)
             {
                 b.workerId=-1;
-                if(b.hutState==(int)HutState.InTransit || b.hutState==(int)HutState.Reserved)
-                    b.hutState=(int)HutState.NeedsStock;
+                if(b.hutState==(int)ConstructionState.InTransit || b.hutState==(int)ConstructionState.Reserved)
+                    b.hutState=(int)ConstructionState.NeedsStock;
             }
             int melee=m.meleeFighters,ranged=m.rangedFighters;
             foreach(var u in snap.fighters)

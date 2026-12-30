@@ -217,20 +217,22 @@ namespace Lumen
 
         void Train(UnitKind kind)
         {
-            bool busy=false;
+            bool busy=false,building=false;
             foreach(var b in Zone.Buildings)
                 if(b.Owner==Own && b.Kind==BuildingKind.Barracks)
                 {
+                    if(b.UnderConstruction) { building=true; continue; }
                     if(b.IsTraining) { busy=true; continue; }
                     Send(new ZoneCommand{Kind=ZoneCommandKind.TrainUnit,UnitKind=kind,EntityId=b.Id});
                     return;
                 }
-            Say(busy?T("Ausbildung läuft","Training underway"):T("Erst eine Kaserne bauen","Build a barracks first"));
+            Say(busy?T("Ausbildung läuft","Training underway"):
+                building?T("Kaserne noch im Bau","Barracks under construction"):T("Erst eine Kaserne bauen","Build a barracks first"));
         }
 
         void Interact()
         {
-            if(AimedHut()!=null && World.GatherLeft==0) return;
+            if(AimedSite()!=null && World.GatherLeft==0) return;
             if(Campaign!=null && PickUpParcel()) return;
             if(World.GatherLeft>0) { if(allianceMode) Issue(Intent.Cancel); else World.CancelGather(); return; }
             if(aim==Aim.Fighter)
@@ -428,7 +430,7 @@ namespace Lumen
             if(skipLook>0) { skipLook--; left=right=false; }
             int before=Zone.Tick,hp=World.Health;
             int assist=!PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
-                k?.eKey.isPressed==true && !left && !right?AimedHut()?.Id ?? -1:-1;
+                k?.eKey.isPressed==true && !left && !right?AimedSite()?.Id ?? -1:-1;
             if(allianceMode) MoveAlliance(x,z);
             else accumulator+=dt;
             while(!allianceMode && accumulator>=rules.TickDuration && !World.Ended)
