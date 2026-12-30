@@ -2,10 +2,18 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-4 und PC-5 sind abgenommen. Der M6-Ausbau bringt unerschöpfliche Metallquellen ins Niltal der Windows-Kampagne. Der frühere M6-Prototyp bleibt separat erhalten. M7 ruht.
+**Stand am 30.12.2026** · PC-4 und PC-5 sind abgenommen. Der M6-Ausbau bringt unerschöpfliche Metallquellen ins Niltal der Windows-Kampagne. PC-6 erprobt ein größeres Flusstal mit Trampelpfaden im Solospiel. M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
+
+## PC-6 ausprobieren
+
+Das lokale Testpaket `Builds/LUMEN-PC6.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-6 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC6/`.
+
+In der ersten Solo-Zone führt der Blick beim Start nach Norden zur westlichen von drei Brücken. Mit Maus und WASD eine Kurve durch die Wiese laufen, umdrehen und der eigenen Spur folgen. Mit jedem Durchgang drückt sich das Gras weiter nieder und der Boden tritt deutlicher hervor. Auch Bewohner und Truppen hinterlassen Spuren. An einer Abzweigung lässt sich der Unterschied zwischen einem häufig und einem selten genutzten Weg gut sehen.
+
+Die Pfade bleiben im eigenen PC-6-Spielstand erhalten. Die späteren Zonen und der Koop-Modus verwenden weiterhin die bisherigen Karten. [Technische Entscheidung](docs/decisions/017-PC6-Flusstal.md) · [Prüfbericht](docs/test-reports/PC-6.md)
 
 ## Windows vorbereiten
 

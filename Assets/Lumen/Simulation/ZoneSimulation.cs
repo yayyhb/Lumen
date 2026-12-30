@@ -286,12 +286,22 @@ namespace Lumen.Simulation
                 Array.Copy(Rules.startStock,initial,4);
                 Array.Copy(Rules.Metalwork.initialMetals,0,initial,4,2);
             }
+            if(Rules.RiverCrossing && (players!=1 || enemies!=1 || Rules.Metalwork!=null))
+                throw new ArgumentException("River map requires two Stone Age factions");
             factions = new FactionState[players + enemies];
             visibility = new VisibilityState[factions.Length][];
             for (int i=0; i<factions.Length; i++)
             {
                 factions[i] = new FactionState((FactionId)i, initial, ResearchGraph);
-                visibility[i] = new VisibilityState[CellCount];
+                visibility[i] = new VisibilityState[MapCells];
+            }
+            if(Rules.RiverCrossing)
+            {
+                Trails=new Footpaths();
+                sectors=new SectorState[12];
+                SetupRiver();
+                RecomputeVisibility();
+                return;
             }
             if (factions.Length > 2)
             {
@@ -394,8 +404,9 @@ namespace Lumen.Simulation
         public bool AreSectorsAdjacent(int a, int b)
         {
             if (a == b || a < 0 || b < 0 || a >= sectors.Length || b >= sectors.Length) return false;
-            int colA = a / 2, rowA = a % 2;
-            int colB = b / 2, rowB = b % 2;
+            int rows=Rules.RiverCrossing?4:2;
+            int colA = a / rows, rowA = a % rows;
+            int colB = b / rows, rowB = b % rows;
             return Math.Abs(colA - colB) + Math.Abs(rowA - rowB) == 1;
         }
 
@@ -412,23 +423,25 @@ namespace Lumen.Simulation
             return Id(x, z > 0 ? z - 1 : z + 1);
         }
 
-        public static int NearestLane(int cell)
+        public static int NearestLane(int cell,int height=Height)
         {
             int x = Math.Max(0, Math.Min(Width - 1, CellX(cell)));
-            int z = Math.Max(0, Math.Min(Height - 1, CellZ(cell)));
+            int z = Math.Max(0, Math.Min(height - 1, CellZ(cell)));
+            if(height==RiverMap.Rows && RiverMap.Water(x,z)) z=z<=RiverMap.Middle?14:18;
             if (x % 2 == 1 && z % 2 == 1) z = z > 0 ? z - 1 : z + 1;
             return Id(x, z);
         }
 
-        public static int NearestEdgeCell(int cell)
+        public static int NearestEdgeCell(int cell,int height=Height)
         {
             int x = CellX(cell), z = CellZ(cell);
-            int dLeft = x, dRight = Width - 1 - x, dBottom = z, dTop = Height - 1 - z;
+            int dLeft = x, dRight = Width - 1 - x, dBottom = z, dTop = height - 1 - z;
+            if(height==RiverMap.Rows && RiverMap.OnRiver(z)) dLeft=dRight=int.MaxValue;
             int best = Math.Min(Math.Min(dLeft, dRight), Math.Min(dBottom, dTop));
             if (best == dLeft) return Id(0, z % 2 == 0 ? z : Math.Max(0, z - 1));
             if (best == dRight) return Id(Width - 1, z % 2 == 0 ? z : Math.Max(0, z - 1));
             if (best == dBottom) return Id(x % 2 == 0 ? x : Math.Max(0, x - 1), 0);
-            return Id(x % 2 == 0 ? x : Math.Max(0, x - 1), Height - 1);
+            return Id(x % 2 == 0 ? x : Math.Max(0, x - 1), height - 1);
         }
 
         public BuildingEntity BuildingAt(int cell)
@@ -459,7 +472,7 @@ namespace Lumen.Simulation
             return null;
         }
 
-        public bool IsPlotFree(int cell) => Plot(cell) && !deposits.ContainsKey(cell) && !rocks.Contains(cell) && BuildingAt(cell) == null;
+        public bool IsPlotFree(int cell) => IsLandPlot(cell) && !deposits.ContainsKey(cell) && !rocks.Contains(cell) && BuildingAt(cell) == null;
 
         public int ActiveCivilianCount(FactionId owner)
         {
@@ -542,7 +555,7 @@ namespace Lumen.Simulation
             if (!Exists(actor) || Eliminated(actor)) return ZoneResult.WrongOwner;
             var cost = Rules.BuildingCost(kind);
             if (cost == null) return ZoneResult.Invalid;
-            if (!Plot(cell)) return ZoneResult.BadSite;
+            if (!IsLandPlot(cell)) return ZoneResult.BadSite;
             if (!IsPlotFree(cell)) return ZoneResult.Occupied;
 
             int secId = SectorAt(cell);
@@ -741,11 +754,11 @@ namespace Lumen.Simulation
             int groupId = selected.Count > 1 ? nextGroupId++ : (order.HasValue ? nextGroupId++ : selected[0].GroupId);
             FormationType activeFormation = formation ?? selected[0].Formation;
 
-            int anchor = targetCell >= 0 && targetCell < CellCount ? NearestLane(targetCell) : selected[0].AnchorCell;
+            int anchor = targetCell >= 0 && targetCell < MapCells ? Lane(targetCell) : selected[0].AnchorCell;
             if (order == UnitOrder.Retreat)
             {
                 var home = PrimaryStoreOf(actor);
-                anchor = home != null ? DoorOf(home.Cell) : NearestLane(sectors[HomeSector(actor)].CenterCell);
+                anchor = home != null ? DoorOf(home.Cell) : Lane(sectors[HomeSector(actor)].CenterCell);
             }
 
             for (int i = 0; i < selected.Count; i++)
@@ -759,12 +772,12 @@ namespace Lumen.Simulation
                     u.TargetUnitId = targetUnitId;
                     u.AnchorCell = anchor;
                 }
-                u.TargetCell = ComputeFormationSlot(anchor, u.Formation, i, selected.Count);
+                u.TargetCell = ComputeFormationSlot(anchor, u.Formation, i, selected.Count,MapHeight);
             }
             return ZoneResult.Ok;
         }
 
-        public static int ComputeFormationSlot(int anchorCell, FormationType formation, int index, int count)
+        public static int ComputeFormationSlot(int anchorCell, FormationType formation, int index, int count,int height=Height)
         {
             int ax = CellX(anchorCell);
             int az = CellZ(anchorCell);
@@ -799,8 +812,8 @@ namespace Lumen.Simulation
                 }
             }
             int tx = Math.Max(0, Math.Min(Width - 1, ax + dx));
-            int tz = Math.Max(0, Math.Min(Height - 1, az + dz));
-            return NearestLane(Id(tx, tz));
+            int tz = Math.Max(0, Math.Min(height - 1, az + dz));
+            return NearestLane(Id(tx, tz),height);
         }
 
         public void Advance()
@@ -1119,7 +1132,7 @@ namespace Lumen.Simulation
                     }
                     if (u.Order != UnitOrder.Defend && u.Order != UnitOrder.Retreat)
                     {
-                        MoveUnitOneStep(u, NearestLane(enemy.Cell), cfg.moveStepTicks);
+                        MoveUnitOneStep(u, Lane(enemy.Cell), cfg.moveStepTicks);
                         continue;
                     }
                 }
@@ -1173,7 +1186,7 @@ namespace Lumen.Simulation
                 // Calm, non-gory defeat: friendly withdrawal to map edge (D03c).
                 defender.State = UnitState.Retreating;
                 defender.TargetUnitId = -1;
-                defender.TargetCell = NearestEdgeCell(defender.Cell);
+                defender.TargetCell = NearestEdgeCell(defender.Cell,MapHeight);
                 defender.Order = UnitOrder.Retreat;
                 Emit("UnitDefeated", defender.Owner, defender.Id, "");
             }
@@ -1198,9 +1211,16 @@ namespace Lumen.Simulation
             return best;
         }
 
-        static int StepAlongLanes(int cell, int target)
+        int StepAlongLanes(int cell, int target)
         {
             if (cell == target) return cell;
+            if(Rules.RiverCrossing)
+            {
+                int next=RiverMap.Next(cell,target);
+                Trails.Walk(CellX(cell)*FrontRun.Spacing,CellZ(cell)*FrontRun.Spacing,
+                    CellX(next)*FrontRun.Spacing,CellZ(next)*FrontRun.Spacing);
+                return next;
+            }
             int x = CellX(cell), z = CellZ(cell);
             int tx = CellX(target), tz = CellZ(target);
             if (z == tz) return Id(x + Math.Sign(tx - x), z);
@@ -1213,7 +1233,7 @@ namespace Lumen.Simulation
             for (int fi = 0; fi < factions.Length; fi++)
             {
                 var grid = visibility[fi];
-                for (int c = 0; c < CellCount; c++)
+                for (int c = 0; c < MapCells; c++)
                     if (grid[c] == VisibilityState.Visible) grid[c] = VisibilityState.Explored;
             }
 
@@ -1237,6 +1257,7 @@ namespace Lumen.Simulation
             }
 
             if (observerCell >= 0) RevealAround(FactionId.Player, observerCell, Rules.buildingVision);
+            Trails?.Observe(visibility[(int)FactionId.Player]);
 
             // Readable warning event when enemy combat units first enter player vision.
             if (!EnemySightingAlerted)
@@ -1260,7 +1281,7 @@ namespace Lumen.Simulation
             var grid = visibility[(int)owner];
             int cx = CellX(centerCell), cz = CellZ(centerCell);
             int minX = Math.Max(0, cx - radius), maxX = Math.Min(Width - 1, cx + radius);
-            int minZ = Math.Max(0, cz - radius), maxZ = Math.Min(Height - 1, cz + radius);
+            int minZ = Math.Max(0, cz - radius), maxZ = Math.Min(MapHeight - 1, cz + radius);
             for (int z = minZ; z <= maxZ; z++)
             {
                 int dz = Math.Abs(z - cz);
@@ -1371,7 +1392,7 @@ namespace Lumen.Simulation
             if (!c.IsActive) return;
             ReleaseCivilianJobForFlee(c);
             c.Task = CivilianJob.Fleeing;
-            c.Target = NearestEdgeCell(c.Cell);
+            c.Target = NearestEdgeCell(c.Cell,MapHeight);
         }
 
         bool HasHqOrMilitaryBuilding(FactionId owner)
@@ -1412,7 +1433,7 @@ namespace Lumen.Simulation
                 if (u.Owner == loser && u.State == UnitState.Active)
                 {
                     u.State = UnitState.Surrendered;
-                    u.TargetCell = NearestEdgeCell(u.Cell);
+                    u.TargetCell = NearestEdgeCell(u.Cell,MapHeight);
                     u.TargetUnitId = -1;
                 }
             }
@@ -1485,6 +1506,7 @@ namespace Lumen.Simulation
             Mix(Tick);
             Mix((long)Outcome);
             Mix((long)rng.State);
+            if(Trails!=null) Mix(Trails.Fingerprint());
             for (int i = 0; i < sectors.Length; i++) Mix((long)sectors[i].Owner);
             for (int fi = 0; fi < factions.Length; fi++)
             {

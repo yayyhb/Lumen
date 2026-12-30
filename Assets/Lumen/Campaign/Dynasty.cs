@@ -119,7 +119,8 @@ namespace Lumen.Campaign
             foreach(var b in parcels)
             {
                 if(!fallen.Contains(b.owner) || !owners.Add(b.owner) || !run.Zone.CanGather(b.resource) ||
-                   b.x< -100 || b.x>7300 || b.z< -100 || b.z>4300) throw new ArgumentException("Invalid parcel");
+                   b.x< -100 || b.x>7300 || b.z< -100 || b.z>(run.Zone.MapHeight-1)*FrontRun.Spacing+100)
+                    throw new ArgumentException("Invalid parcel");
                 count[b.resource]++;
             }
             for(int i=0;i<count.Length;i++)
@@ -189,7 +190,12 @@ namespace Lumen.Campaign
             return true;
         }
 
-        ZoneRules Rules(int index)=>CampaignSession.BuildRulesForZone(baseRules,catalog.Zones[index]);
+        ZoneRules Rules(int index)
+        {
+            var rules=CampaignSession.BuildRulesForZone(baseRules,catalog.Zones[index]);
+            rules.RiverCrossing=baseRules.RiverCrossing && index==0;
+            return rules;
+        }
         public Dynasty(CampaignCatalog catalog,ZoneRules rules,FrontRun founder)
         {
             this.catalog=catalog;

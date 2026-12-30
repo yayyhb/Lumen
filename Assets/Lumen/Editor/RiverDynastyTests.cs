@@ -202,7 +202,7 @@ namespace Lumen.Editor
             EditorApplication.update-=CheckScene;
             EditorApplication.ExitPlaymode();
         }
-        static void Preview(Camera camera,string title)
+        internal static void Preview(Camera camera,string title)
         {
             var old=RenderTexture.active;
             var target=RenderTexture.GetTemporary(960,540,24);
@@ -213,7 +213,7 @@ namespace Lumen.Editor
                 camera.Render();
                 RenderTexture.active=target;
                 pixels.ReadPixels(new Rect(0,0,960,540),0,0);
-                System.IO.File.WriteAllBytes("Logs/PC4-"+title+".png",pixels.EncodeToPNG());
+                System.IO.File.WriteAllBytes("Logs/"+(title.StartsWith("PC6-")?"":"PC4-")+title+".png",pixels.EncodeToPNG());
             }
             finally
             {

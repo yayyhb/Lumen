@@ -130,6 +130,19 @@ namespace Lumen
             if(characterMode) FamilyHint();
             if(Campaign!=null) CampaignHint();
             if(allianceMode) TeamHint();
+            if(Zone.Rules.RiverCrossing)
+            {
+                int column=Mathf.Clamp(World.X/2400,0,2);
+                string bridge=column==0?T("Westbrücke","West bridge"):
+                    column==1?T("Mittelbrücke","Middle bridge"):T("Ostbrücke","East bridge");
+                var towards=FrontView.Point(ZoneSimulation.Id(4+column*8,RiverMap.Middle))-FrontView.Feet(World);
+                int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(towards.x,towards.z)*Mathf.Rad2Deg,360)/45)%8;
+                string bank=RiverMap.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
+                    World.Z<4800?T("Südufer","South bank"):T("Nordufer","North bank");
+                Box(W*.5f-183,22,366,56,Ink);
+                Text(W*.5f-180,26,360,22,bank,15,Mint);
+                Text(W*.5f-180,48,360,24,bridge+"    /    "+compass[bearing]+"   "+Mathf.RoundToInt(towards.magnitude)+" m",16,Paper);
+            }
             if(!World.Peaceful)
             {
                 Box(24,118,348,57,Ink);
@@ -236,7 +249,7 @@ namespace Lumen
                 foreach(var id in selected) if((int)Zone.FighterById(id).Formation==i) active=true;
                 if(Button(x+16+i*173,y+289,168,(i+1)+"    "+L.formations[i],active)) Order(ZoneCommandKind.SetFormation,formation:(FormationType)i);
             }
-            if(Button(x+16,y+350,337,"H    "+L.ui.defend)) Order(ZoneCommandKind.DefendPosition,ZoneSimulation.NearestLane(World.Cell));
+            if(Button(x+16,y+350,337,"H    "+L.ui.defend)) Order(ZoneCommandKind.DefendPosition,Zone.Lane(World.Cell));
             if(Button(x+365,y+350,337,"R    "+L.ui.retreat)) Order(ZoneCommandKind.RetreatUnits);
             Text(x,y+410,720,32,T("E   Einzeln auswählen     ·     Rechtsklick   Marsch oder Angriff",
                 "E   Select individually     ·     Right click   Move or attack"),17,Paper);

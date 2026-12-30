@@ -10,6 +10,9 @@ namespace Lumen
     {
         readonly Transform root,ghost,held,marker;
         readonly Material mat;
+        readonly Material riverMaterial;
+        readonly Texture2D wear;
+        int trailRevision=-1;
         readonly List<Mesh> owned=new List<Mesh>();
         readonly Dictionary<int,Mesh> designs=new Dictionary<int,Mesh>();
         readonly Dictionary<int,Transform> sites=new Dictionary<int,Transform>();
@@ -25,7 +28,7 @@ namespace Lumen
             foreach(var pair in sites)
                 if(run.Zone.BuildingById(pair.Key)==null) pair.Value.gameObject.SetActive(false);
         }
-        readonly Transform[] flags=new Transform[6];
+        readonly Transform[] flags;
         readonly Mesh leg,ring;
         public static Vector3 Point(int cell) => P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7)*3);
         public static Vector3 Feet(FrontRun world) => P(world.X*.01f-36,0,world.Z*.01f-21);
@@ -67,7 +70,17 @@ namespace Lumen
             run=world;
             mat=new Material(Resources.Load<Shader>("RiverPC1"));
             nile=world.Zone.Rules.Metalwork!=null;
-            Shape(nile?"Nile":highland?"Highland":"Valley",Make(nile?NileArt.Landscape():Landscape(highland)),Vector3.zero);
+            flags=new Transform[world.Zone.Sectors.Count];
+            if(world.Zone.Rules.RiverCrossing)
+            {
+                wear=new Texture2D(Footpaths.Width,Footpaths.Height,TextureFormat.R8,false,true)
+                    {wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+                riverMaterial=new Material(Resources.Load<Shader>("RiverPaths"));
+                riverMaterial.SetTexture("_Wear",wear);
+                Shape("Three crossings",Make(RiverLandscape.Create()),Vector3.zero)
+                    .GetComponent<MeshRenderer>().sharedMaterial=riverMaterial;
+            }
+            else Shape(nile?"Nile":highland?"Highland":"Valley",Make(nile?NileArt.Landscape():Landscape(highland)),Vector3.zero);
             foreach(var d in run.Zone.Deposits)
                 sources.Add(d.Cell,Shape("Resource",Cached(50+d.ResourceIndex,()=>Deposit(d.ResourceIndex,nile)),Point(d.Cell)));
             foreach(int rock in run.Zone.Rocks) Shape("Boulder",Cached(51,()=>Deposit(1)),Point(rock));
@@ -187,6 +200,12 @@ namespace Lumen
         public void Sync(float fraction,BuildingKind kind,int site,bool allowed,HashSet<int> selected,int worker)
         {
             var s=run.Zone;
+            if(wear!=null && trailRevision!=s.Trails.Revision)
+            {
+                wear.SetPixelData(s.Trails.Visible,0);
+                wear.Apply(false);
+                trailRevision=s.Trails.Revision;
+            }
             if(run.BenchStore>0 && bench==null)
             {
                 var seat=new Model();
@@ -270,6 +289,8 @@ namespace Lumen
             if(root!=null) { root.gameObject.SetActive(false); Object.Destroy(root.gameObject); }
             if(held!=null) { held.gameObject.SetActive(false); Object.Destroy(held.gameObject); }
             foreach(var m in owned) Object.Destroy(m);
+            if(riverMaterial!=null) Object.Destroy(riverMaterial);
+            if(wear!=null) Object.Destroy(wear);
             Object.Destroy(mat);
         }
     }

@@ -63,6 +63,14 @@
 - [x] Persönliche Chronik, Forschung nach einem Sieg und Wiederherstellung laufender Transporte testen.
 - [ ] Bedienung und Balance des neuen Niltals in einer vollständigen Windows-Partie abnehmen.
 
+### PC-6 · Größeres Flusstal im Solospiel
+
+- [x] Zwei Ufer, zwölf Gebiete und drei Übergänge in einer zusammenhängenden ersten Zone anlegen.
+- [x] Trampelpfade aus tatsächlicher Bewegung in beliebiger Richtung bilden. Gras und Boden zeigen die Nutzungshäufigkeit.
+- [x] Sichtgrenzen berücksichtigen und Spuren im separaten PC-6-Spielstand sichern.
+- [ ] Im freien Spiel Weglesbarkeit, Orientierung und Marschzeiten bis zum Zonensieg abnehmen. [Prüfbericht](test-reports/PC-6.md)
+- [ ] Nach der Erprobung über Bewuchs bei Nichtnutzung und Übertragung auf weitere Karten und Koop entscheiden.
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |

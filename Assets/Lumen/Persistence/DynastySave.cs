@@ -25,7 +25,7 @@ namespace Lumen.Persistence
 
         public DynastySave(string directory,ISaveStorage disk,ISaveSerializer json,CampaignCatalog catalog,ZoneRules stone)
         {
-            file=Path.Combine(directory,"lumen_pc4");
+            file=Path.Combine(directory,stone.RiverCrossing?"lumen_pc6":"lumen_pc4");
             this.disk=disk;
             this.json=json;
             this.catalog=catalog;
