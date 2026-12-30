@@ -128,6 +128,7 @@ namespace Lumen
             Text(42,62,318,30,Goal(),18,Paper,true);
             if(characterMode) FamilyHint();
             if(Campaign!=null) CampaignHint();
+            if(allianceMode) TeamHint();
             if(!World.Peaceful)
             {
                 Box(24,118,348,57,Ink);
@@ -240,7 +241,7 @@ namespace Lumen
             else if(page==Page.Result)
             {
                 bool won=Zone.Outcome==ZoneOutcome.Victory;
-                Text(x,y+98,720,68,won?L.ui.victory:T("Der Anführer ist gefallen","The leader has fallen"),30,Amber);
+                Text(x,y+98,720,68,won?(allianceMode && !board.won?T("Talabschnitt gesichert","District secured"):L.ui.victory):T("Der Anführer ist gefallen","The leader has fallen"),30,Amber);
                 Text(x,y+174,720,45,won?T("Die gegnerische Siedlung ist erobert.","The enemy settlement has fallen."):
                     T("Ohne Erben beginnt nur diese Zone neu.","Without an heir, only this zone restarts."),18,Paper);
                 if(!won && Campaign!=null) ChooseRetryCulture(x,y);
@@ -314,7 +315,8 @@ namespace Lumen
             if(textStyle==null) textStyle=new GUIStyle(GUI.skin.label){padding=new RectOffset(),clipping=TextClipping.Clip};
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            if(page==Page.Creator) CreatorPanel();
+            if(page==Page.Lobby || page==Page.Team) AlliancePanel();
+            else if(page==Page.Creator) CreatorPanel();
             else if(page==Page.Village) VillagePanel();
             else if(page>=Page.Family) CampaignPanel();
             else if(PanelOpen) Panel(); else FieldHud();

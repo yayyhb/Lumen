@@ -2,7 +2,7 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-2 ist abgenommen. PC-3 ergänzt das Flusstal um ein lokales Profil, den 3D-Editor, Kulturwahl und persönliche Partneraufgaben. PC-1 und PC-2 bleiben als eigenständige Versuche erhalten. M6 ist abgenommen, M7 ruht. PC-4 verbindet das Flusstal mit dem Hochland und dem Niltal.
+**Stand am 30.12.2026** · PC-4 ist abgenommen. PC-5 ergänzt die Windows-Kampagne um Koop für zwei bis vier Personen. Die früheren Versuche bleiben als eigene Szenen erhalten. M6 ist abgenommen, M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
@@ -16,6 +16,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1 -Re
 ```
 
 Der Standardlauf ohne Schalter prüft Projektdateien, Git-Regeln, lokale README-Links, URP, Input System und die Zuordnung des PC-Renderers. `-RequireUnity` prüft zusätzlich die passende Editorversion und lokale Windows-x64-Dateien für Mono. Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. `-IncludeAndroid` und `-IncludeIOS` ergänzen jeweils optionale Modulprüfungen. Der Test startet keinen Editor und baut keine Anwendung.
+
+## PC-5 · Gemeinsam im Flusstal
+
+Für den lokalen Test `Builds/LUMEN-PC5-Windows.zip` auf beiden PCs vollständig entpacken. Das Archiv ist ein lokales Build-Ergebnis. Nach einem Git-Klon die [Koop-Szene](Assets/Scenes/RiverAlliancePC5.unity) über **LUMEN → Build PC-5 Windows x64** bauen und auf allen PCs denselben Stand aus `Builds/Windows-PC5` verwenden. Die Solokampagne bleibt in PC-4.
+
+1. **Host** öffnet `LUMEN.exe`, wählt zwei bis vier Plätze, Schwierigkeit und KI. „Nur dieser PC“ erlaubt mehrere Fenster auf einem Rechner. Für ein privates LAN auf diese Schaltfläche klicken und die passende lokale IPv4-Adresse auswählen. Dann „Neue Partie“ und die eigene Figur gestalten.
+2. **Einladung** pro Gast einzeln kopieren und privat weitergeben. Sie berechtigt zur Kontrolle genau eines Platzes. Nur im vertrauten Netz verwenden. Die Übertragung ist unverschlüsselt. Keine Portweiterleitung ins Internet einrichten.
+3. **Gast** kopiert die vollständige Einladung in die Zwischenablage, wählt „Mit Einladung beitreten“ und erstellt die eigene Figur. Die neue Partie beginnt, wenn alle Plätze belegt sind. Für den Wiedereinstieg mit bestehender Figur „Mit Einladung zurückkehren“ wählen.
+4. **V** öffnet Gruppe und Handel. Zielplatz, Warenart und Menge wählen. Eine Lieferung benötigt zwei Spielsekunden. Jeder führt seinen eigenen Talabschnitt mit eigener KI. Die Abschnitte sind über Warenlieferungen und gemeinsame Ziele verbunden. Es gibt noch keinen begehbaren Übergang zu Verbündeten.
+5. **F**, **J** und **K** öffnen Dorf, Familie und Stammbaum. Nach dem gemeinsamen Sieg über **J** je eine Expedition packen und bestätigen. Vor dem Niltal müssen alle die nötige Forschung und einen Erben haben. Die Gruppe wechselt gemeinsam.
+6. **Neustart** nach einem Tod ohne Erben betrifft die gesamte aktuelle Zone. Alle Plätze bestätigen. Frühere Siedlungen bleiben erhalten. Bei einem Tod mit Erben übernimmt nur an diesem Platz das älteste Kind.
+7. **Fortsetzen** über „Als Host fortsetzen“ auf dem bisherigen Host-PC. Nach dem Neustart neue Einladungen im Gruppenfenster kopieren. Der Host besitzt den gemeinsamen Speicherstand `lumen_pc5.0` und `lumen_pc5.1`. Ein Gast kann nicht selbst den Host ersetzen.
+
+[PC-5-Entscheidungen](docs/decisions/015-PC5-Koop.md) · [Prüfbericht](docs/test-reports/PC-5.md)
 
 ## PC-4 · Familie und Aufbruch ins Niltal
 

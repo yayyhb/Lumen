@@ -35,7 +35,7 @@
 - [x] Fortsetzung und fehlerhafte Sicherungen prüfen. [Prüfbericht](test-reports/PC-3.md)
 - [ ] Persönliche Abnahme der Figurengestaltung und Partneraufgaben.
 
-### PC-4 · Familie und Aufbruch ins Niltal
+### PC-4 · Familie und Aufbruch ins Niltal (abgenommen)
 
 - [x] [D01 und D04](decisions/014-PC4-Dynastie.md) um die regionale Kulturwahl nach dem Tod ohne Erben, Vorrang der militärischen Niederlage und Behandlung von Importen ergänzen.
 - [x] [Eigene Kampagnenszene](../Assets/Scenes/RiverDynastyPC4.unity) mit Familie, Reise, Chronik und Exportfreigaben. Beide Steinzeitzonen gegen die KI gewinnen und Forschung nach dem Sieg prüfen.
@@ -44,13 +44,20 @@
 - [x] D17 mit Kindheit im Dorf, früher Nachfolge per erzählerischem Zeitsprung und mitreisender bisheriger Führung umsetzen. Drei Generationen in einer Zone prüfen.
 - [x] Windows-x64-Build mit einer Szene erstellen und 16 Sekunden im Hintergrund starten.
 - [x] Mehrere Kinder je Ehe, Nachfolge durch das älteste Kind, Namenseingabe, grafischer Stammbaum mit Geschwistern und beiden Eltern. Alte PC-4-Daten auf das zweite Speicherformat übertragen.
-- [ ] Persönliche Abnahme von Stammbaum, Nachfolge und Epochenwechsel.
+- [x] PC-4 mit Stammbaum, Nachfolge und Epochenwechsel vom Auftraggeber abgenommen.
+
+### PC-5 · Verbündete im Flusstal (in Arbeit)
+
+- [x] [D06](decisions/015-PC5-Koop.md) fortschreiben. Ohne Erben beginnt die Gruppe die aktuelle Zone gemeinsam neu. Mit Erben übernimmt nur die betroffene Person die nächste Generation.
+- [x] Getrennte Führung und Eigentumsrechte für zwei bis vier Plätze. Warenhandel, Verbindungsabbruch und Wiedereinstieg mit der richtigen Person lokal testen.
+- [x] Einzelne Ladungen, gemeinsamen Aufbruch, Erbfolge, gruppenweiten Neustart und Wiederherstellung nach Schreibfehlern prüfen. [Prüfbericht](test-reports/PC-5.md)
+- [x] Unity-Spielmodus mit lokalem TCP-Gast und Fokuswechsel prüfen. Windows-x64-Build starten und Laufzeitdateien für den zweiten Rechner als ZIP bündeln.
+- [ ] Windows-Build auf zwei getrennten PCs im privaten LAN spielen. Netzqualität und Bedienung abnehmen.
 
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |
 |---|---|---|
-| PC-5 | Koop mit getrennten Führungspersonen und Fortschritt | D06 beim Tod eines Anführers |
 | M7 | Cockpit und Raumhandel in der Ego-Perspektive | Wiederaufnahme gesondert freigeben. D19 vor Nutzung von Flux klären. |
 
 ## Frühere Prototypen und Prüfungen

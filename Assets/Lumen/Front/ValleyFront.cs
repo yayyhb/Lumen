@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Lumen.Simulation;
 using Lumen.Persistence;
+using Lumen.Networking;
 using Lumen.Campaign;
 using static Lumen.FrontView;
 
@@ -12,7 +13,7 @@ namespace Lumen
     public sealed partial class ValleyFront : MonoBehaviour
     {
         const FactionId Own=FactionId.Player;
-        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy, Tree }
+        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Family, Travel, Film, Legacy, Tree, Lobby, Team }
         [SerializeField] bool campaignMode;
         public Dynasty Campaign { get; private set; }
         DynastySave dynastySave;
@@ -61,6 +62,7 @@ namespace Lumen
             rules=LoadRules(characterMode);
             LoadText();
             if(Application.isBatchMode) StorageOverride=new InMemorySaveStorage();
+            if(allianceMode) { InitAlliance(); return; }
             save=new FrontSave(Application.persistentDataPath,StorageOverride ?? new FileSaveStorage(),new UnityJsonSerializer(),rules,characterMode);
             try
             {
@@ -114,6 +116,7 @@ namespace Lumen
 
         void Begin()
         {
+            if(allianceMode) return;
             if(loadError || (page!=Page.Start && World.Health!=0)) return;
             if(Campaign!=null && World.Ended) { RestartZone(); return; }
             if(characterMode && World.Health!=0) { StartCreator(); return; }
@@ -138,9 +141,13 @@ namespace Lumen
             return !writeError;
         }
 
-        void SaveGame() { if(started) Write(World,heading,pitch); }
+        void SaveGame()
+        {
+            if(allianceMode) { SaveAlliance(); return; }
+            if(started) Write(World,heading,pitch);
+        }
         void OnApplicationQuit() => SaveGame();
-        void OnDestroy() { EndStudio(); view?.Dispose(); CursorMode(false); }
+        void OnDestroy() { CloseAlliance(); EndStudio(); view?.Dispose(); CursorMode(false); }
         void CursorMode(bool locked)
         {
             skipLook=2;
@@ -173,7 +180,7 @@ namespace Lumen
             Say(L.errors[(int)result]);
             return result==ZoneResult.Ok;
         }
-        bool Send(ZoneCommand cmd) => Report(World.Command(cmd));
+        bool Send(ZoneCommand cmd) => Report(allianceMode?Submit(new AllianceOrder{kind=Intent.Order,command=cmd}):World.Command(cmd));
 
         void All()
         {
@@ -208,7 +215,7 @@ namespace Lumen
         void Interact()
         {
             if(Campaign!=null && PickUpParcel()) return;
-            if(World.GatherLeft>0) { World.CancelGather(); return; }
+            if(World.GatherLeft>0) { if(allianceMode) Issue(Intent.Cancel); else World.CancelGather(); return; }
             if(aim==Aim.Fighter)
             {
                 if(Zone.FighterById(target).Owner!=Own) return;
@@ -219,12 +226,12 @@ namespace Lumen
                 worker=target;
                 Open(Page.Camp);
             }
-            if(aim==Aim.Deposit) Report(World.Collect(target));
+            if(aim==Aim.Deposit) Report(allianceMode?Issue(Intent.Gather,target):World.Collect(target));
             if(aim==Aim.Building)
             {
                 var b=Zone.BuildingAt(target);
                 if(b.Owner!=Own) return;
-                if(b.Kind==BuildingKind.Store && World.Load>=0) Report(World.Deposit(target));
+                if(b.Kind==BuildingKind.Store && World.Load>=0) Report(allianceMode?Issue(Intent.Deliver,target):World.Deposit(target));
                 else Open(b.Kind==BuildingKind.Barracks && !World.Peaceful?Page.Army:Page.Camp);
             }
         }
@@ -302,7 +309,11 @@ namespace Lumen
             down=button!=null && button.isPressed;
             return tap;
         }
-        void Update() => InputFrame(Time.unscaledDeltaTime);
+        void Update()
+        {
+            if(allianceMode) PumpAlliance(Time.unscaledDeltaTime);
+            InputFrame(Time.unscaledDeltaTime);
+        }
         void InputFrame(float dt)
         {
             if(view==null || Suspended) return;
@@ -333,6 +344,11 @@ namespace Lumen
                 if(Press(Key.Enter) | Press(Key.Escape)) StopNaming();
             }
             if(!naming && Press(Key.L)) { English=!English; noticeUntil=0; }
+            if(allianceMode)
+            {
+                if(page==Page.Lobby || board==null || board.failed>=0) return;
+                if(!naming && page!=Page.Film && Press(Key.V)) Open(page==Page.Team?Page.Field:Page.Team);
+            }
             if(page==Page.Start) { if(Press(Key.Enter)) Begin(); return; }
             if(World.Ended) return;
             bool won=World.Peaceful;
@@ -379,8 +395,9 @@ namespace Lumen
             }
             if(skipLook>0) { skipLook--; left=right=false; }
             int before=Zone.Tick,hp=World.Health;
-            accumulator+=dt;
-            while(accumulator>=rules.TickDuration && !World.Ended)
+            if(allianceMode) MoveAlliance(x,z);
+            else accumulator+=dt;
+            while(!allianceMode && accumulator>=rules.TickDuration && !World.Ended)
             {
                 last=Feet(World);
                 if(Campaign==null) World.Step(x,z);
@@ -429,7 +446,7 @@ namespace Lumen
             bool enemy=aim==Aim.Fighter && Zone.FighterById(target).Owner!=Own;
             if(left && enemy)
             {
-                var result=World.Strike(target);
+                var result=allianceMode?Issue(Intent.Strike,target):World.Strike(target);
                 if(result==ZoneResult.BadSite) Say(T("Für den Nahkampf näher herangehen","Move closer for melee"));
                 else if(result==ZoneResult.Occupied)
                 {

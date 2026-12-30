@@ -39,9 +39,11 @@ Unity meldete beim Kompilieren unter anderem UAL0010 und UAL0013 zu statischen F
 
 ## Persönliche Abnahme
 
+PC-4 wurde vom Auftraggeber abgenommen. Die folgenden Schritte dienen als Wiederholungsprüfung.
+
 1. Im Flusstal Figur und Herkunft wählen. Mit **F** eine Person kennenlernen, Holz liefern, eine Bank bauen und beiderseitig zustimmen.
 2. Mit **J** mehrere Kinder benennen, über **K** die Geschwister durchblättern. Den goldenen Ring am Lager finden und nach einem Neustart kontrollieren, dass die Familie erhalten ist.
 3. In getrennten Versuchen die Nachfolge nach einem Treffer und die Kulturwahl beim Tod ohne Erben prüfen.
 4. Über das Hochland ins Niltal reisen. Die frühere Führung am türkisfarbenen Ring erkennen. Über die Chronik die Übergangstafeln erneut ansehen und die Exporte der beiden Altsiedlungen prüfen.
 
-Die persönliche Abnahme, eine durchgehende manuelle Partie und die Leistungsmessung auf Zielhardware stehen aus. Die Altsiedlungen lassen sich verwalten. Ein begehbarer Rückbesuch gehört bisher nur zum früheren Versuchsstand.
+Eine durchgehende manuelle Partie und eine Leistungsmessung auf Zielhardware sind in diesem Prüfbericht nicht dokumentiert. Die Altsiedlungen lassen sich verwalten. Ein begehbarer Rückbesuch gehört bisher nur zum früheren Versuchsstand.
