@@ -224,7 +224,7 @@ namespace Lumen.Editor
         static CampaignCatalog Catalog()=>ValleyFront.ReadCatalog();
         static ZoneRules Rules()=>ValleyFront.LoadRules(true);
         static Dynasty Restore(DynastyState s)=>new Dynasty(Catalog(),Rules(),s);
-        static Dynasty Start()
+        internal static Dynasty Start()
         {
             var w=new FrontRun(Rules(),0,0);
             w.CreatePeople(new PeopleState{profileName="Test",leaderName="Ari",look=new LeaderLook(),
@@ -232,7 +232,7 @@ namespace Lumen.Editor
             return new Dynasty(Catalog(),Rules(),w);
         }
 
-        static Dynasty Married()
+        internal static Dynasty Married()
         {
             var d=Start();
             var w=d.World;
@@ -246,7 +246,7 @@ namespace Lumen.Editor
             return d;
         }
 
-        static Dynasty WithHeir(Dynasty d)
+        internal static Dynasty WithHeir(Dynasty d)
         {
             int who=d.World.LeaderId;
             Check(!d.WelcomeChild(who-1,"Eno",false) && !d.WelcomeChild(who,"",false) &&
@@ -255,7 +255,7 @@ namespace Lumen.Editor
         }
 
         // Outcome fixture for exhaustive gate and transaction cases. PC-2 covers the live battle.
-        static Dynasty Won(Dynasty d,bool research=true)
+        internal static Dynasty Won(Dynasty d,bool research=true)
         {
             var s=d.Export();
             var z=s.active.zone;
@@ -539,7 +539,7 @@ namespace Lumen.Editor
             Debug.Log("PC4 PASS full store, delayed shipment, save and no repeat");
         }
 
-        static Dynasty Encounter(Dynasty game)
+        internal static Dynasty Encounter(Dynasty game)
         {
             var zone=game.World.Zone;
             if(zone.Fighters.Count==0)

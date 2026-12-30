@@ -43,7 +43,7 @@ namespace Lumen
 
         void VillageChoice(VillageAction action,int id)
         {
-            var result=World.Village(action,id);
+            var result=allianceMode?Issue(Networking.Intent.Village,(int)action,id):World.Village(action,id);
             if(result!=ZoneResult.Ok)
             {
                 if(result==ZoneResult.BadSite) Say(T("Erst näher herangehen","Move closer first"));

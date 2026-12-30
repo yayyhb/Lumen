@@ -15,7 +15,16 @@ namespace Lumen
         readonly Dictionary<int,Transform> sites=new Dictionary<int,Transform>();
         readonly Dictionary<int,Transform> sources=new Dictionary<int,Transform>();
         readonly Dictionary<int,Body> actors=new Dictionary<int,Body>();
-        readonly FrontRun run;
+        FrontRun run;
+        public void Follow(FrontRun next)
+        {
+            run=next;
+            foreach(var pair in actors)
+                if(run.Zone.CivilianById(pair.Key)==null && run.Zone.FighterById(pair.Key)==null)
+                    pair.Value.main.gameObject.SetActive(false);
+            foreach(var pair in sites)
+                if(run.Zone.BuildingById(pair.Key)==null) pair.Value.gameObject.SetActive(false);
+        }
         readonly Transform[] flags=new Transform[6];
         readonly Mesh leg,ring;
         public static Vector3 Point(int cell) => P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7)*3);

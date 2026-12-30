@@ -173,7 +173,9 @@ Der Erbe ist eine eigenständige Person in der Siedlung. Bei der Übergabe über
 
 **FEST für PC-4** · Nach der Hochzeit kann die Familie mehrere Kinder bekommen. Für jedes Kind treffen die Eltern eine gemeinsame Entscheidung. Die Kinder wachsen im Dorf auf. Der Stammbaum der Partie hält beide Eltern und alle Geschwister über Generationen und Epochen hinweg fest. Bei Tod oder Epochenwechsel übernimmt immer das älteste Kind. Bei einer frühen Übergabe überbrückt ein erzählerischer Zeitsprung die verbleibende Kindheit. Der Erbe tritt die Nachfolge immer als erwachsene Person an. Beim Epochenwechsel reist die bisherige Führung als Familienmitglied ins Niltal.
 
-**OFFEN** · Tod im Koop und spätere Ausgestaltung der Kindheitsphase.
+**FEST für PC-5** · Im Koop übernimmt beim Tod einer Führungsperson deren ältestes Kind. Alle anderen behalten ihre Führung und ihren Fortschritt. Stirbt eine Führungsperson ohne Erben, beginnt die Gruppe die aktuelle Zone gemeinsam neu. Frühere Zonen und ihre Vermächtnisse bleiben erhalten. [Entscheidung 015](docs/decisions/015-PC5-Koop.md)
+
+**OFFEN** · Spätere Ausgestaltung der Kindheitsphase.
 
 ### 9.4 Flux (FEST)
 Im regulären Solo- und Koop-Spiel entfallen Flux-Siegprämien, Zeitreisen, Upgrades und die dazugehörigen Anzeigen. Es gibt keine Flux-Zahlung für die Nachfolge. Die M3-Mechanik bleibt als technische Vorarbeit für das Endgame erhalten. Zeitpunkt, Funktion und Kosten dort sind OFFEN. Kein käuflicher oder durch Werbung verdienter Flux und keine Zeitreise im PvP.
@@ -254,7 +256,7 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
 | D04 | Übergabe und Reserve gemäß ADR 007. Expedition einmalig, zugestellte Importe verfallen beim Neustart, laufende Lieferungen bleiben erhalten | PC-4 fest |
 | D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |
-| D06 | Koop gemäß ADR 008 ohne regulären Flux. Folgen des Führungstods pro Sitz offen | vor Koop-Nachfolge |
+| D06 | Koop gemäß ADR 008 ohne regulären Flux. Nachfolge durch das älteste Kind je Platz. Bei Tod ohne Erben gemeinsamer Neustart der aktuellen Zone mit Erhalt der früheren Zonen | PC-5 fest |
 | D07 | Ausschließlich aktive Ego-Perspektive bis ins Cockpit | entschieden, ersetzt den Kamerawechsel |
 | D08 | PC-Vertriebsmodell, Preis, Steam, Early Access, Konto und Cloud | vor Dienstintegration oder Vertrieb |
 | D09 | Geräte-Mindestanforderungen, Ziel-Framerate, dargestellte/aktive Einheiten, Qualitätsstufen | technische Performance-Spikes |

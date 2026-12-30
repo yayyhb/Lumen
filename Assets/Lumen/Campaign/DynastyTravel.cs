@@ -19,6 +19,11 @@ namespace Lumen.Campaign
             else if(Heir!=null || difficulty!=World.Zone.Difficulty || personality!=World.Zone.EnemyPersonality)
                 return null;
             if(Region==2?culture!=RiverScenario.Egypt:!RiverScenario.Known(culture)) return null;
+            return RestartFromEntry(culture,difficulty,personality);
+        }
+
+        internal Dynasty RestartFromEntry(string culture,DifficultyLevel difficulty,AiPersonality personality)
+        {
             var state=Export();
             var s=state.entry;
             s.people.home=culture;

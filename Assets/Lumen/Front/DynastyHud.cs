@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using Lumen.Simulation;
 using Lumen.Campaign;
+using Lumen.Networking;
 
 namespace Lumen
 {
@@ -46,6 +47,14 @@ namespace Lumen
 
         bool PickUpParcel()
         {
+            if(allianceMode)
+            {
+                if(World.Load>=0 || World.GatherLeft>0) return false;
+                foreach(var p in Campaign.Parcels)
+                    if(new Vector2(World.X-p.x,World.Z-p.z).sqrMagnitude<=260*260)
+                        return Report(Issue(Intent.Parcel,p.owner));
+                return false;
+            }
             foreach(var b in Campaign.Parcels)
                 if(Campaign.RecoverParcel(b.owner))
                 {
@@ -59,7 +68,7 @@ namespace Lumen
 
         void EndFilm()
         {
-            Campaign.DismissFilm();
+            if(allianceMode) Issue(Intent.Film); else Campaign.DismissFilm();
             Open(Page.Field);
             SaveGame();
         }
@@ -72,6 +81,12 @@ namespace Lumen
 
         void TryDeparture()
         {
+            if(allianceMode)
+            {
+                if(Report(Submit(new AllianceOrder{kind=Intent.Depart,trip=trip,a=(int)nextLevel,b=(int)nextProfile})))
+                    Open(Page.Team);
+                return;
+            }
             var next=Campaign.PrepareTravel(trip,nextLevel,nextProfile);
             if(next!=null) Commit(next);
         }
@@ -155,7 +170,10 @@ namespace Lumen
                 for(int r=0;r<4;r++) goods+=L.resources[r]+" "+road.Stock(i,r)+"     ";
                 Text(x+23,row+36,560,35,goods,15,Mint,true);
                 if(Button(x+605,row+10,186,road.Exports(i)?T("Export an","Exports on"):T("Export aus","Exports off"),road.Exports(i)))
-                { road.SetExports(i,!road.Exports(i)); SaveGame(); }
+                {
+                    if(allianceMode) Issue(Intent.Exports,i,road.Exports(i)?0:1);
+                    else { road.SetExports(i,!road.Exports(i)); SaveGame(); }
+                }
             }
             if(Campaign.Region==0) Paragraph(x+23,y+129,740,100,T("Beim Aufbruch wird deine gewonnene Zone zur Altsiedlung. Sie versorgt sich und liefert nur Überschüsse.",
                 "When you depart, the conquered zone becomes a legacy settlement. It meets local needs before exporting surplus."),Paper);
@@ -196,10 +214,15 @@ namespace Lumen
             Text(x+24,y+99,760,28,T("Waren ","Goods ")+total+" / "+to.expeditionCapGoods+
                 T("     ·     Bewohner bis ","     ·     Residents up to ")+to.expeditionCapPeople+
                 T("     ·     Truppen bis ","     ·     Troops up to ")+to.expeditionCapFighters,15,Mint,true);
+            if(allianceMode && board.seat!=0)
+                Paragraph(x+435,y+167,350,128,T("Der Host legt Schwierigkeit und KI für alle fest.","The host sets difficulty and AI for everyone."),Paper);
+            else
+            {
             Text(x+435,y+141,350,34,L.ui.difficulty,16,Paper);
             if(Button(x+435,y+182,350,L.difficulties[(int)nextLevel])) nextLevel=(DifficultyLevel)(((int)nextLevel+1)%4);
             Text(x+435,y+241,350,34,L.ui.personality,16,Paper);
             if(Button(x+435,y+282,350,L.personalities[(int)nextProfile])) nextProfile=(AiPersonality)(((int)nextProfile+1)%4);
+            }
             Paragraph(x+435,y+344,350,126,Campaign.Region==0?
                 T("Die bisherige Führung zieht weiter. Die Siedlung bleibt erhalten.","Your leader continues. The settlement remains active."):
                 T("Dein Erbe führt die Reise in die Bronzezeit an. Du reist als Familienmitglied mit.","Your heir leads the journey into the Bronze Age. You travel with them as family."),Mint);
@@ -242,7 +265,9 @@ namespace Lumen
             if(Campaign.Elder!=null)
                 Text(x+23,y+483,768,38,T("Als Familienmitglied im Dorf    /    ","Living in the village as family    /    ")+Campaign.Elder.from,18,Mint,true);
             Text(x+23,y+427,768,40,Reason(status),18,Amber);
-            if(status==TravelStatus.Ready && Button(x+23,y+485,768,T("Expedition vorbereiten","Prepare expedition"),true)) BeginTravel();
+            if(allianceMode && !board.won && status==TravelStatus.Ready)
+                Text(x+23,y+485,768,38,T("Auf den gemeinsamen Sieg warten   /   V","Waiting for team victory   /   V"),17,Mint);
+            else if(status==TravelStatus.Ready && Button(x+23,y+485,768,T("Expedition vorbereiten","Prepare expedition"),true)) BeginTravel();
         }
 
         void FamilyChoice(float x,float y)
@@ -280,7 +305,8 @@ namespace Lumen
         {
             if(page!=Page.Family || childDraft==null) return;
             StopNaming();
-            if(Campaign.WelcomeChild(World.LeaderId,childDraft.Trim(),daughter))
+            if(allianceMode?Submit(new AllianceOrder{kind=Intent.Child,name=childDraft.Trim(),a=daughter?1:0})==ZoneResult.Ok:
+                Campaign.WelcomeChild(World.LeaderId,childDraft.Trim(),daughter))
             {
                 SaveGame();
                 Say(childDraft.Trim()+T(" wächst jetzt im Dorf auf."," is growing up in the village."));

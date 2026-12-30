@@ -81,7 +81,7 @@ namespace Lumen
         {
             EndStudio();
             view.ShowWorld(true);
-            Open(Page.Start);
+            Open(allianceMode?Page.Lobby:Page.Start);
             Sync();
         }
 
@@ -99,6 +99,7 @@ namespace Lumen
                 Say(T("Keine belegte Begegnung in dieser Region und Zeit.","No documented contact for this place and period."));
                 return;
             }
+            if(allianceMode) { LaunchAlliance(); return; }
             var run=World.Ended || World.Peaceful?World.Next(level,profile):new FrontRun(rules,level,profile);
             run.CreatePeople(draft);
             if(!Write(run,32,9)) return;
