@@ -1,0 +1,315 @@
+using Lumen.Simulation;
+using UnityEngine;
+
+namespace Lumen
+{
+    public sealed partial class ValleyFront
+    {
+        ZonePrototype.LocaleData de,en;
+        ZonePrototype.LocaleData L => English?en:de;
+        void LoadText()
+        {
+            de=JsonUtility.FromJson<ZonePrototype.LocaleData>(Resources.Load<TextAsset>("StoneAgeM2-de").text);
+            en=JsonUtility.FromJson<ZonePrototype.LocaleData>(Resources.Load<TextAsset>("StoneAgeM2-en").text);
+        }
+
+        string T(string german,string english) => English?english:german;
+        GUIStyle textStyle;
+        static readonly Color32 Ink=new Color32(23,43,41,240), Paper=new Color32(255,244,215,255),
+            Amber=new Color32(255,196,98,255), Mint=new Color32(142,222,193,255),
+            Field=new Color32(47,76,69,250);
+
+        float Scale => Mathf.Min(Screen.width/1280f,Screen.height/720f);
+        float W => Screen.width/Scale;
+        float H => Screen.height/Scale;
+        static void Box(float x,float y,float w,float h,Color color,float radius=8) =>
+            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,color,0,radius);
+
+        void Text(float x,float y,float w,float h,string title,int size,Color color,bool left=false,bool bold=true)
+        {
+            textStyle.fontSize=size;
+            textStyle.normal.textColor=color;
+            textStyle.alignment=left?TextAnchor.MiddleLeft:TextAnchor.MiddleCenter;
+            textStyle.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            GUI.Label(new Rect(x,y,w,h),title,textStyle);
+        }
+
+        bool Button(float x,float y,float w,string label,bool highlight=false)
+        {
+            var r=new Rect(x,y,w,42);
+            Box(x,y,w,42,r.Contains(Event.current.mousePosition)?Mint:highlight?Amber:Field);
+            Text(x,y,w,42,label,17,highlight || r.Contains(Event.current.mousePosition)?Ink:Paper);
+            return GUI.Button(r,GUIContent.none,GUIStyle.none);
+        }
+
+
+        static readonly BuildingKind[] plans={BuildingKind.Workshop,BuildingKind.Home,BuildingKind.Barracks,
+            BuildingKind.CivilOutpost,BuildingKind.MilitaryOutpost};
+        void Choose(int index)
+        {
+            Open(Page.Field);
+            preview=plans[index];
+        }
+
+        string Cost(int[] costs)
+        {
+            string label="";
+            for(int i=0;i<4;i++) if(costs[i]>0) label+="   "+costs[i]+" "+L.resources[i];
+            return label;
+        }
+
+        string Prompt()
+        {
+            if(preview!=BuildingKind.None)
+            {
+                if(site<0) return T("Freies Feld in 2–10 m Entfernung anvisieren","Aim at a plot 2–10 m away");
+                var check=World.CheckSite(preview,site);
+                return L.buildings[(int)preview]+"    /    "+(check==ZoneResult.Ok?
+                    T("Linksklick zum Bauen","Left click to build"):L.errors[(int)check])+T("    ·    Rechts abbrechen","    ·    Right click to cancel");
+            }
+            if(World.GatherLeft>0) return T("Sammeln","Gathering")+"   "+(World.GatherLeft*rules.TickDuration).ToString("0.0")+" s    ·    E   "+L.ui.cancel;
+            if(aim==Aim.Deposit)
+            {
+                var d=Zone.DepositAt(target);
+                string action=d.ReservedByWorkerId>=0?T("Reserviert","Reserved"):
+                    (FrontView.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
+                    T("Näher herangehen","Move closer"):T("E   Sammeln","E   Gather");
+                return L.resources[d.ResourceIndex]+"   "+d.Remaining+"    /    "+(World.Load<0?action:T("Zum Lager","Go to the store"));
+            }
+            if(aim==Aim.Fighter)
+            {
+                var u=Zone.FighterById(target);
+                return L.units[(int)u.Kind]+"   "+u.Hp+" / "+u.MaxHp+"    ·    "+(u.Owner==Own?
+                    "E   "+(selected.Contains(target)?T("Abwählen","Deselect"):T("Auswählen","Select")):
+                    T("Links   Zuschlagen    ·    Rechts   Angriff befehlen","Left   Strike    ·    Right   Order attack"));
+            }
+            if(aim==Aim.Worker) return Zone.CivilianById(target).Owner==Own?
+                T("E   Arbeitsauftrag","E   Assign work")+"    /    #"+target:L.errors[(int)ZoneResult.CivilianProtected];
+            if(aim==Aim.Building)
+            {
+                var b=Zone.BuildingAt(target);
+                return L.buildings[(int)b.Kind]+"    /    "+(b.Owner!=Own?T("Gegner","Enemy"):
+                    b.Kind==BuildingKind.Store && World.Load>=0?T("E   Abliefern","E   Deliver"):T("E   Verwalten","E   Manage"));
+            }
+            if(World.Load>=0) return L.resources[World.Load]+"    /    "+T("Zum Lager tragen und E drücken","Carry to the store and press E");
+            if(selected.Count>0) return T("Rechts   Marschieren    ·    Leertaste   Zu mir    ·    H   Halten    ·    R   Rückzug",
+                "Right click   Move    ·    Space   Rally    ·    H   Hold    ·    R   Retreat");
+            return T("WASD   Gehen    ·    Maus   Umsehen    ·    E   Interagieren    ·    Q   Alle Truppen",
+                "WASD   Walk    ·    Mouse   Look    ·    E   Interact    ·    Q   All troops");
+        }
+
+        string Goal()
+        {
+            if(World.Peaceful) return L.ui.victory+"    /    G";
+            foreach(var u in Zone.Fighters)
+                if(u.Owner!=Own && u.State==UnitState.Active && World.Visible(u.Cell)) return L.ui.enemySpotted;
+            bool shop=false,barracks=false;
+            foreach(var b in Zone.Buildings)
+            {
+                if(b.Owner!=Own) continue;
+                shop|=b.Kind==BuildingKind.Workshop;
+                barracks|=b.Kind==BuildingKind.Barracks;
+            }
+            if(!shop) return T("B  +  1    Werkstatt errichten","B  +  1    Build a workshop");
+            if(!barracks) return T("B  +  3    Kaserne errichten","B  +  3    Build a barracks");
+            if(Zone.ActiveFighterCount(Own)==0) return T("G    Truppen ausbilden","G    Train troops");
+            return T("Nach Nordosten vorrücken","Advance northeast");
+        }
+
+        void FieldHud()
+        {
+            string[] compass={"N",T("NO","NE"),T("O","E"),T("SO","SE"),"S","SW","W","NW"};
+            Box(24,22,348,86,Ink);
+            var sector=Zone.Sectors[Zone.SectorAt(World.Cell)];
+            string owner=sector.Owner==Own?T("Eigen","Own"):sector.Owner==FactionId.None?"Neutral":T("Gegner","Enemy");
+            Text(42,32,310,25,"L U M E N    /    "+compass[Mathf.RoundToInt(heading/45)%8]+"   "+Mathf.RoundToInt(heading)+"°     /     "+(sector.Id+1)+"   "+owner,15,Mint,true);
+            Text(42,62,318,30,Goal(),18,Paper,true);
+            if(!World.Peaceful)
+            {
+                Box(24,118,348,57,Ink);
+                Text(42,122,310,26,T("Leben   ","Health   ")+World.Health+" / "+World.MaxHealth+
+                    (World.Cooldown==0?T("     Links   Nahkampf","     Left   Melee"):"     "+(World.Cooldown*rules.TickDuration).ToString("0.0")+" s"),15,Paper,true);
+                Box(42,155,310,7,Field,3);
+                if(World.Health>0) Box(42,155,310f*World.Health/World.MaxHealth,7,World.Health<35?Amber:Mint,3);
+            }
+            Box(W-542,22,518,86,Ink);
+            for(int i=0;i<4;i++)
+            {
+                float x=W-534+i*126;
+                Text(x,32,126,25,L.resources[i],15,Mint);
+                Text(x,56,126,40,World.Camp.Free(i)+"   +"+World.Camp.Incoming[i],22,Paper);
+            }
+            Box(W*.5f-9,H*.5f-1,18,2,Ink);
+            Box(W*.5f-1,H*.5f-9,2,18,Ink);
+            Box(W*.5f-3,H*.5f-3,6,6,Paper,3);
+            Box(W*.5f-440,H-110,880,86,Ink);
+            Text(W*.5f-435,H-103,870,34,Prompt(),18,Paper);
+            Text(W*.5f-435,H-69,870,36,"Tab   "+L.ui.overview+"      B   "+L.ui.build+"      T   "+L.ui.research+
+                "      G   "+(World.Peaceful?L.ui.victory:L.ui.army+"  "+selected.Count+"/"+Zone.ActiveFighterCount(Own))+"      L   "+L.languageButton,16,Amber);
+        }
+
+        void Options(float x,float y)
+        {
+            Text(x,y+10,720,38,T("Zonenauswahl    /    Flusstal","Zone selection    /    River Valley"),24,Paper);
+            if(World.Defeats>0) Text(x,y+44,720,26,T("Niederlagen   ","Defeats   ")+World.Defeats+
+                T("     ·     Zuletzt   ","     ·     Last   ")+L.difficulties[(int)World.LastDifficulty]+
+                "   /   "+L.personalities[(int)World.LastProfile]+"   /   "+World.LastDefeatTick/rules.tickHz+" s",16,Amber);
+            Text(x,y+75,720,28,L.ui.difficulty,17,Mint);
+            Text(x,y+180,720,28,L.ui.personality,17,Mint);
+            for(int i=0;i<4;i++)
+            {
+                if(Button(x+16+173*i,y+111,168,L.difficulties[i],(int)level==i)) level=(DifficultyLevel)i;
+                if(Button(x+16+173*i,y+216,168,L.personalities[i],(int)profile==i)) profile=(AiPersonality)i;
+            }
+            Text(x,y+285,720,34,T("Baue eine Werkstatt und bilde Truppen in der Kaserne aus.",
+                "Build a workshop and train troops at the barracks."),18,Paper);
+            Text(x,y+319,720,34,T("Verteidige dein Lager und erobere die gegnerische Siedlung.",
+                "Defend your store and capture the enemy settlement."),18,Paper);
+            Text(x,y+373,720,30,T("WASD   Gehen     ·     Maus   Blick     ·     Tab   Siedlung",
+                "WASD   Walk     ·     Mouse   Look     ·     Tab   Settlement"),17,Mint);
+            if(!loadError && Button(x+16,y+434,688,L.ui.startZone+"     /     Enter",true)) Begin();
+            if(Button(x+16,y+510,500,T("Beenden","Exit"))) Application.Quit();
+            if(loadError) Text(x,y+434,720,42,T("Spielstand nicht lesbar. Dateien bleiben erhalten.","Cannot read save. Files preserved."),17,Amber);
+        }
+
+        void Camp(float x,float y)
+        {
+            Text(x,y+68,720,30,T("Freier Bestand    /    Unterwegs","Available    /    In transit"),17,Mint);
+            for(int i=0;i<4;i++)
+                Text(x+i*180,y+104,180,35,L.resources[i]+"   "+World.Camp.Free(i)+" / "+World.Camp.Incoming[i],17,Paper);
+            Text(x,y+155,720,34,T("Werkstatt    ·    1 Holz + 1 Stein pro Werkzeug     /     Gefertigt  ",
+                "Workshop    ·    1 wood + 1 stone per tool     /     Made  ")+World.Camp.ProducedTools,18,Amber);
+            var c=Zone.CivilianById(worker);
+            int count=Zone.ActiveCivilianCount(Own);
+            Text(x,y+208,720,34,L.ui.people+"   "+count+" / "+rules.populationLimit+"     ·     "+L.buildings[3]+"   +"+rules.perHome+
+                "     /     "+T("Sammelpriorität","Gathering priority"),17,Mint);
+            int index=0;
+            foreach(var person in Zone.Civilians)
+                if(person.Owner==Own && person.IsActive)
+                {
+                    float width=690f/count;
+                    if(Button(x+16+width*index++,y+248,width-4,"#"+person.Id,worker==person.Id)) worker=person.Id;
+                }
+            if(c!=null)
+            {
+                for(int i=-1;i<3;i++)
+                    if(Button(x+16+173*(i+1),y+306,168,i<0?T("Automatisch","Auto"):L.resources[i],c.PreferredResource==i))
+                        Send(new ZoneCommand{Kind=ZoneCommandKind.AssignWorker,EntityId=c.Id,ResourceIndex=i});
+                string[] jobs=English?new[]{"Idle","Walking","Gathering","Delivering","Picking up","Supplying","Crafting","Returning","Fleeing","Gone"}:
+                    new[]{"Bereit","Unterwegs","Sammelt","Liefert","Holt Waren","Versorgt","Fertigt","Rückweg","Flieht","Fort"};
+                Text(x,y+358,720,32,"#"+worker+"    /    "+jobs[(int)c.Task]+(c.Item>=0?"    ·    "+L.resources[c.Item]:""),17,Paper);
+            }
+            else Text(x,y+306,720,42,T("Wähle einen Bewohner aus.","Choose a worker."),17,Paper);
+            if(Button(x+16,y+428,337,T("Speichern","Save"))) { SaveGame(); if(!writeError) Say(T("Gespeichert","Saved")); }
+            if(Button(x+365,y+428,337,T("Speichern und beenden","Save and exit"))) { SaveGame(); if(!writeError) Application.Quit(); }
+        }
+
+        void Army(float x,float y)
+        {
+            for(int i=0;i<2;i++)
+                if(Button(x+16,y+76+i*51,688,L.units[i]+"     /  "+Cost(rules.UnitFor((UnitKind)i).cost))) Train((UnitKind)i);
+            string status=T("Ausbildung","Training")+"   "+Zone.TrainingFighterCount(Own)+"     /     "+L.ui.army+"   "+selected.Count+" / "+Zone.ActiveFighterCount(Own);
+            Text(x,y+184,720,32,status,17,Mint);
+            if(Button(x+16,y+230,337,"Q    "+L.ui.selectAllArmy)) All();
+            if(Button(x+365,y+230,337,T("Auswahl aufheben","Clear selection"))) selected.Clear();
+            for(int i=0;i<4;i++)
+            {
+                bool active=false;
+                foreach(var id in selected) if((int)Zone.FighterById(id).Formation==i) active=true;
+                if(Button(x+16+i*173,y+289,168,(i+1)+"    "+L.formations[i],active)) Order(ZoneCommandKind.SetFormation,formation:(FormationType)i);
+            }
+            if(Button(x+16,y+350,337,"H    "+L.ui.defend)) Order(ZoneCommandKind.DefendPosition,ZoneSimulation.NearestLane(World.Cell));
+            if(Button(x+365,y+350,337,"R    "+L.ui.retreat)) Order(ZoneCommandKind.RetreatUnits);
+            Text(x,y+410,720,32,T("E   Einzeln auswählen     ·     Rechtsklick   Marsch oder Angriff",
+                "E   Select individually     ·     Right click   Move or attack"),17,Paper);
+            Text(x,y+443,720,32,T("Leertaste   Bei mir sammeln     ·     Wurfkämpfer brauchen Wurftaktik",
+                "Space   Rally here     ·     Ranged units require spear tactics"),16,Mint);
+        }
+
+        void Panel()
+        {
+            float x=W*.5f-360,y=H*.5f-285;
+            Box(x,y,720,570,Ink,16);
+            if(page==Page.Start) Options(x,y);
+            else if(page==Page.Result)
+            {
+                bool won=Zone.Outcome==ZoneOutcome.Victory;
+                Text(x,y+98,720,68,won?L.ui.victory:T("Der Anführer ist gefallen","The leader has fallen"),30,Amber);
+                Text(x,y+174,720,45,won?T("Die gegnerische Siedlung ist erobert.","The enemy settlement has fallen."):
+                    T("Ohne Erben beginnt nur diese Zone neu.","Without an heir, only this zone restarts."),18,Paper);
+                Text(x,y+252,720,40,L.resources[3]+"   "+World.Camp.ProducedTools+"    /    "+L.ui.research+"   "+World.Camp.Research.CompletedCount,19,Mint);
+                if(won && Button(x+16,y+319,688,T("Im Tal weiterspielen","Stay in the valley"),true)) Open(Page.Field);
+                if(!won && Button(x+16,y+382,688,T("Zone neu beginnen","Restart zone"),true)) Begin();
+                if(won && Button(x+16,y+382,688,T("Zur Zonenauswahl","Return to zone selection")))
+                {
+                    SaveGame();
+                    if(!writeError) Open(Page.Start);
+                }
+                if(Button(x+16,y+510,500,T("Beenden","Exit"))) Application.Quit();
+            }
+            else
+            {
+                string[] titles={L.ui.overview,L.ui.build,L.ui.research,World.Peaceful?L.ui.victory:L.ui.military};
+                for(int i=0;i<4;i++)
+                {
+                    Page tab=Page.Camp+i;
+                    if(Button(x+16+173*i,y+16,168,titles[i],tab==page)) Open(World.Peaceful && tab==Page.Army?Page.Result:tab);
+                }
+                if(page==Page.Camp) Camp(x,y);
+                else if(page==Page.Army) Army(x,y);
+                else
+                {
+                    string stock="";
+                    for(int i=0;i<4;i++) stock+="    "+L.resources[i]+"   "+World.Camp.Free(i);
+                    Text(x,y+72,720,35,stock,17,Mint);
+                    if(page==Page.Build)
+                    {
+                        for(int i=0;i<plans.Length;i++)
+                        {
+                            var kind=plans[i];
+                            string label=(i+1)+"    "+L.buildings[(int)kind]+"    /  "+Cost(rules.BuildingCost(kind));
+                            if(Button(x+16,y+122+i*55,688,label)) Choose(i);
+                        }
+                        Text(x,y+407,720,31,T("Bauplatz anvisieren. Grün bedeutet baubar.",
+                            "Aim at a plot. Green means you can build."),17,Paper);
+                        Text(x,y+438,720,31,T("Mit Linksklick bauen, mit Rechtsklick abbrechen.",
+                            "Left click to build, right click to cancel."),17,Mint);
+                    }
+                    else
+                    {
+                        var r=World.Camp.Research;
+                        for(int i=0;i<rules.techs.Length;i++)
+                        {
+                            var tech=rules.techs[i];
+                            bool done=r.IsCompleted(tech.id),active=r.ActiveTechId==tech.id;
+                            string state=done?L.ui.done:active?r.ActiveProgressTicks+" / "+r.ActiveRequiredTicks:Cost(tech.cost);
+                            string label=L.techNames[i]+(tech.isKeyTech?" *":"")+"    /    "+state;
+                            if(Button(x+16,y+126+i*63,688,label,active) && !done && !active)
+                                Send(new ZoneCommand{Kind=ZoneCommandKind.StartResearch,TechId=tech.id});
+                        }
+                        Text(x,y+391,720,31,"*   "+L.ui.keyTech+"     ·     "+L.techNames[0]+"   >   "+L.techNames[1]+"   >   "+L.techNames[3],17,Mint);
+                        Text(x,y+426,720,31,L.techNames[0]+"   >   "+L.techNames[2],17,Paper);
+                    }
+                }
+                if(Button(x+16,y+510,500,T("Zurück ins Tal","Return to valley")+"     /     Tab")) Open(Page.Field);
+            }
+            if(Button(x+528,y+510,176,"L    "+L.languageButton)) { English=!English; noticeUntil=0; }
+        }
+
+        void OnGUI()
+        {
+            if(view==null || Suspended) return;
+            if(textStyle==null) textStyle=new GUIStyle(GUI.skin.label){padding=new RectOffset(),clipping=TextClipping.Clip};
+            var old=GUI.matrix;
+            GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
+            if(PanelOpen) Panel(); else FieldHud();
+            if(writeError || Time.unscaledTime<noticeUntil)
+            {
+                float y=PanelOpen?H*.5f+299:H-164;
+                Box(W*.5f-290,y,580,40,Ink);
+                Text(W*.5f-290,y,580,40,writeError?T("Speichern fehlgeschlagen","Save failed"):notice,18,Amber);
+            }
+            GUI.matrix=old;
+        }
+    }
+}

@@ -2,10 +2,10 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 30.12.2026** · PC-1 ist ein eigener Test der Ego-Steuerung und des Warentransports. M6 ist abgenommen, M7 ruht. Die bisherigen Szenen mit Kamerawahl und Flux sind separat verfügbar. Dynastie und Ego-Kampagne stehen noch aus.
+**Stand am 30.12.2026** · PC-2 verbindet Siedlungsbau, Wirtschaft und Kampf in einer einzelnen Steinzeit-Zone. PC-1 bleibt als eigener Transportversuch erhalten. M6 ist abgenommen, M7 ruht. Die bisherigen Szenen mit Kamerawahl und Flux sind separat verfügbar. Dynastie und Ego-Kampagne stehen noch aus.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
-- [PC-1 und Backlog](docs/Backlog.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
+- [Backlog](docs/Backlog.md) · [PC-2-Prüfbericht](docs/test-reports/PC-2.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
 ## Windows vorbereiten
 
@@ -16,6 +16,28 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-M0.ps1 -Re
 ```
 
 Der Standardlauf ohne Schalter prüft Projektdateien, Git-Regeln, lokale README-Links, URP, Input System und die Zuordnung des PC-Renderers. `-RequireUnity` prüft zusätzlich die passende Editorversion und lokale Windows-x64-Dateien für Mono. Bei abweichendem Installationsort `-EditorPath 'D:\Unity\Editor\Unity.exe'` ergänzen. `-IncludeAndroid` und `-IncludeIOS` ergänzen jeweils optionale Modulprüfungen. Der Test startet keinen Editor und baut keine Anwendung.
+
+## PC-2 · Die Siedlung im Flusstal
+
+Für den lokalen Test `Builds/Windows-PC2/LUMEN.exe` mit dem zugehörigen Datenordner und den Bibliotheken starten. Im Editor die [PC-2-Szene](Assets/Scenes/ValleyFrontPC2.unity) öffnen. Die Zonenauswahl enthält das Flusstal. Schwierigkeit und Persönlichkeit der KI wählen und mit **Enter** starten.
+
+**Erste Partie** · Am Start **B**, dann **1** drücken. Die grüne Werkstatt rechts vom Lager mit einem Linksklick setzen. Bewohner tragen Holz und Stein zur Werkstatt und bringen fertiges Werkzeug ins Lager. Mit **B**, dann **3** eine Kaserne auf einem anderen freien Platz errichten. Dafür zum näheren Feld rechts vor dir hinunterschauen. Unter **G** Nahkämpfer ausbilden, sobald Material und Werkzeug verfügbar sind. Der Vorrat zeigt freie und unterwegs befindliche Waren.
+
+| Eingabe | Aktion |
+|---|---|
+| WASD und Maus | Gehen und umsehen. Der Kompass zeigt Richtung, Sektornummer und Besitzer. |
+| E | Rohstoff in Reichweite sammeln, Sammeln abbrechen oder am Lager abliefern. Bewohner anvisieren und Sammelpriorität wählen. Bei eigenen Kämpfern die Auswahl umschalten. |
+| B, dann 1 bis 5 | Werkstatt, Hütte, Kaserne, Zivilposten oder Militärposten vorschauen. Linksklick bestätigt, Rechtsklick verwirft. |
+| Tab oder Esc | Siedlung und Speicherung öffnen oder zurück ins Spiel. Alle Fenster lassen die Welt weiterlaufen. |
+| T und G | Forschung oder Truppenverwaltung öffnen. Nach dem Sieg zeigt G das Ergebnis. |
+| Q und 1 bis 4 im Feld | Alle eigenen Truppen auswählen und Linie, Keil, Block oder Defensivformation setzen. |
+| Rechtsklick, Leertaste, H, R | Zum sichtbaren Ziel marschieren oder einen Gegner angreifen, bei dir sammeln, Zielposition halten oder zurückziehen. |
+| Linksklick im Feld | Selbst einen sichtbaren gegnerischen Kämpfer im Nahbereich treffen. Zuvor Ladung abgeben. Ein Schlag pro Sekunde als Testwert. |
+| L | Deutsch oder Englisch |
+
+Erkunde den Nordosten und führe Truppen nach. Verteidige das eigene Lager. Eine unverteidigte gegnerische Region kann durch eigene Truppen übernommen werden. Nach dem Sieg kannst du im Tal weiterarbeiten. Bei militärischer Niederlage mit lebendem Anführer bleibt das Ergebnis in der Zonenauswahl erhalten. Beim Tod ohne Erben wird nur das Flusstal mit derselben Schwierigkeit und KI neu begonnen.
+
+PC-2 führt eine laufende Partie. Der nächste Start lädt sie automatisch. Zwei wechselnde Sicherungen `lumen_pc2.0` und `lumen_pc2.1` liegen unter `Application.persistentDataPath`. **LUMEN → Build PC-2 Windows x64** baut nur diese Szene. **LUMEN → Test PC-2 Valley** prüft die Simulation. [Entscheidung 012](docs/decisions/012-PC2-Flusstal.md) · [Testanleitung](docs/test-reports/PC-2.md)
 
 ## PC-1 · Erste Holzlieferung im Flusstal
 

@@ -1,0 +1,217 @@
+using System.Collections.Generic;
+using Lumen.Simulation;
+using UnityEngine;
+using Model=Lumen.Space.OrbitMesh;
+using static Lumen.FrontArt;
+
+namespace Lumen
+{
+    internal sealed class FrontView : System.IDisposable
+    {
+        readonly Transform root,ghost,held,marker;
+        readonly Material mat;
+        readonly List<Mesh> owned=new List<Mesh>();
+        readonly Dictionary<int,Mesh> designs=new Dictionary<int,Mesh>();
+        readonly Dictionary<int,Transform> sites=new Dictionary<int,Transform>();
+        readonly Dictionary<int,Transform> sources=new Dictionary<int,Transform>();
+        readonly Dictionary<int,Body> actors=new Dictionary<int,Body>();
+        readonly FrontRun run;
+        readonly Transform[] flags=new Transform[6];
+        readonly Mesh leg,ring;
+        public static Vector3 Point(int cell) => P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7)*3);
+        public static Vector3 Feet(FrontRun world) => P(world.X*.01f-36,0,world.Z*.01f-21);
+        public static Vector3 Offset(int id) => P(((id*7)%5-2)*.195f,0,((id*11)%7-3)*.108f);
+
+        sealed class Body
+        {
+            public Transform main,left,right,load,selected;
+        }
+
+        Mesh Make(Model m)
+        {
+            Mesh mesh=m.Finish("Valley");
+            owned.Add(mesh);
+            return mesh;
+        }
+
+        Mesh Cached(int key,System.Func<Model> make)
+        {
+            if(!designs.TryGetValue(key,out var result)) designs[key]=result=Make(make());
+            return result;
+        }
+
+        Transform Shape(string name,Mesh mesh,Vector3 position,Transform parent=null)
+        {
+            var obj=new GameObject(name);
+            obj.transform.SetParent(parent==null?root:parent,false);
+            obj.transform.localPosition=position;
+            obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+            obj.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            return obj.transform;
+        }
+
+        public FrontView(Transform owner,Camera eye,FrontRun world)
+        {
+            root=new GameObject("PC2 Valley").transform;
+            root.SetParent(owner,false);
+            run=world;
+            mat=new Material(Resources.Load<Shader>("RiverPC1"));
+            Shape("Valley",Make(Landscape()),Vector3.zero);
+            foreach(var d in run.Zone.Deposits)
+                sources.Add(d.Cell,Shape("Resource",Cached(50+d.ResourceIndex,()=>Deposit(d.ResourceIndex)),Point(d.Cell)));
+            foreach(int rock in run.Zone.Rocks) Shape("Boulder",Cached(51,()=>Deposit(1)),Point(rock));
+            var pole=new Model();
+            pole.Drum(0,0,0,.048f,.047f,1.76f,0x68412C);
+            pole.Box(.26f,1.53f,0,.5f,.39f,.04f,Gold);
+            var mesh=Make(pole);
+            foreach(var sec in run.Zone.Sectors) flags[sec.Id]=Shape("Sector",mesh,Point(sec.CenterCell)+P(.78f,0,.83f));
+            var selection=new Model();
+            selection.Ring(0,.067f,0,.67f,.081f,Gold,20);
+            ring=Make(selection);
+            marker=Shape("Order",ring,Vector3.zero);
+            marker.localScale=P(1.7f,1,1.7f);
+            marker.gameObject.SetActive(false);
+            ghost=Shape("Preview",null,Vector3.zero);
+            ghost.gameObject.SetActive(false);
+            var foot=new Model();
+            foot.Drum(0,-.55f,0,.084f,.12f,.56f,0x74432C);
+            foot.Box(0,-.575f,.044f,.19f,.14f,.29f,0x52342A);
+            leg=Make(foot);
+            held=Shape("Hands",null,P(.29f,-.21f,.55f),eye.transform);
+            held.gameObject.SetActive(false);
+        }
+
+        public void Waypoint(int cell)
+        {
+            marker.gameObject.SetActive(cell>=0);
+            if(cell>=0) marker.position=Point(cell);
+        }
+
+        static Model Item(int item)
+        {
+            if(item==0) return ValleyView.Log(.79f,.118f);
+            var m=new Model();
+            if(item==1 || item==2)
+                m.Globe(0,0,0,.17f,new[]{0x805038,item==1?0x899391:0xBD4731,item==1?0xB6C5BF:0xFCB546},8);
+            else
+            {
+                m.Drum(0,-.43f,0,.034f,.032f,.87f,0x865539);
+                m.Drum(0,.25f,0,.047f,.047f,.12f,Gold);
+                m.Drum(0,.36f,0,.072f,0,.29f,0xA8B9B6,6);
+            }
+            return m;
+        }
+
+        void Change(Transform t,int id,System.Func<Model> factory)
+        {
+            var filter=t.GetComponent<MeshFilter>();
+            if(filter.sharedMesh==null || !designs.TryGetValue(id,out var mesh) || filter.sharedMesh!=mesh)
+                filter.sharedMesh=Cached(id,factory);
+        }
+
+        void Actor(int id,FactionId owner,int from,int cell,float t,int type,int cargo,bool active,bool selected)
+        {
+            bool shown=active && (owner==FactionId.Player || run.Visible(cell));
+            if(!actors.TryGetValue(id,out var b))
+            {
+                if(!shown) return;
+                int color=owner==FactionId.Player?Teal:Red;
+                var mesh=Cached(100+(int)owner*10+type,()=>Person(color,type!=0,type==2));
+                var main=Shape("Expander",mesh,Point(cell));
+                b=new Body{main=main,left=Shape("L",leg,P(-.14f,.65f,0),main),
+                    right=Shape("R",leg,P(.14f,.65f,0),main),load=Shape("Load",null,P(0,.98f,.38f),main),
+                    selected=Shape("Selection",ring,Vector3.zero,main)};
+                actors.Add(id,b);
+                main.localRotation=Quaternion.Euler(0,180,0);
+            }
+            b.main.gameObject.SetActive(shown);
+            if(!shown) return;
+            Vector3 a=Point(from),end=Point(cell);
+            b.main.position=Vector3.Lerp(a,end,t)+Offset(id);
+            if(cell!=from) b.main.rotation=Quaternion.LookRotation(end-a);
+            float swing=cell==from?0:Mathf.Sin(t*2*Mathf.PI)*28;
+            b.left.localRotation=Quaternion.Euler(swing,0,0);
+            b.right.localRotation=Quaternion.Euler(-swing,0,0);
+            b.selected.gameObject.SetActive(selected);
+            b.load.gameObject.SetActive(cargo>=0);
+            if(cargo>=0)
+            {
+                Change(b.load,200+cargo,()=>Item(cargo));
+                b.load.localRotation=Quaternion.Euler(0,90,0);
+            }
+        }
+
+        public Vector3 ActorPoint(int id) => actors[id].main.position;
+
+        int previewKey=-1;
+        public void Sync(float fraction,BuildingKind kind,int site,bool allowed,HashSet<int> selected,int worker)
+        {
+            var s=run.Zone;
+            foreach(var d in s.Deposits)
+                sources[d.Cell].gameObject.SetActive(d.Remaining>0 && run.Visible(d.Cell));
+            foreach(var b in s.Buildings)
+            {
+                bool show=b.Owner==FactionId.Player || run.Visible(b.Cell);
+                if(!sites.TryGetValue(b.Id,out var model))
+                {
+                    if(!show) continue;
+                    sites.Add(b.Id,model=Shape("Building",null,Point(b.Cell)));
+                }
+                model.gameObject.SetActive(show);
+                if(show)
+                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red));
+            }
+            foreach(var sec in s.Sectors) flags[sec.Id].gameObject.SetActive(run.Visible(sec.CenterCell));
+            foreach(var c in s.Civilians)
+            {
+                int item=-1;
+                for(int r=0;r<4;r++) if(c.Cargo(r)>0) { item=r; break; }
+                float t=(s.Tick%s.Rules.workerStepTicks+fraction)/s.Rules.workerStepTicks;
+                Actor(c.Id,c.Owner,c.From,c.Cell,t,0,item,c.Task!=CivilianJob.Exited,worker==c.Id);
+            }
+            foreach(var u in s.Fighters)
+            {
+                float t=1-(u.MoveTimer-fraction)/s.Rules.UnitFor(u.Kind).moveStepTicks;
+                Actor(u.Id,u.Owner,u.From,u.Cell,t,1+(int)u.Kind,-1,u.State!=UnitState.Withdrawn,selected.Contains(u.Id));
+                if(actors.TryGetValue(u.Id,out var body) && body.main.gameObject.activeSelf)
+                {
+                    float age=s.Tick+fraction-u.LastAttackTick;
+                    float lean=age<4 && !run.Peaceful?Mathf.Sin(age*Mathf.PI/4)*17f:0;
+                    body.main.localRotation=Quaternion.Euler(lean,body.main.localEulerAngles.y,0);
+                }
+            }
+            bool preview=kind!=BuildingKind.None && site>=0;
+            ghost.gameObject.SetActive(preview);
+            if(preview)
+            {
+                int key=300+(int)kind+(allowed?0:10);
+                if(key!=previewKey)
+                {
+                    Change(ghost,key,()=>Building(kind,allowed?0x50DFAA:0xE96741,true));
+                    previewKey=key;
+                }
+                ghost.position=Point(site);
+                ghost.localScale=Vector3.one*.88f;
+            }
+            int hand=run.Load<0 && !run.Peaceful?3:run.Load;
+            held.gameObject.SetActive(!preview && hand>=0);
+            if(hand>=0)
+            {
+                Change(held,200+hand,()=>Item(hand));
+                float swing=hand==3 && run.Cooldown>0?
+                    Mathf.Sin(Mathf.Clamp01((s.Rules.UnitFor(UnitKind.Melee).attackIntervalTicks-run.Cooldown+fraction)/4)*Mathf.PI):0;
+                held.localPosition=hand==0?P(.07f,-.25f,.54f):hand==3?
+                    P(.4f-.31f*swing,-.41f+.16f*swing,.66f+.31f*swing):P(.31f,-.29f,.56f);
+                held.localRotation=hand==0?Quaternion.Euler(0,65,0):hand==3?Quaternion.Euler(21+46*swing,0,-12):Quaternion.identity;
+            }
+        }
+
+        public void Dispose()
+        {
+            if(root!=null) Object.Destroy(root.gameObject);
+            if(held!=null) Object.Destroy(held.gameObject);
+            foreach(var m in owned) Object.Destroy(m);
+            Object.Destroy(mat);
+        }
+    }
+}

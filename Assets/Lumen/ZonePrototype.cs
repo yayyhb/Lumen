@@ -32,7 +32,7 @@ namespace Lumen
         Camera cam;
 
         [Serializable]
-        sealed class UiLabels
+        internal sealed class UiLabels
         {
             public string startZone = "", difficulty = "", personality = "", people = "", army = "", sectors = "";
             public string build = "", military = "", research = "", eye = "", back = "", overview = "";
@@ -47,7 +47,7 @@ namespace Lumen
         }
 
         [Serializable]
-        sealed class LocaleData
+        internal sealed class LocaleData
         {
             public string languageButton = "", title = "";
             public string[] resources = Array.Empty<string>();

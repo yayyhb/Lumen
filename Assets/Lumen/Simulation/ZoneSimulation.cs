@@ -528,8 +528,12 @@ namespace Lumen.Simulation
         }
 
         public ZoneResult ValidateBuild(FactionId actor, BuildingKind kind, int cell)
+            => ValidateSite(actor,kind,cell,false);
+
+        internal ZoneResult ValidateSite(FactionId actor, BuildingKind kind, int cell, bool peaceful)
         {
-            if (Outcome != ZoneOutcome.Ongoing) return ZoneResult.ZoneEnded;
+            if (Outcome != ZoneOutcome.Ongoing && !(peaceful && Outcome==ZoneOutcome.Victory && actor==FactionId.Player))
+                return ZoneResult.ZoneEnded;
             if (!Exists(actor) || Eliminated(actor)) return ZoneResult.WrongOwner;
             var cost = Rules.BuildingCost(kind);
             if (cost == null) return ZoneResult.Invalid;
@@ -614,9 +618,17 @@ namespace Lumen.Simulation
             return res;
         }
 
-        ZoneResult ExecuteBuild(FactionId actor, BuildingKind kind, int cell)
+        internal ZoneResult SettlementOrder(ZoneCommand cmd)
         {
-            var check = ValidateBuild(actor, kind, cell);
+            if (Outcome!=ZoneOutcome.Victory || cmd.Actor!=FactionId.Player) return ZoneResult.ZoneEnded;
+            if (cmd.Kind==ZoneCommandKind.AssignWorker) return ExecuteAssignWorker(cmd.Actor,cmd.EntityId,cmd.ResourceIndex);
+            if (cmd.Kind==ZoneCommandKind.Build) return ExecuteBuild(cmd.Actor,cmd.BuildingKind,cmd.Cell,true);
+            return ZoneResult.ZoneEnded;
+        }
+
+        ZoneResult ExecuteBuild(FactionId actor, BuildingKind kind, int cell, bool peaceful=false)
+        {
+            var check = ValidateSite(actor, kind, cell, peaceful);
             if (check != ZoneResult.Ok) return check;
 
             DebitStock(actor, Rules.BuildingCost(kind));
@@ -1214,6 +1226,8 @@ namespace Lumen.Simulation
                 if (u.State != UnitState.Active) continue;
                 RevealAround(u.Owner, u.Cell, Rules.UnitFor(u.Kind).visionRange);
             }
+
+            if (observerCell >= 0) RevealAround(FactionId.Player, observerCell, Rules.buildingVision);
 
             // Readable warning event when enemy combat units first enter player vision.
             if (!EnemySightingAlerted)

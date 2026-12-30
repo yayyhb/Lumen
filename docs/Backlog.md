@@ -18,11 +18,18 @@
 
 [Entscheidung 011](decisions/011-PC1-Flusstal.md) · [Prüfbericht](test-reports/PC-1.md)
 
+### PC-2 · Steinzeitsiedlung im Flusstal (zur Abnahme)
+
+- [x] [D01, D02 und D14 für PC-2](decisions/012-PC2-Flusstal.md) festhalten. Militärische Niederlage, Tod ohne Erben und Sieg getrennt behandeln.
+- [x] [Spielszene](../Assets/Scenes/ValleyFrontPC2.unity) mit Ego-Steuerung, Sichtprüfung, Bauvorschau, Bewohneraufträgen, Versorgung der Werkstatt, Forschung und Ausbildung.
+- [x] Nahkampf des Anführers, Gegenangriffe, Einzel- und Gruppenbefehle, vier Formationen und aktive KI.
+- [x] Eigene Sicherungen, Fokuswechsel, Sieg, militärische Niederlage und Rückkehr zur Zonenauswahl automatisiert prüfen.
+- [ ] Bedienung, Übersicht im Gefecht und Spieltempo durch den Auftraggeber prüfen. [Prüfbericht](test-reports/PC-2.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |
 |---|---|---|
-| PC-2 | Siedlungsbau, Wirtschaft, Kampf und Gruppenbefehle aus Augenhöhe | D01 bei militärischer Niederlage, D02, D14 |
 | PC-3 | Profil, 3D-Charakter, historische Besetzung und persönliche Partnerwahl | D16, D17 und D18 |
 | PC-4 | Tatsächliche Erbfolge, Zonen-Neustart und Niltal | D01, D04 und D17 einschließlich junger Erben |
 | PC-5 | Koop mit getrennten Führungspersonen und Fortschritt | D06 beim Tod eines Anführers |
@@ -49,7 +56,7 @@ Die folgenden Einträge M0 bis M6 dokumentieren frühere Anforderungen und Tests
 - [x] Baukosten und Bestände über 4.000 Takte prüfen. Auswahl, Augenhöhe und Platzierung im Playmode prüfen. Siehe [Prüfbericht](test-reports/M1.md).
 - [x] Konkurrierende Reservierungen, Bevölkerungsgrenze, zwei parallele Simulationsinstanzen, virtuelle Gesten, Sprachwechsel und Bauhinweise in drei Querformaten prüfen.
 - [ ] Transportabbruch vor und nach Abholung prüfen, sobald Abbrechen unterstützt wird.
-- [ ] D02 anhand des Testmodells bewerten. Die frühere Kamerafrage D07 ist durch Entscheidung 010 geklärt.
+- [x] D02 für den Steinzeitversuch in Entscheidung 012 geklärt. Die frühere Kamerafrage D07 ist durch Entscheidung 010 geklärt.
 - [ ] DE/EN-Anzeige, Kameragesten, Bauauswahl und Lesbarkeit auf Telefon und Tablet prüfen.
 - [x] M0 und M1 vom Auftraggeber bestätigt (29.12.2026); D03 in [ADR 005](decisions/005-Combat-Territory.md) festgelegt.
 

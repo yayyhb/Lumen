@@ -35,7 +35,7 @@ namespace Lumen
             return obj.transform;
         }
 
-        static void Beam(Model m,Vector3 a,Vector3 b,float radius,int color,bool cut=false)
+        internal static void Beam(Model m,Vector3 a,Vector3 b,float radius,int color,bool cut=false)
         {
             Vector3 axis=(b-a).normalized;
             Vector3 u=Vector3.Cross(axis,Math.Abs(axis.y)>.95f?Vector3.right:Vector3.up).normalized*radius;
@@ -52,7 +52,7 @@ namespace Lumen
             }
         }
 
-        static void Oval(Model m,float x,float y,float z,float w,float d,int color,int sides=14)
+        internal static void Oval(Model m,float x,float y,float z,float w,float d,int color,int sides=14)
         {
             var c=P(x,y,z);
             var last=c+P(0,0,d);
@@ -65,7 +65,7 @@ namespace Lumen
             }
         }
 
-        static void Bush(Model m,float x,float y,float z,float r,int col)
+        internal static void Bush(Model m,float x,float y,float z,float r,int col)
         {
             m.Drum(x,y,z,r*.38f,r,r*.49f,col,7);
             m.Drum(x,y+r*.49f,z,r,r*.59f,r*.72f,col,7);
@@ -215,7 +215,7 @@ namespace Lumen
             m.Box(-3.7f,1.7f,5.85f,.11f,.42f,.03f,Linen,0,35);
         }
 
-        static Model Log(float length,float r)
+        internal static Model Log(float length,float r)
         {
             var m=new Model();
             Beam(m,P(0,0,-length*.5f),P(0,0,length*.5f),r,Bark,true);

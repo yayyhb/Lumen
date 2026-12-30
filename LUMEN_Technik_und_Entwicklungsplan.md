@@ -111,7 +111,7 @@ Windows-Start und Offline-Spiel ohne Store-Verbindung prüfen. Steam ist das ang
 
 ## 10. Entwicklungsfahrplan
 
-Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollziehbar. M6 wurde abgenommen. M7 ist ein angehaltener Raumfahrtversuch mit eigener Speicherdatei. PC-1 wurde beauftragt. Die nachfolgenden Schritte sind Vorschläge und beginnen jeweils erst nach Freigabe. Die Kennungen halten bisherige Prüfberichte eindeutig.
+Die früheren Schritte M0 bis M6 bleiben im [Backlog](docs/Backlog.md) nachvollziehbar. M6 wurde abgenommen. M7 ist ein angehaltener Raumfahrtversuch mit eigener Speicherdatei. PC-1 und [PC-2](docs/decisions/012-PC2-Flusstal.md) sind getrennte Windows-Versuche. Die nachfolgenden Schritte sind Vorschläge und beginnen jeweils erst nach Freigabe. Die Kennungen halten bisherige Prüfberichte eindeutig.
 
 | Schritt | Umfang | Überprüfbare Abnahme |
 |---|---|---|

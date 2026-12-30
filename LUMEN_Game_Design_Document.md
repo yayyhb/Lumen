@@ -84,6 +84,7 @@ FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressource
 
 ## 4. Bevölkerung und Wirtschaft
 ### 4.1 Bevölkerung (FEST)
+- Im Steinzeit-Prototyp starten beide Seiten mit je drei Bewohnern. Jede neu gebaute Hütte bringt zwei weitere. Die Obergrenze ist zehn. Eine Hütte setzt Platz für beide voraus. Verluste werden nicht kostenlos aufgefüllt.
 - Alle Figuren einzeln auswählbar: Bewohnerstatus und Funktion verständlich anzeigen; Kampfeinheiten ebenfalls. Bewohner erledigen Arbeitsabläufe eigenständig und der Spieler kann Aufgaben zuweisen.
 - Wohngebäude ermöglichen den Zuzug weiterer Expanders. Der Familienweg des Anführers ist davon getrennt. Ein Hausbau darf weder einen Erben erzeugen noch ein Familienmitglied verdoppeln. Eigenständige Familiengründung der übrigen Bevölkerung ist OFFEN.
 - Arbeitsplätze mit Kapazität, Priorität und Anforderungen. Verfügbare Figuren übernehmen passende Aufgaben; keine zwingende manuelle Zuweisung. Bei Wegfall des Arbeitsplatzes Rückkehr in Pool.
@@ -127,6 +128,8 @@ FEST: Hybrid. Historisch erforderliche Schlüsseltechnologien, frei wählbare Sc
 - Keine vollständige Selbstentwicklung aller Technologien im ersten Prototyp. Datenmodell genügt, dann kuratieren.
 
 ## 7. Militär
+**PC-2 · FEST** Der Anführer kämpft selbst im Nahkampf und kann gleichzeitig Truppen führen. Er trifft mit einem gezielten Linksklick. Als Testwert gilt eine Sekunde zwischen Schlägen. [Entscheidung 012](docs/decisions/012-PC2-Flusstal.md) beschreibt die Grenzen des Versuchs.
+
 FEST: taktisch anspruchsvoll, entschleunigt, mit wachsender Komplexität; keine Versorgung.
 - Zielgerichtete, ruhige Angriffs- und Bewegungsanimationen. Richtwert ein Angriff pro Sekunde je Kämpfer, konfigurierbarer Testwert, nach Animation/Spieltest anpassen. Simulationsangriff nicht an tatsächliche Bildwiederholrate binden. Klarer Windup/Hit/Recovery, keine unnötigen Hektiksprünge.
 - Gegnerisch geführte Einheiten greifen aktiv an. Kampfeinheiten einzeln oder in Gruppen auswählbar; Formation zentral. Vorschlagsformationen Linie, Keil, Block, defensiv; genaue Vor-/Nachteile datengetrieben und getestet. Befehle: Bewegen, Angreifen, Position verteidigen, Rückzug, Formation wählen. Formation an Engstellen kollisionsarm auflösen/wiederherstellen; Einzelbefehl löst Zugehörigkeit kontrolliert.
@@ -162,10 +165,11 @@ Der Erbe ist eine eigenständige Person in der Siedlung. Bei der Übergabe über
 | Anführer stirbt mit Erben | Spieler übernimmt den Erben sofort in derselben Zone. Wirtschaft, Gebäude, Forschung und laufende Aufträge bleiben erhalten. |
 | Der Nachfolger regiert in derselben Epoche | Er kann erneut einen Partner wählen und selbst einen Erben bekommen. Mehrere Generationen pro Epoche sind möglich. |
 | Anführer stirbt ohne Erben | Nur die aktuelle Zone neu beginnen. Bereits abgeschlossene Zonen, frühere Epochen und deren Vermächtnisse bleiben erhalten. |
+| Fraktion militärisch besiegt, Anführer lebt | Niederlage speichern und zur Zonenauswahl zurückkehren. |
 | Alle Pflichtsiege und Technologien vorhanden, Erbe fehlt | In der aktuellen Epoche weiterspielen und die Nachfolge sichern. |
 | Vollständige Voraussetzungen und bestätigter Epochenwechsel | Der bisherige Erbe regiert in der neuen Epoche. Für den nächsten Übergang braucht er einen eigenen Erben. |
 
-**OFFEN** · Entwicklungsstufen und Übernahme bei einem noch jungen Erben, mehrere Kinder und Auswahl, Rolle des bisherigen Anführers bei regulärer Übergabe, möglicher Volkswechsel nach einem Neustart, Tod im Koop sowie gleichzeitige militärische Niederlage und Nachfolge. Ein Erbe hebt die militärische Niederlage seiner Fraktion nicht auf. Die genaue Behandlung eines reinen militärischen Verlusts ohne Tod ist getrennt zu klären.
+**OFFEN** · Entwicklungsstufen und Übernahme bei einem noch jungen Erben, mehrere Kinder und Auswahl, Rolle des bisherigen Anführers bei regulärer Übergabe, möglicher Volkswechsel nach einem Neustart, Tod im Koop sowie gleichzeitige militärische Niederlage und Nachfolge. Ein Erbe hebt die militärische Niederlage seiner Fraktion nicht auf.
 
 ### 9.4 Flux (FEST)
 Im regulären Solo- und Koop-Spiel entfallen Flux-Siegprämien, Zeitreisen, Upgrades und die dazugehörigen Anzeigen. Es gibt keine Flux-Zahlung für die Nachfolge. Die M3-Mechanik bleibt als technische Vorarbeit für das Endgame erhalten. Zeitpunkt, Funktion und Kosten dort sind OFFEN. Kein käuflicher oder durch Werbung verdienter Flux und keine Zeitreise im PvP.
@@ -241,8 +245,8 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 ## 18. Entscheidungen und offene Fragen
 | ID | Entscheidung | Spätestens |
 |---|---|---|
-| D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Reine militärische Niederlage, Volkswahl und Wiederanlauf nach Sieg offen | vor Neustartlogik |
-| D02 | Wohnraum, Bevölkerungsgrenzen, Ersatz bei Verlust und mögliche Familien anderer Bewohner | vor Bevölkerungsumbau |
+| D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Bei militärischer Niederlage mit lebendem Anführer Ergebnis behalten und zur Zonenauswahl. Volkswahl und Nachfolge bei gleichzeitiger Niederlage bleiben offen | vor PC-4 |
+| D02 | Steinzeit-Prototyp mit 3 Bewohnern, 2 je neuem Haus, maximal 10 ohne kostenlosen Ersatz. Familien anderer Bewohner und spätere Epochen offen | vor weiterer Bevölkerungsplanung |
 | D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
 | D04 | Übergabe und Reserve gemäß ADR 007. Kein regulärer Flux-Rücksprung | vor Anpassung an Neustarts prüfen |
 | D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |
@@ -254,7 +258,7 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | D11 | Slogan (bewusst offen, nicht selbst erfinden) | falls Auftraggeber ihn festlegt |
 | D12 | Historische Epochengrenzen/Karten/Biografien und Fiktion | Content-Produktion |
 | D13 | Automatisches Sichern und Anhalten im Offline-Hintergrund | Windows-Fokuswechsel testen |
-| D14 | Detailwerte für Kampf, Forschungsgraph, Balance und visuelle Prioritäten | kontinuierliche Tests |
+| D14 | PC-2 mit eigenem Nahkampf und Truppenbefehlen, vorläufig eine Sekunde zwischen Schlägen. Detailwerte, Forschungsgraph, Balance und visuelle Prioritäten weiter testen | kontinuierliche Tests |
 | D15 | genaue Freies-Spiel-/Sandbox-Regeln und Generator-Qualitätskriterien | spätere Modusproduktion |
 | D16 | Profilumfang, Lernfortschritt und Fähigkeiten durch eigenes Handeln | vor Profil- und Fähigkeitssystem |
 | D17 | Partneraufgaben, Ehe, Kinderzahl, Nachfolgerwahl, Entwicklungsstufen, natürlicher Tod und alter Herrscher | vor Familiensimulation |
