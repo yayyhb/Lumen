@@ -2,16 +2,16 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand PC-16** · PC-15 ist abgenommen. Neue Solo-Partien beginnen in einem erzeugten Flusstal. Die Raumfahrtetappe M7 ruht.
+**Stand PC-17** · In neu angelegten Solo-Flusstälern markieren Grenzsteine das eigene Land. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-**Planung PC-15 bis PC-25** · [Welt, Grenzen und Epochen](docs/decisions/027-Welt-und-Epochen.md) · [Vorgeschlagene Reihenfolge und Abnahme](docs/Backlog.md#anschließende-etappen). Pioniere und Militärtürme erweitern das Land. Für den Zonensieg ist jedes gegnerische Gebäude einzeln einzunehmen. Nur eigene Arbeit bringt der Führungsperson Erfahrung. Pro Level gibt es einen Punkt zur sofortigen Freischaltung einer verfügbaren Technologie. Das Wissen bleibt beim Volk. Sättigung, Durst, Wärme und Umgebungsästhetik bestimmen die Zufriedenheit jeder Figur. Bei akutem Mangel versorgen sich Bewohner vor der Arbeit. Lebensbalken erscheinen bei Mouseover oder Auswahl per Mausklick. Wird ein sichtbarer verbündeter Soldat getroffen, erscheint sein Lebensbalken automatisch. Expanders übernehmen den automatischen Warentransport. Nach der Bronzezeit folgen Eisenzeit, Antike und Mittelalter. Ab der Bronzezeit im Niltal legen die Bewohner am Bauernhof Felder an und kochen aus Getreide und Wasser Brei. Expanders wählen dafür den besser erreichbaren Weg zum Ufer oder Brunnen. Erst im Mittelalter liefern Windmühle, Brunnen und Holzlager die Zutaten für die Bäckerei. Die Etappen ab PC-17 sind noch nicht spielbar.
+**Planung PC-15 bis PC-25** · [Welt, Grenzen und Epochen](docs/decisions/027-Welt-und-Epochen.md) · [Vorgeschlagene Reihenfolge und Abnahme](docs/Backlog.md#anschließende-etappen). Pioniere und Militärtürme erweitern das Land. Für den Zonensieg ist jedes gegnerische Gebäude einzeln einzunehmen. Nur eigene Arbeit bringt der Führungsperson Erfahrung. Pro Level gibt es einen Punkt zur sofortigen Freischaltung einer verfügbaren Technologie. Das Wissen bleibt beim Volk. Sättigung, Durst, Wärme und Umgebungsästhetik bestimmen die Zufriedenheit jeder Figur. Bei akutem Mangel versorgen sich Bewohner vor der Arbeit. Lebensbalken erscheinen bei Mouseover oder Auswahl per Mausklick. Wird ein sichtbarer verbündeter Soldat getroffen, erscheint sein Lebensbalken automatisch. Expanders übernehmen den automatischen Warentransport. Nach der Bronzezeit folgen Eisenzeit, Antike und Mittelalter. Ab der Bronzezeit im Niltal legen die Bewohner am Bauernhof Felder an und kochen aus Getreide und Wasser Brei. Expanders wählen dafür den besser erreichbaren Weg zum Ufer oder Brunnen. Erst im Mittelalter liefern Windmühle, Brunnen und Holzlager die Zutaten für die Bäckerei. Die Etappen ab PC-18 sind noch nicht spielbar.
 
-## PC-16 ausprobieren
+## PC-17 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC16.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-16 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC16/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-15. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die neuen Karten noch nicht.
+Das lokale Testpaket `Builds/LUMEN-PC17.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-17 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC17/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-16. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die neuen Karten noch nicht.
 
 **Bisherige Partie behalten** · Beim Programmstart lädt Platz 1 wie bisher. Im Dorf mit **Tab** die Übersicht öffnen. Unten mit **− / +** den Zielplatz auswählen und auf **Lade Platz 2** klicken. Ist er leer, erscheint die Zonenauswahl. Eine vorhandene Kampagne wird beim Wechsel gespeichert. Um nach einem Programmstart die zweite Partie fortzusetzen, erneut Platz 2 laden. Auch in der Zonenauswahl ist der Wechsel möglich.
 
@@ -19,9 +19,11 @@ Das lokale Testpaket `Builds/LUMEN-PC16.zip` vollständig entpacken und `LUMEN.e
 
 **F8** wechselt im freien Spiel zwischen hohen und niedrigen Naturdetails. Vergleiche die Wiese am Lager, das Unterholz zwischen den Baumgruppen und die Kiesel am Ufer. Der Wechsel betrifft nur die Darstellung und gilt für diese Sitzung. Beim nächsten Programmstart ist wieder die hohe Stufe aktiv.
 
-**Rundgang** · Suche das Lager und folge der Brückenanzeige ans Ufer. Der Fischgrund kann links oder rechts der Brücke liegen. Für den Fang brauchst du das Gebiet, zum Beispiel über einen fertiggestellten Zivilposten. Trage den Fisch zum Lager und gib ihn mit **E** ab. Gebäude bleiben geschlossen.
+**Grenzen** · Für PC-17 eine neue Solo-Partie auf einem freien Platz beginnen. Vorhandene Partien behalten ihre Sektorregeln. Mit **U** die Grenzlinie einblenden. Im eigenen Gebiet bis an die Grenze gehen und nach außen blicken. Eine goldene Markierung zeigt das erste Zielfeld. **X** beauftragt einen Abschnitt von 3 m, **Y** bis zu sechs in Blickrichtung. Der Pionier holt jeden Stein im Lager. Am Ziel mit gedrücktem **E** mithelfen. Das Dorfmenü **N** zeigt die Tätigkeit.
 
-[Prüfbericht PC-16](docs/test-reports/PC-16.md) · [Prüfbericht PC-15](docs/test-reports/PC-15.md)
+**Außenposten** · Der fertige Zivilposten halbiert im Umkreis von 18 m die Arbeitszeit von vier auf zwei Sekunden pro Stein. Ein fertiger Militärturm erschließt angeschlossenes neutrales Land bis 24 m. Breite Flüsse sind nur über Brücken passierbar. Für den Fischfang das Vorkommen ins eigene Gebiet bringen. Auf älteren Karten gilt weiter die Freischaltung des Sektors beim Abschluss des Außenpostens.
+
+[Prüfbericht PC-17](docs/test-reports/PC-17.md) · [Prüfbericht PC-16](docs/test-reports/PC-16.md) · [Prüfbericht PC-15](docs/test-reports/PC-15.md)
 
 ### Nahrung beschaffen
 

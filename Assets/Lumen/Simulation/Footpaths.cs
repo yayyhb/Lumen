@@ -60,7 +60,7 @@ namespace Lumen.Simulation
                     if(a*a+b*b>160*160 || map.OnRiver(v/Samples)) continue;
                     int i=v*Width+u;
                     int cell=Cell(i);
-                    if(zone.Sectors[zone.SectorAt(cell)].Owner!=FactionId.Player ||
+                    if(zone.OwnerAt(cell)!=FactionId.Player ||
                        (zone.IsLandPlot(cell) && !zone.IsPlotFree(cell))) continue;
                     wear[i]=Road;
                     changed[Cell(i)]=true;

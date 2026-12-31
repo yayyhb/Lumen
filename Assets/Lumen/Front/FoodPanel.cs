@@ -20,7 +20,7 @@ namespace Lumen
                 int rank=4;
                 if(sight==VisibilityState.Visible)
                 {
-                    var owner=Zone.Sectors[d.SectorId].Owner;
+                    var owner=Zone.OwnerAt(d.Cell);
                     rank=owner==Own?(d.Remaining==0?2:d.ReservedByWorkerId==-1?0:1):owner==FactionId.None?3:5;
                 }
                 float range=(Point(d.Cell)-FrontView.Feet(World)).sqrMagnitude;
@@ -38,7 +38,7 @@ namespace Lumen
             var d=Zone.DepositAt(cell);
             var area=Zone.Sectors[d.SectorId];
             if(area.PendingOutpost?.Owner==Own) return T("Außenposten im Bau","Outpost under construction");
-            if(area.Owner!=Own) return area.Owner==FactionId.None?T("Neutral","Neutral"):T("Gegner","Enemy");
+            if(Zone.OwnerAt(cell)!=Own) return Zone.OwnerAt(cell)==FactionId.None?T("Neutral","Neutral"):T("Gegner","Enemy");
             if(d.Remaining==0)
             {
                 int left=(Zone.DayTicks-(Zone.Tick-d.LastHarvest)+rules.tickHz-1)/rules.tickHz;

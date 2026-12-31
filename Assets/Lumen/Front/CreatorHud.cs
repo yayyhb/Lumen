@@ -113,7 +113,7 @@ namespace Lumen
                 Say(T("Kartenwert von 1 bis 999999999 eingeben.","Enter a map number from 1 to 999999999."));
                 return;
             }
-            var run=World.Ended || World.Peaceful?World.Next(level,profile,seed,key):new FrontRun(rules,level,profile,seed,key);
+            var run=World.Ended || World.Peaceful?World.Next(level,profile,seed,key,borders:key!=0):new FrontRun(rules,level,profile,seed,key,borders:key!=0);
             run.CreatePeople(draft);
             float yaw=rules.RiverCrossing?0:32;
             if(!Write(run,yaw,9)) return;

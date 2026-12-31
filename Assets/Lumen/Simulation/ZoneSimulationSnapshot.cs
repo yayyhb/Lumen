@@ -105,6 +105,9 @@ namespace Lumen.Simulation
         public int constructionVersion,foodVersion;
         public int difficulty;
         public int enemyPersonality;
+        public int borderVersion;
+        public string land;
+        public PioneerOrder[] pioneers;
         public int valleyVersion,valleyKey,valleyAttempt;
         public string seedHex = "000000000000002A";
         public string rngStateHex = "000000000000002A";
@@ -259,6 +262,8 @@ namespace Lumen.Simulation
                 foodVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
+                borderVersion=Borders?1:0,land=Borders?Convert.ToBase64String(land):null,
+                pioneers=Borders?Array.ConvertAll(orders,o=>o.Copy()):null,
                 valleyVersion=Valley.Key==0?0:ValleyLayout.Version,valleyKey=Valley.Key,valleyAttempt=Valley.Attempt,
                 seedHex = Seed.ToString("X16"),
                 rngStateHex = rng.State.ToString("X16"),
@@ -297,11 +302,12 @@ namespace Lumen.Simulation
                    b.hutState!=0 || b.hutWork!=0))))
                 throw new ArgumentException("Unexpected river households");
 
+            if((uint)dto.borderVersion>1 || !rules.RiverCrossing && dto.borderVersion!=0) throw new ArgumentException("Unknown border version");
             if(dto.valleyVersion!=(dto.valleyKey==0?0:ValleyLayout.Version)) throw new ArgumentException("Unknown valley version");
             ulong seed = ParseHex(dto.seedHex);
             ulong rngState = ParseHex(dto.rngStateHex);
             var sim = new ZoneSimulation(rules, (DifficultyLevel)dto.difficulty, (AiPersonality)dto.enemyPersonality, seed,
-                players, enemies,dto.valleyKey,dto.valleyAttempt);
+                players, enemies,dto.valleyKey,dto.valleyAttempt,dto.borderVersion==1);
 
             sim.rng = new DeterministicRng(rngState);
             sim.Tick = dto.tick;
@@ -435,6 +441,7 @@ namespace Lumen.Simulation
             {
                 sim.Trails.Load(dto.trailGrid);
                 sim.RestoreHouseholds(dto.householdVersion,leaderCell);
+                sim.LoadBorders(dto);
                 sim.ValidateConstruction(dto.constructionVersion);
                 sim.RestoreFood(dto.foodVersion);
                 foreach(var c in sim.civilians)
@@ -531,7 +538,7 @@ namespace Lumen.Simulation
                 int currentSum = 0;
                 foreach (var dep in deposits.Values)
                 {
-                    if (dep.ResourceIndex == r && sectors[dep.SectorId].Owner == FactionId.Player)
+                    if (dep.ResourceIndex == r && OwnerAt(dep.Cell) == FactionId.Player)
                     {
                         ownedDeps.Add(dep);
                         currentSum += dep.Remaining;

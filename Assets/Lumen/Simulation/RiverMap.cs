@@ -69,13 +69,13 @@ namespace Lumen.Simulation
                         if((dx==0 && dz==0) || (uint)(x+dx)>=Width || (uint)(z+dz)>=map.Rows) continue;
                         int next=Id(x+dx,z+dz);
                         if(!map.Path(next)) continue;
-                        if(local && zone.Sectors[zone.SectorAt(next)].Owner!=owner) continue;
+                        if(local && zone.OwnerAt(next)!=owner) continue;
                         bool diagonal=dx!=0 && dz!=0;
                         if(diagonal)
                         {
                             if(map.OnRiver(z) || map.OnRiver(z+dz)) continue;
                             int flank=x%2==1?Id(x,z+dz):Id(x+dx,z);
-                            if(local && zone.Sectors[zone.SectorAt(flank)].Owner!=owner) continue;
+                            if(local && zone.OwnerAt(flank)!=owner) continue;
                             if(zone.VisibilityAt(owner,flank)!=VisibilityState.Visible || !zone.IsPlotFree(flank)) continue;
                         }
                         int discount=0;

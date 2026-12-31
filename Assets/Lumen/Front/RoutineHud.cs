@@ -25,6 +25,7 @@ namespace Lumen
             }
             switch(c.Task)
             {
+                case CivilianJob.Pioneer: return c.Cargo(1)==0?T("Holt Grenzstein","Fetching border stone"):T("Setzt Grenzstein","Placing border stone");
                 case CivilianJob.FetchMaterials: return T("Holt Baumaterial","Fetching building materials");
                 case CivilianJob.SupplySite: return T("Liefert zur Baustelle","Delivering to the site");
                 case CivilianJob.BuildSite: return Zone.BuilderPresent(Zone.BuildingById(c.TargetBuildingId))?

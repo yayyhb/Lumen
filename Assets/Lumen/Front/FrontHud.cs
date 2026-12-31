@@ -73,7 +73,7 @@ namespace Lumen
                 if(area.PendingOutpost?.Owner==Own)
                     return T("Sektor ","Sector ")+(area.Id+1)+T(" ist reserviert. Zuerst den Außenposten fertigstellen.",
                         " is reserved. Finish the outpost first.");
-                if(Zone.Trails!=null && check==ZoneResult.Ok && area.Owner==FactionId.None)
+                if(!Zone.Borders && Zone.Trails!=null && check==ZoneResult.Ok && area.Owner==FactionId.None)
                     return L.buildings[(int)preview]+T("   /   Linksklick reserviert Sektor ","   /   Click to reserve sector ")+
                         (area.Id+1)+T("   ·   Rechts abbrechen","   ·   Right click to cancel");
                 return L.buildings[(int)preview]+"    /    "+(check==ZoneResult.Ok?
@@ -168,7 +168,7 @@ namespace Lumen
             Box(24,22,348,86,Ink);
             var sector=Zone.Sectors[Zone.SectorAt(World.Cell)];
             string owner=sector.PendingOutpost?.Owner==Own?T("Reserviert","Reserved"):
-                sector.Owner==Own?T("Eigen","Own"):sector.Owner==FactionId.None?"Neutral":T("Gegner","Enemy");
+                Zone.OwnerAt(World.Cell)==Own?T("Eigen","Own"):Zone.OwnerAt(World.Cell)==FactionId.None?"Neutral":T("Gegner","Enemy");
             Text(42,32,310,25,"L U M E N    /    "+compass[Mathf.RoundToInt(heading/45)%8]+"   "+Mathf.RoundToInt(heading)+"°     /     "+(sector.Id+1)+"   "+owner,15,Mint,true);
             Text(42,62,318,30,Goal(),18,Paper,true);
             if(characterMode) FamilyHint();
@@ -191,6 +191,7 @@ namespace Lumen
                 string path=wear==Footpaths.Road?T("Erdweg","Dirt road"):wear>=Footpaths.PathThreshold?
                     T("Trampelpfad","Footpath"):wear>0?T("Spuren","Tracks"):T("Wiese","Meadow");
                 Box(center-171,80,342,32,Ink);
+                if(Zone.Borders) BorderHint(center);
                 Text(center-168,83,336,25,roadMode?T("P   Straßenbau beenden","P   Exit road mode"):
                     path+T("     P   Straßenbau","     P   Roads"),15,Amber);
                 Box(24,World.Peaceful?202:269,348,36,Ink);

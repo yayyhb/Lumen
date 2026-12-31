@@ -495,7 +495,7 @@ namespace Lumen
             int before=Zone.Tick,hp=World.Health,previousItem=World.GatherItem;
             int firstEvent=Zone.Events.Count;
             int assist=!PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
-                k?.eKey.isPressed==true && !left && !right?AimedSite()?.Id ?? -1:-1;
+                k?.eKey.isPressed==true && !left && !right?(World.CanHelpPioneer?-2:AimedSite()?.Id ?? -1):-1;
             if(allianceMode) MoveAlliance(x,z);
             else accumulator+=dt;
             while(!allianceMode && accumulator>=rules.TickDuration && !World.Ended)
@@ -547,6 +547,21 @@ namespace Lumen
             if(resolved || before/150!=Zone.Tick/150) SaveGame();
             bool use=Press(Key.E),all=Press(Key.Q),defend=Press(Key.H),retreat=Press(Key.R),gather=Press(Key.Space);
             if(PanelOpen || skipLook>0) return;
+            if(Zone.Borders)
+            {
+                if(Press(Key.U)) view.HighlightBorders=!view.HighlightBorders;
+                view.MarkedCell=World.FirstNeutral(FrontierDirection);
+                if(view.HighlightBorders && preview==BuildingKind.None && !roadMode)
+                {
+                    bool single=Press(Key.X);
+                    if(single || Press(Key.Y))
+                    {
+                        if(Report(Zone.SendPioneer(Own,view.MarkedCell,FrontierDirection,single?1:6))) SaveGame();
+                        return;
+                    }
+                }
+                if(use && World.CanHelpPioneer) return;
+            }
             if(Zone.Trails!=null && Press(Key.P))
             {
                 preview=BuildingKind.None;

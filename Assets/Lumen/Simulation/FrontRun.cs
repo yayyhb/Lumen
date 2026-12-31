@@ -60,11 +60,11 @@ namespace Lumen.Simulation
         public DifficultyLevel LastDifficulty {get; private set;}
         public AiPersonality LastProfile {get; private set;}
 
-        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42,int valleyKey=0,int valleyAttempt=0)
+        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42,int valleyKey=0,int valleyAttempt=0,bool borders=false)
         {
             if(!Ended && !Peaceful) throw new InvalidOperationException("Match still active");
             if(Health==0) { level=Zone.Difficulty; profile=Zone.EnemyPersonality; }
-            var next=new FrontRun(Zone.Rules,level,profile,seed,valleyKey,valleyAttempt)
+            var next=new FrontRun(Zone.Rules,level,profile,seed,valleyKey,valleyAttempt,borders)
             {
                 Defeats=Defeats,LastDefeatTick=LastDefeatTick,LastDifficulty=LastDifficulty,LastProfile=LastProfile
             };
@@ -81,10 +81,10 @@ namespace Lumen.Simulation
         public bool Visible(int cell) => (uint)cell<Zone.MapCells &&
             Zone.VisibilityAt(Player,cell)==VisibilityState.Visible;
 
-        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42,int valleyKey=0,int valleyAttempt=0)
+        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42,int valleyKey=0,int valleyAttempt=0,bool borders=false)
         {
             if((uint)difficulty>3 || (uint)personality>3) throw new ArgumentOutOfRangeException();
-            Zone=new ZoneSimulation(rules,difficulty,personality,seed,valleyKey:valleyKey,valleyAttempt:valleyAttempt);
+            Zone=new ZoneSimulation(rules,difficulty,personality,seed,valleyKey:valleyKey,valleyAttempt:valleyAttempt,borders:borders);
             Zone.EnableNileSources();
             carrier=new CivilianEntity(Founder,Player,0,Camp.Stock.Length);
             ai=new ZoneAiController(FactionId.Enemy,personality);
@@ -276,7 +276,7 @@ namespace Lumen.Simulation
             if(!InGatherRange(cell) || !Visible(cell)) return ZoneResult.BadSite;
             var d=Zone.DepositAt(cell);
             if(d==null || d.Remaining<1) return ZoneResult.Invalid;
-            if(Zone.Sectors[d.SectorId].Owner!=Player) return ZoneResult.WrongTerritory;
+            if(Zone.OwnerAt(d.Cell)!=Player) return ZoneResult.WrongTerritory;
             if(Camp.Stock[d.ResourceIndex]+Camp.Incoming[d.ResourceIndex]>=Zone.CapacityOf(Player))
                 return ZoneResult.Limit;
             return d.ReservedByWorkerId!=-1 || carrier.Task!=CivilianJob.Idle?ZoneResult.Occupied:ZoneResult.Ok;
@@ -331,7 +331,7 @@ namespace Lumen.Simulation
             if(Gathering>=0)
             {
                 var d=Zone.DepositAt(Gathering);
-                if(!InGatherRange(Gathering) || Zone.Sectors[d.SectorId].Owner!=Player) CancelGather();
+                if(!InGatherRange(Gathering) || Zone.OwnerAt(d.Cell)!=Player) CancelGather();
                 else if(--carrier.Timer==0)
                 {
                     Zone.TakeResource(carrier,d,Zone.Tick+1);
@@ -339,7 +339,7 @@ namespace Lumen.Simulation
                     Camp.Research.RecordPracticalDiscovery("gather");
                 }
             }
-            HelpingSite=helpSite>0 && CheckHelp(helpSite)==ZoneResult.Ok?helpSite:-1;
+            HelpingSite=helpSite==-2 && CanHelpPioneer?-2:helpSite>0 && CheckHelp(helpSite)==ZoneResult.Ok?helpSite:-1;
             if(Peaceful) Zone.AdvancePeacefulSettlement(HelpingSite);
             else
             {

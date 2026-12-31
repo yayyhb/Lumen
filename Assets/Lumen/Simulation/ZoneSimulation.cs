@@ -4,7 +4,7 @@ using Lumen.Progression;
 
 namespace Lumen.Simulation
 {
-    public enum CivilianJob { Idle, Out, Gather, Deliver, Collect, Supply, Craft, Return, Fleeing, Exited, FetchMaterials, SupplySite, BuildSite }
+    public enum CivilianJob { Idle, Out, Gather, Deliver, Collect, Supply, Craft, Return, Fleeing, Exited, FetchMaterials, SupplySite, BuildSite, Pioneer }
     public enum UnitOrder { Idle, Move, Attack, Defend, Retreat }
     public enum UnitState { Active, Retreating, Surrendered, Withdrawn }
     public enum CombatPhase { Ready, Windup, Recovery }
@@ -288,7 +288,7 @@ namespace Lumen.Simulation
         public IReadOnlyList<ZoneEvent> Events => events;
 
         public ZoneSimulation(ZoneRules rules, DifficultyLevel difficulty, AiPersonality enemyPersonality, ulong seed = 42UL,
-            int players = 1, int enemies = 1,int valleyKey=0,int valleyAttempt=0)
+            int players = 1, int enemies = 1,int valleyKey=0,int valleyAttempt=0,bool borders=false)
         {
             if (players < 1 || players > 4 || enemies < 1 || enemies > 4)
                 throw new ArgumentOutOfRangeException("Team size");
@@ -325,6 +325,7 @@ namespace Lumen.Simulation
                 Trails=new Footpaths(Valley);
                 sectors=new SectorState[12];
                 SetupRiver();
+                if(borders) InitBorders();
                 RecomputeVisibility();
                 return;
             }
@@ -593,9 +594,14 @@ namespace Lumen.Simulation
 
             int secId = SectorAt(cell);
             var secOwner = sectors[secId].Owner;
-            if (sectors[secId].PendingOutpost!=null) return ZoneResult.Occupied;
+            if (!Borders && sectors[secId].PendingOutpost!=null) return ZoneResult.Occupied;
 
-            if (kind == BuildingKind.CivilOutpost)
+            if(Borders)
+            {
+                bool tower=kind==BuildingKind.MilitaryOutpost;
+                if(OwnerAt(cell)!=actor && !(tower && Claimable(actor,cell))) return ZoneResult.WrongTerritory;
+            }
+            else if (kind == BuildingKind.CivilOutpost)
             {
                 if (secOwner != FactionId.None || !IsAdjacentToOwnedSector(actor, secId))
                     return ZoneResult.WrongTerritory;
@@ -687,7 +693,7 @@ namespace Lumen.Simulation
             if (Trails!=null && UsesConstruction(kind))
             {
                 ReserveSite(b);
-                if(b.IsOutpost)
+                if(!Borders && b.IsOutpost)
                 {
                     var frontier=sectors[b.SectorId];
                     if(frontier.Owner==FactionId.None) frontier.PendingOutpost=b;
@@ -931,6 +937,11 @@ namespace Lumen.Simulation
                     continue;
                 }
 
+                if(c.Task==CivilianJob.Pioneer && !Claimable(c.Owner,PioneerTarget(c.Owner)))
+                {
+                    EndPioneer(c,false);
+                    continue;
+                }
                 if (c.Task == CivilianJob.Idle)
                 {
                     if(c.CanWork) AssignCivilian(c);
@@ -953,6 +964,9 @@ namespace Lumen.Simulation
 
                 switch (c.Task)
                 {
+                    case CivilianJob.Pioneer:
+                        WorkBoundary(c,assistance);
+                        break;
                     case CivilianJob.FetchMaterials:
                     case CivilianJob.SupplySite:
                     case CivilianJob.BuildSite:
@@ -1040,6 +1054,7 @@ namespace Lumen.Simulation
             var store = PrimaryStoreOf(c.Owner);
             if (store == null) return;
             if(Trails!=null && AssignSite(c,store)) return;
+            if(Borders && AssignPioneer(c,store)) return;
             int cap = CapacityOf(c.Owner);
 
             // Try workshop crafting when tools are needed without starving raw materials for construction.
@@ -1080,7 +1095,7 @@ namespace Lumen.Simulation
                 foreach (var dep in deposits.Values)
                 {
                     if (dep.ResourceIndex != res || dep.Remaining <= 0 || dep.ReservedByWorkerId != -1) continue;
-                    if (sectors[dep.SectorId].Owner != c.Owner) continue;
+                    if (OwnerAt(dep.Cell) != c.Owner) continue;
                     int d = Manhattan(c.Cell, dep.Cell);
                     if (d < bestDist || (d == bestDist && (best == null || dep.Cell < best.Cell)))
                     {
@@ -1370,6 +1385,18 @@ namespace Lumen.Simulation
             for (int s = 0; s < sectors.Length; s++)
             {
                 var sec = sectors[s];
+                if(Borders)
+                {
+                    // PC-17 keeps sector combat until PC-18. Change only the captured footprints.
+                    foreach(var side in factions)
+                    {
+                        if(ActiveFightersInSector(side.Id,s)>0) continue;
+                        var attackerId=Other(side.Id);
+                        if(ActiveFightersInSector(attackerId,s)==0) continue;
+                        if(buildings.Exists(b=>b.Owner==side.Id && b.SectorId==s)) CaptureSector(s,attackerId,side.Id);
+                    }
+                    continue;
+                }
                 var defender = sec.Controller;
                 if (defender == FactionId.None) continue;
                 if (ActiveFightersInSector(defender, s) > 0) continue;
@@ -1383,13 +1410,13 @@ namespace Lumen.Simulation
             }
         }
 
-        void CaptureSector(int sectorId, FactionId newOwner)
+        void CaptureSector(int sectorId, FactionId newOwner,FactionId defender=FactionId.None)
         {
             var sec = sectors[sectorId];
-            var oldOwner = sec.Controller;
+            var oldOwner = Borders?defender:sec.Controller;
             if (oldOwner == newOwner) return;
             // A captured reservation follows its building. Only completion opens the sector.
-            if(sec.PendingOutpost==null) sec.Owner = newOwner;
+            if(sec.PendingOutpost==null && (!Borders || sec.Owner==oldOwner)) sec.Owner = newOwner;
 
             var oldFaction = oldOwner != FactionId.None ? Faction(oldOwner) : null;
             var newFaction = Faction(newOwner);
@@ -1412,6 +1439,7 @@ namespace Lumen.Simulation
                 b.NextResidentTick=0;
                 b.PlacesLeft=0;
                 b.Owner = newOwner;
+                if(Borders) Mark(newOwner,b.Cell);
                 newFaction.BuildingsCaptured++;
             }
 
@@ -1441,7 +1469,8 @@ namespace Lumen.Simulation
         void ReleaseCivilianJobForFlee(CivilianEntity c)
         {
             var f = Faction(c.Owner);
-            if(c.Task==CivilianJob.SupplySite)
+            if(c.Task==CivilianJob.Pioneer) EndPioneer(c,true);
+            else if(c.Task==CivilianJob.SupplySite)
             {
                 var site=BuildingById(c.TargetBuildingId);
                 site.ConstructionState=ConstructionState.NeedsStock;
@@ -1514,7 +1543,11 @@ namespace Lumen.Simulation
 
             // Capture all remaining sectors/buildings of defeated faction, flee civilians, surrender any stragglers.
             for (int s = 0; s < sectors.Length; s++)
-                if (sectors[s].Controller == loser) CaptureSector(s, winner);
+                if (Borders)
+                {
+                    if(buildings.Exists(b=>b.SectorId==s && b.Owner==loser)) CaptureSector(s,winner,loser);
+                }
+                else if (sectors[s].Controller == loser) CaptureSector(s, winner);
 
             for (int i = 0; i < civilians.Count; i++)
                 if (civilians[i].Owner == loser && civilians[i].IsActive) SendCivilianFleeing(civilians[i]);
@@ -1554,7 +1587,7 @@ namespace Lumen.Simulation
 
             for (int s = 0; s < sectors.Length; s++)
             {
-                if (sectors[s].Owner == faction) obs.OwnedSectors.Add(s);
+                if (Borders?OwnsLand(faction,sectors[s]):sectors[s].Owner == faction) obs.OwnedSectors.Add(s);
                 else if (sectors[s].Owner == FactionId.None && IsAdjacentToOwnedSector(faction, s) &&
                     (sectors[s].PendingOutpost==null || (sectors[s].Controller!=faction &&
                     VisibilityAt(faction,sectors[s].PendingOutpost.Cell)!=VisibilityState.Visible)))
@@ -1603,6 +1636,12 @@ namespace Lumen.Simulation
             if(Trails!=null)
             {
                 if(Valley.Key!=0) { Mix(ValleyLayout.Version); Mix(Valley.Key); Mix(Valley.Attempt); }
+                if(Borders)
+                {
+                    foreach(byte tile in land) Mix(tile);
+                    foreach(var order in orders)
+                    { Mix(order.cell); Mix(order.step); Mix(order.left); Mix(order.worker); Mix(order.work); }
+                }
                 Mix(Trails.Fingerprint());
                 for(int cell=0;cell<MapCells;cell++)
                     if(deposits.TryGetValue(cell,out var d) && d.ResourceIndex==2)

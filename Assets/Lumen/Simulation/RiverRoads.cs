@@ -21,7 +21,7 @@ namespace Lumen.Simulation
                 if(!Walkable(x,z)) return ZoneResult.BadSite;
                 int cell=CellAt(x,z);
                 if(Zone.Valley.OnRiver(ZoneSimulation.CellZ(cell))) return ZoneResult.BadSite;
-                if(Zone.Sectors[Zone.SectorAt(cell)].Owner!=Player) return ZoneResult.WrongTerritory;
+                if(Zone.OwnerAt(cell)!=Player) return ZoneResult.WrongTerritory;
                 if(!Visible(cell)) return ZoneResult.NotVisible;
                 int traffic=Zone.Trails.At(x,z);
                 if(traffic<Footpaths.PathThreshold) return ZoneResult.BadSite;

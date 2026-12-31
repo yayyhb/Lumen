@@ -71,7 +71,7 @@ namespace Lumen.AI
             int barracks = CountBuildings(obs, BuildingKind.Barracks);
             int plannedSectors=obs.OwnedSectors.Count;
             foreach(var b in obs.OwnBuildings)
-                if(b.IsOutpost && sim.Sectors[b.SectorId].PendingOutpost==b) plannedSectors++;
+                if(b.IsOutpost && (sim.Borders || sim.Sectors[b.SectorId].PendingOutpost==b)) plannedSectors++;
             int desiredWorkshops = personality == AiPersonality.Economic ? 2 : 1;
             int desiredWorkers = personality == AiPersonality.Economic
                 ? (sim.Trails==null?Math.Min(sim.Rules.populationLimit, diff.targetWorkers + 2):diff.targetWorkers+2)
@@ -153,6 +153,32 @@ namespace Lumen.AI
 
         void TryExpand(ZoneSimulation sim,AiObservation obs,BuildingKind kind)
         {
+            if(sim.Borders)
+            {
+                // Pick the visible connected edge facing the river. Validate with the same rules as the leader.
+                int target=-1,score=int.MaxValue,step=faction==FactionId.Player?ZoneSimulation.Width:-ZoneSimulation.Width;
+                foreach(int home in obs.OwnedSectors)
+                {
+                    int x=ZoneSimulation.CellX(sim.Sectors[home].CenterCell);
+                    for(int i=0;i<sim.MapCells;i++)
+                    {
+                        if(sim.VisibilityAt(faction,i)!=VisibilityState.Visible || sim.OwnerAt(i)!=FactionId.None ||
+                            sim.OwnerAt(i-step)!=faction) continue;
+                        int cost=Math.Abs(ZoneSimulation.CellZ(i)-sim.Valley.Middle)+Math.Abs(ZoneSimulation.CellX(i)-x);
+                        if(cost>=score) continue;
+                        if(sim.ValidateBuild(faction,BuildingKind.MilitaryOutpost,i)!=ZoneResult.Ok) continue;
+                        score=cost;
+                        target=i;
+                    }
+                }
+                if(target>=0) sim.Execute(new ZoneCommand{Actor=faction,Kind=ZoneCommandKind.Build,
+                    BuildingKind=BuildingKind.MilitaryOutpost,Cell=target});
+                else if(sim.PioneerTarget(faction)<0)
+                    for(int i=0;i<sim.MapCells;i++)
+                        if(sim.VisibilityAt(faction,i)==VisibilityState.Visible && sim.OwnerAt(i-step)==faction &&
+                            sim.SendPioneer(faction,i,step,3)==ZoneResult.Ok) break;
+                return;
+            }
             foreach(int sector in obs.AdjacentNeutralSectors)
                 if(TryBuildInSector(sim,kind,sector)) return;
         }

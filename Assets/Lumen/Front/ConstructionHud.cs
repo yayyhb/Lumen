@@ -56,7 +56,9 @@ namespace Lumen
                 if(fill>0) Box(x+16+i*150,y+38,144*fill,6,World.HelpingSite==b.Id?Amber:Mint,3);
             }
             string workerName=b.WorkerId<0?T("Noch niemand eingeteilt","Waiting for a worker"):World.Person(b.WorkerId).Name;
-            string result=Zone.Sectors[b.SectorId].PendingOutpost==b?
+            string result=Zone.Borders && b.IsOutpost?(b.Kind==BuildingKind.CivilOutpost?
+                T("Pioniere doppelt schnell · 18 m","Double pioneer speed · 18 m"):T("Grenze erweitern · 24 m","Extend border · 24 m")):
+                Zone.Sectors[b.SectorId].PendingOutpost==b?
                 T("Erschließt Sektor ","Opens sector ")+(b.SectorId+1):
                 b.Kind==BuildingKind.Workshop?T("Danach Werkzeugbau","Then toolmaking"):
                 b.Kind==BuildingKind.Barracks?T("Danach Ausbildung","Then training"):

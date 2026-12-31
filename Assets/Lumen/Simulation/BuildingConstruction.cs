@@ -105,7 +105,9 @@ namespace Lumen.Simulation
             if(b.IsOutpost)
             {
                 var sector=sectors[b.SectorId];
-                if(sector.PendingOutpost==b)
+                if(Borders && b.Kind==BuildingKind.MilitaryOutpost && (OwnerAt(b.Cell)==b.Owner || Adjacent(b.Owner,b.Cell)))
+                    Spread(b.Owner,b.Cell,8);
+                if(!Borders && sector.PendingOutpost==b)
                 {
                     sector.PendingOutpost=null;
                     sector.Owner=b.Owner;
@@ -156,7 +158,7 @@ namespace Lumen.Simulation
             {
                 // Rebuild the index from the saved site. No second ownership record to drift.
                 var sector=sectors[SectorAt(b.Cell)];
-                if(sector.Owner==FactionId.None)
+                if(!Borders && sector.Owner==FactionId.None)
                 {
                     if(!b.IsOutpost || !b.UnderConstruction || sector.PendingOutpost!=null)
                         throw new ArgumentException("Invalid frontier reservation");
@@ -172,7 +174,7 @@ namespace Lumen.Simulation
                     !UsesConstruction(b.Kind) || b.TrainingTicksLeft!=0 || (uint)b.ConstructionState>(uint)ConstructionState.Supplied ||
                     (uint)b.BuildWork>=BuildWorkTicks || (b.BuildWork!=0 && b.ConstructionState!=ConstructionState.Supplied) ||
                     b.PlacesLeft!=0 || b.NextResidentTick!=0 || (uint)b.Owner>=factions.Length ||
-                    sector.Controller!=b.Owner || BuildingById(b.Id)!=b || BuildingAt(b.Cell)!=b ||
+                    !Borders && sector.Controller!=b.Owner || BuildingById(b.Id)!=b || BuildingAt(b.Cell)!=b ||
                     b.Id<1 || b.Id>=nextEntityId)
                     throw new ArgumentException("Invalid construction site");
                 if(b.ConstructionState==ConstructionState.Reserved)
@@ -191,7 +193,12 @@ namespace Lumen.Simulation
             }
             foreach(var c in civilians)
             {
-                if((uint)c.Task>(int)CivilianJob.BuildSite) throw new ArgumentException("Unknown resident job");
+                if((uint)c.Task>(int)CivilianJob.Pioneer) throw new ArgumentException("Unknown resident job");
+                if(c.Task==CivilianJob.Pioneer)
+                {
+                    if(!Borders || PioneerId(c.Owner)!=c.Id) throw new ArgumentException("Orphan pioneer");
+                    if(c.Bag[1]==0) reserved[(int)c.Owner,1]++;
+                }
                 if(c.Task==CivilianJob.Collect)
                     for(int i=0;i<Rules.recipeTool.Length;i++) reserved[(int)c.Owner,i]+=Rules.recipeTool[i];
                 if(c.Task==CivilianJob.Collect || c.Task==CivilianJob.Supply || c.Task==CivilianJob.Craft)

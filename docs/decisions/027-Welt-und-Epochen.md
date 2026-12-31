@@ -2,7 +2,7 @@
 
 31.12.2026 · Planung auf dem Windows-Zweig `pcversion` · [PC-15 bis PC-25 mit Abnahmekriterien](../Backlog.md#anschließende-etappen) · [Spielregeln](../../LUMEN_Game_Design_Document.md) · [Technik](../../LUMEN_Technik_und_Entwicklungsplan.md)
 
-**Leseschlüssel** · FEST bezeichnet Entscheidungen des Auftraggebers für das Spielziel. ENTWURF bezeichnet vorgeschlagene Etappen, Beispiele und Prüfwerte. OFFEN kennzeichnet Entscheidungen vor der jeweiligen Umsetzung. PC-15 ist abgenommen. PC-16 ist freigegeben. Der [Prüfbericht](../test-reports/PC-15.md) beschreibt den tatsächlichen Umfang. Eine Planentscheidung startet keinen Meilenstein.
+**Leseschlüssel** · FEST bezeichnet Entscheidungen des Auftraggebers für das Spielziel. ENTWURF bezeichnet vorgeschlagene Etappen, Beispiele und Prüfwerte. OFFEN kennzeichnet Entscheidungen vor der jeweiligen Umsetzung. PC-15 ist abgenommen. PC-16 ist abgenommen. PC-17 ist freigegeben. Der [Prüfbericht](../test-reports/PC-15.md) beschreibt den tatsächlichen Umfang. Eine Planentscheidung startet keinen Meilenstein.
 
 ## Die erste Reise als Maßstab
 
@@ -228,7 +228,7 @@ Die Grundsatzfragen 1 bis 24, 29 bis 42 und 47 bis 50 sind in den Plan eingeflos
 | PC-15 · technische Ziele | Welche Auflösung und Bildrate sind auf dem Rechner mit RTX 3090 erwünscht? Welche niedrigere Qualitätsstufe soll der andere PC tragen? | Diese Ziele bestimmen, wie viel Wald und wie viele Bewohner gleichzeitig detailliert gezeigt werden können. |
 | PC-15 · 25–28 | Wie wirken Tageslicht, Wetter, regionale Jahreszeiten und Tierleben? | Der bisherige Dorftag steuert Erholung und Kindheit. Änderungen am Licht dürfen diese Zeiten nur nach ausdrücklicher Entscheidung verändern. |
 | PC-16 · entschieden | Unterschiedliche Starts mit zufälliger Infrastruktur und zufälligen Vorkommen. Diese Verteilung beim Neustart erneut auslosen. | Jede Seite braucht einen gangbaren Wirtschafts- und Siegpfad. |
-| PC-17 | Wie unterstützt der Zivilposten die Pioniere? Welche Reichweite hat der Militärturm? Kostet ein Grenzstein Material oder nur Arbeit? | Das bestimmt, wann sich ein Militärturm gegenüber mehreren Pionieren lohnt. |
+| PC-17 · entschieden | Zivilposten halbieren die Arbeitszeit im Radius von 18 m. Militärtürme erschließen bis 24 m zusammenhängendes neutrales Land. | Je 3 m ein Stein aus dem Lager und vier Sekunden Arbeit. |
 | PC-18 | Welche Dauer hat jeder Gebäudetyp? Was geschieht beim Rückzug, bei unfertigen Baustellen und beim Übergang eines Militärturms? | Für jedes Ziel muss der Sieg erreichbar bleiben. Die Wirkung eines eroberten Turms auf das umliegende Gebiet ist gesondert zu klären. |
 | PC-19 | Erfolgt die Reise am Ausgang zu Fuß, per Transportmittel oder über eine Reiseauswahl? | Die Regionen bleiben einzeln geladen. Reisebedingungen und Wege zwischen ihnen müssen zur Epoche passen. |
 | PC-20a | Wie zählen persönliche Teilbeiträge am Bau? Welche Stufenschwellen gelten? Was geschieht mit ungenutzten Punkten des Vorgängers? | Persönliche Erfahrung und das dauerhafte Wissen des Volkes haben unterschiedliche Geltungsbereiche. |

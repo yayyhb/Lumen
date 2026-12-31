@@ -308,6 +308,7 @@ namespace Lumen
             foreach(var sec in s.Sectors)
             {
                 var flag=flags[sec.Id];
+                if(s.Borders) { flag.gameObject.SetActive(false); continue; }
                 bool visible=run.Visible(sec.CenterCell);
                 flag.gameObject.SetActive(visible);
                 if(!visible || s.Trails==null) continue;
@@ -316,6 +317,7 @@ namespace Lumen
                 var owner=reserved?pending.Owner:sec.Owner;
                 Change(flag,4201+(int)owner+(reserved?10:0),()=>SectorFlag(owner,reserved));
             }
+            if(s.Borders) SyncBorders(kind!=BuildingKind.None);
             foreach(var c in s.Civilians)
             {
                 int item=-1;

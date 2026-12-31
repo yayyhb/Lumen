@@ -246,11 +246,128 @@ static class PC6Routes
         }
     }
 
+    static void BorderChecks(ZoneRules rules)
+    {
+        const FactionId own=FactionId.Player;
+        const int row=ZoneSimulation.Width;
+        const int key=123456;
+        ZoneSimulation Fresh()=>new ZoneSimulation(rules,0,0,valleyKey:key,borders:true);
+        var sim=Fresh();
+        int store=sim.Buildings.First(b=>b.Owner==own && b.Kind==BuildingKind.Store).Cell;
+        int next=store+row*10;
+        int Count()=>Enumerable.Range(0,sim.MapCells).Count(i=>sim.OwnerAt(i)==own);
+        int initial=Count();
+        ZoneSimulation NearEdge()
+        {
+            var state=new FrontRun(rules,0,0,valleyKey:key,borders:true).Snapshot();
+            state.x=ZoneSimulation.CellX(store)*300;
+            state.z=ZoneSimulation.CellZ(next-row)*300;
+            return new FrontRun(rules,state).Zone;
+        }
+        void WaitFor(Func<bool> done)
+        {
+            for(int t=0;t<1000 && !done();t++) sim.Advance();
+            if(!done()) throw new InvalidOperationException("PC17 timeout "+sim.Tick);
+        }
+        void Build(int site,BuildingKind kind)
+        {
+            var result=sim.Execute(new ZoneCommand{Actor=own,Kind=ZoneCommandKind.Build,BuildingKind=kind,Cell=site});
+            Check(result==ZoneResult.Ok && Count()==initial,"PC17 reserved no expansion "+kind+" "+result);
+            WaitFor(()=>!sim.BuildingAt(site).UnderConstruction);
+        }
+        Check(sim.Borders && sim.OwnerAt(next)==FactionId.None && sim.OwnerAt(next-row)==own,"PC17 start radius");
+        Check(sim.SendPioneer(own,next,row,1)==ZoneResult.NotVisible,"PC17 hidden order");
+        sim=NearEdge();
+        Check(sim.ValidateBuild(own,BuildingKind.Home,next)!=ZoneResult.Ok,"PC17 no neutral hut");
+        Check(sim.SendPioneer(own,next,row,2)==ZoneResult.Ok,"PC17 order");
+        WaitFor(()=>sim.PioneerId(own)>0);
+        sim=ZoneSimulation.RestoreFromSnapshot(rules,sim.ExportSnapshot());
+        WaitFor(()=>sim.CivilianById(sim.PioneerId(own))?.Cargo(1)==1);
+        sim=ZoneSimulation.RestoreFromSnapshot(rules,sim.ExportSnapshot());
+        WaitFor(()=>sim.PioneerWork(own)>0);
+        int tick=sim.Tick;
+        sim=ZoneSimulation.RestoreFromSnapshot(rules,sim.ExportSnapshot());
+        WaitFor(()=>sim.OwnerAt(next)==own);
+        Check(sim.Tick-tick==39 && Count()==initial+1,"PC17 four seconds and one tile");
+        WaitFor(()=>sim.PioneerTarget(own)<0);
+        Check(Count()==initial+2 && sim.Faction(own).Spent[1]==2 && sim.Faction(own).Reserved[1]==0,
+            "PC17 exactly two stones after reload");
+        var view=new FrontRun(rules,0,0,valleyKey:key,borders:true).Snapshot();
+        view.x=ZoneSimulation.CellX(store)*300;
+        view.z=ZoneSimulation.CellZ(next-row)*300;
+        var leader=new FrontRun(rules,view);
+        Check(leader.FirstNeutral(row)==next && leader.Zone.SendPioneer(own,next,row,1)==ZoneResult.Ok &&
+            leader.CanHelpPioneer,"PC17 on-site order");
+        for(int i=0;i<500 && leader.Zone.PioneerWork(own)==0;i++) leader.Step(0,0,-2);
+        Check(leader.Zone.PioneerWork(own)==2,"PC17 leader assists");
+        for(int i=0;i<19;i++) leader.Step(0,0,-2);
+        Check(leader.Zone.OwnerAt(next)==own,"PC17 helped placement");
+        // Bring two explored borders into contact without adding supplies to either faction.
+        var contact=NearEdge().ExportSnapshot();
+        var land=Convert.FromBase64String(contact.land);
+        land[next+row]=2;
+        contact.land=Convert.ToBase64String(land);
+        contact.visibilityMaps[1]=contact.visibilityMaps[0];
+        sim=ZoneSimulation.RestoreFromSnapshot(rules,contact);
+        const FactionId rival=FactionId.Enemy;
+        Check(sim.SendPioneer(own,next,row,1)==ZoneResult.Ok && sim.SendPioneer(rival,next,-row,1)==ZoneResult.Ok,
+            "PC17 concurrent orders");
+        WaitFor(()=>sim.PioneerTarget(own)<0 && sim.PioneerTarget(rival)<0);
+        WaitFor(()=>!sim.Civilians.Any(c=>c.Task==CivilianJob.Deliver && c.Cargo(1)==1));
+        Check(sim.Faction(own).Spent[1]+sim.Faction(rival).Spent[1]==1 && sim.OwnerAt(next)!=FactionId.None &&
+            sim.Faction(own).Reserved[1]==0 && sim.Faction(rival).Reserved[1]==0,"PC17 single claim and cancellation");
+        sim=NearEdge();
+        int post=Enumerable.Range(0,sim.MapCells).First(i=>ZoneSimulation.Manhattan(i,next)<=6 &&
+            sim.ValidateBuild(own,BuildingKind.CivilOutpost,i)==ZoneResult.Ok);
+        Build(post,BuildingKind.CivilOutpost);
+        Check(Count()==initial && sim.Supported(own,next),"PC17 support without ownership");
+        Check(sim.SendPioneer(own,next,row,1)==ZoneResult.Ok,"PC17 supported order");
+        WaitFor(()=>sim.PioneerWork(own)>0);
+        tick=sim.Tick;
+        WaitFor(()=>sim.OwnerAt(next)==own);
+        Check(sim.Tick-tick==19,"PC17 two seconds");
+        sim=Fresh();
+        int tower=Enumerable.Range(0,sim.MapCells).Where(i=>sim.IsPlotFree(i) && sim.OwnerAt(i)==own)
+            .OrderBy(i=>ZoneSimulation.CellZ(i)).First();
+        Build(tower,BuildingKind.MilitaryOutpost);
+        Check(Count()>initial && sim.OwnerAt(tower-8*row)==own && sim.OwnerAt(tower-9*row)!=own,
+            "PC17 tower 24 metres");
+        var restored=ZoneSimulation.RestoreFromSnapshot(rules,sim.ExportSnapshot());
+        Check(sim.ComputeStateHash()==restored.ComputeStateHash(),"PC17 tower restore");
+        sim=Fresh();
+        int north=Enumerable.Range(0,sim.MapCells).Where(i=>sim.IsPlotFree(i) && sim.OwnerAt(i)==own)
+            .OrderByDescending(i=>ZoneSimulation.CellZ(i)).First();
+        Build(north,BuildingKind.MilitaryOutpost);
+        for(int i=1;i<=8;i++)
+        {
+            int cell=north+i*row;
+            if(sim.Valley.OnRiver(ZoneSimulation.CellZ(cell)))
+                Check(sim.OwnerAt(cell)==FactionId.None,"PC17 tower cannot claim open water");
+            else if(ZoneSimulation.CellZ(cell)<sim.Valley.Middle)
+                Check(sim.OwnerAt(cell)==own,"PC17 tower reaches bank");
+        }
+        for(int keyIndex=1;keyIndex<=100;keyIndex++)
+        {
+            var test=new ZoneSimulation(rules,0,0,valleyKey:keyIndex,borders:true);
+            foreach(var d in test.Deposits)
+                if(test.Valley.OnRiver(ZoneSimulation.CellZ(d.Cell))) throw new InvalidOperationException("source in water");
+            foreach(var side in new[]{own,FactionId.Enemy})
+                for(int r=0;r<3;r++)
+                    if(!test.Deposits.Any(d=>d.ResourceIndex==r && test.OwnerAt(d.Cell)==side))
+                        throw new InvalidOperationException("missing start source "+keyIndex);
+            for(int i=0;i<test.MapCells;i++)
+                if(test.Valley.OnRiver(ZoneSimulation.CellZ(i)) && !test.Valley.Bridge(ZoneSimulation.CellX(i)) &&
+                    test.OwnerAt(i)!=FactionId.None) throw new InvalidOperationException("claimed water");
+        }
+        Check(true,"PC17 100 starting borders, resources, water");
+    }
+
     static void Main()
     {
         var rules=JsonSerializer.Deserialize<ZoneRules>(
             File.ReadAllText("Assets/Lumen/Resources/StoneAgeM2.json"),new JsonSerializerOptions{IncludeFields=true});
         rules.RiverCrossing=true;
+        BorderChecks(rules);
         ValleyFishing(rules);
         FoodOrders(rules);
         VillageDay(rules);
@@ -323,7 +440,7 @@ static class PC6Routes
         foreach(AiPersonality profile in Enum.GetValues(typeof(AiPersonality)))
         {
             int key=123456+(int)profile;
-            var battle=new FrontRun(rules,0,profile,valleyKey:key);
+            var battle=new FrontRun(rules,0,profile,valleyKey:key,borders:true);
             var controller=new ZoneAiController(own,profile);
             for(int t=0;t<5000 && !battle.Ended && !battle.Peaceful;t++)
             {
