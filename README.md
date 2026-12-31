@@ -2,14 +2,23 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 31.12.2026** · In PC-13 kann die Führungsperson im Flusstal mit sichtbarer Steinaxt Holz schlagen und mit einem Steinpickel Stein abbauen. Die Raumfahrtetappe M7 ruht.
+**Stand am 31.12.2026** · In PC-14 kann die Führungsperson im Flusstal Beeren pflücken, Fische mit dem Speer fangen und mit dem Bogen jagen. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-13 ausprobieren
+## PC-14 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC13.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-13 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC13/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-12. Vor einem späteren Rückwechsel zur alten Version den bisherigen Spielstand sichern.
+Das lokale Testpaket `Builds/LUMEN-PC14.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-14 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC14/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-13. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die Sorten und Erholungszeiten noch nicht.
+
+### Nahrung beschaffen
+
+1. **Beeren** findest du vom Start aus im Westen, links vom Lager am südlichen Kartenrand. Zum **Fischen** erschließe den Sektor im Norden bis zum Fluss. Dort kannst du das Netz am Sammelplatz oder die Fische am Ufer anvisieren. Zur **Jagd** erschließe den östlichen Nachbarsektor und suche am Südrand nach Hirschen.
+2. Nähere dich mit leeren Händen und drücke einmal **E**. Erneutes **E** oder Weggehen bricht die Arbeit ab. Am Lager mit **E** abliefern. Ist die Quelle belegt, kannst du unter **N** die Sammelpriorität der Bewohner ändern.
+3. Rechts oben stehen die freien Bestände für Beeren, Fisch und Fleisch. **Tab** zeigt auch reservierte Mengen. Alle Sorten teilen sich die Lagergrenze für Nahrung. Für einen Auftrag zählt zuerst die häufigste freie Sorte. Bei Gleichstand gilt die Reihenfolge Beeren, Fisch, Fleisch.
+4. Nach einem Dorftag ohne Entnahme ist die Quelle wieder voll. Die Ruhezeit beginnt mit der letzten Entnahme, auch wenn sie von einem Bewohner stammt. Insgesamt gibt es weiterhin eine Einheit je Lieferung.
+
+[Regeln und Spielstände](docs/decisions/026-PC14-Nahrung.md) · [Prüfbericht](docs/test-reports/PC-14.md)
 
 ### Holz schlagen und Stein abbauen
 

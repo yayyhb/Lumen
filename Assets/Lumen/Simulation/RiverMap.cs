@@ -3,12 +3,23 @@ using static Lumen.Simulation.ZoneSimulation;
 
 namespace Lumen.Simulation
 {
+    public enum FoodKind { Berries, Fish, Meat }
+
     // Buildings occupy odd/odd plots. The remaining nodes stay connected as settlements grow.
     public static class RiverMap
     {
         public const int Rows=33,Middle=16;
         public const string Version="river-pc6-1";
         const int Cells=Rows*Width;
+        // Food plots retain their PC-6 IDs, worker destinations and remaining stock.
+        public static FoodKind FoodAt(int cell)
+        {
+            int z=CellZ(cell);
+            if(z==Middle-3 || z==Middle+3) return FoodKind.Fish;
+            return cell==Id(1,1) || cell==Id(Width-2,Rows-2)?FoodKind.Berries:FoodKind.Meat;
+        }
+
+        public static int BankDirection(int cell)=>CellZ(cell)<Middle?1:-1;
         public static bool OnRiver(int z)=>z>=Middle-1 && z<=Middle+1;
         public static bool Bridge(int x)=>x==4 || x==12 || x==20;
         public static bool Water(int x,int z)=>OnRiver(z) && !Bridge(x);

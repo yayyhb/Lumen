@@ -26,7 +26,7 @@ namespace Lumen.Simulation
         public PeopleState people;
         public ZoneSimulationDto zone;
         public ZoneAiDto ai;
-        public int x,z,source=-1,load=-1,gatherLeft;
+        public int x,z,source=-1,load=-1,gatherLeft,foodCargo;
         public int health,cooldown,defeats,lastDefeatTick,lastDifficulty,lastProfile;
     }
 
@@ -45,6 +45,7 @@ namespace Lumen.Simulation
         public int Z {get; private set;}
         public int Cell => CellAt(X,Z);
         public int Load => carrier.Task==CivilianJob.Deliver?carrier.Item:-1;
+        public FoodKind FoodCargo=>carrier.FoodCargo;
         public int Gathering => carrier.TargetDepositCell;
         public int GatherLeft => carrier.Timer;
         public int GatherItem => Gathering<0?-1:carrier.Item;
@@ -127,13 +128,16 @@ namespace Lumen.Simulation
             {
                 var d=Zone.DepositAt(s.source);
                 if(d==null || d.ReservedByWorkerId!=PersonalId || d.Remaining<1 ||
-                   s.gatherLeft<1 || s.gatherLeft>rules.gatherTicks || !Near(s.source,380))
+                   s.gatherLeft<1 || s.gatherLeft>rules.gatherTicks || !InGatherRange(s.source))
                     throw new ArgumentException("Invalid source");
                 carrier.TargetDepositCell=d.Cell;
                 carrier.Item=d.ResourceIndex;
                 carrier.Timer=s.gatherLeft;
                 carrier.Task=CivilianJob.Gather;
             }
+            if((uint)s.foodCargo>2 || s.foodCargo!=0 && (Zone.Trails==null || s.load!=2 || s.zone.foodVersion==0))
+                throw new ArgumentException("Invalid leader food");
+            carrier.FoodCargo=(FoodKind)s.foodCargo;
             if(s.load>=0)
             {
                 carrier.Item=s.load;
@@ -156,7 +160,7 @@ namespace Lumen.Simulation
         public FrontState Snapshot() => new FrontState
         {
             people=People,zone=Zone.ExportSnapshot(),ai=ai.ExportState(),x=X,z=Z,source=Gathering,
-            gatherLeft=GatherLeft,load=Load,health=Health,cooldown=Cooldown,defeats=Defeats,
+            gatherLeft=GatherLeft,load=Load,foodCargo=(int)FoodCargo,health=Health,cooldown=Cooldown,defeats=Defeats,
             lastDefeatTick=LastDefeatTick,lastDifficulty=(int)LastDifficulty,lastProfile=(int)LastProfile
         };
 
@@ -255,10 +259,20 @@ namespace Lumen.Simulation
             return Zone.Execute(cmd);
         }
 
+        bool InGatherRange(int cell)
+        {
+            if(Near(cell,380)) return true;
+            // Keep the original plot usable, including for saved work in progress.
+            // At a fishing station the adjoining bank is also within reach.
+            if(Zone.Trails==null || Zone.DepositAt(cell)?.ResourceIndex!=2 ||
+                RiverMap.FoodAt(cell)!=FoodKind.Fish) return false;
+            return Near(cell+RiverMap.BankDirection(cell)*ZoneSimulation.Width,380);
+        }
+
         public ZoneResult CheckCollect(int cell)
         {
             if(Ended) return ZoneResult.ZoneEnded;
-            if(!Near(cell,380) || !Visible(cell)) return ZoneResult.BadSite;
+            if(!InGatherRange(cell) || !Visible(cell)) return ZoneResult.BadSite;
             var d=Zone.DepositAt(cell);
             if(d==null || d.Remaining<1) return ZoneResult.Invalid;
             if(Zone.Sectors[d.SectorId].Owner!=Player) return ZoneResult.WrongTerritory;
@@ -316,10 +330,10 @@ namespace Lumen.Simulation
             if(Gathering>=0)
             {
                 var d=Zone.DepositAt(Gathering);
-                if(!Near(Gathering,380) || Zone.Sectors[d.SectorId].Owner!=Player) CancelGather();
+                if(!InGatherRange(Gathering) || Zone.Sectors[d.SectorId].Owner!=Player) CancelGather();
                 else if(--carrier.Timer==0)
                 {
-                    ResourceTransfer.PickUp(Camp,carrier,d);
+                    Zone.TakeResource(carrier,d,Zone.Tick+1);
                     carrier.Task=CivilianJob.Deliver;
                     Camp.Research.RecordPracticalDiscovery("gather");
                 }

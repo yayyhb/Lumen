@@ -12,7 +12,7 @@ namespace Lumen.Simulation
         public int cell;
         public int sectorId;
         public int resourceIndex;
-        public int remaining;
+        public int remaining,lastHarvest;
         public int reservedByWorkerId;
     }
 
@@ -29,7 +29,7 @@ namespace Lumen.Simulation
         public int trainingTicksLeft;
         public int nextResidentTick;
         // Keep PC-10 wire names and ordinal values for saved sites and jobs.
-        public int hutState,hutWork;
+        public int hutState,hutWork,heldFood;
         public int placesLeft;
     }
 
@@ -48,7 +48,7 @@ namespace Lumen.Simulation
         public int task;
         public int item;
         public int targetBuildingId;
-        public int targetDepositCell;
+        public int targetDepositCell,foodCargo;
         public int preferredResource;
         public int timer;
         public int[] bag = new int[4];
@@ -82,6 +82,7 @@ namespace Lumen.Simulation
     public sealed class FactionStateDto
     {
         public int id;
+        public int fish,meat;
         public int[] stock = new int[4];
         public int[] reserved = new int[4];
         public int[] incoming = new int[4];
@@ -101,7 +102,7 @@ namespace Lumen.Simulation
     {
         public string trailGrid;
         public int householdVersion;
-        public int constructionVersion;
+        public int constructionVersion,foodVersion;
         public int difficulty;
         public int enemyPersonality;
         public string seedHex = "000000000000002A";
@@ -148,7 +149,7 @@ namespace Lumen.Simulation
                     cell = d.Cell,
                     sectorId = d.SectorId,
                     resourceIndex = d.ResourceIndex,
-                    remaining = d.Remaining,
+                    remaining = d.Remaining,lastHarvest=d.LastHarvest,
                     reservedByWorkerId = d.ReservedByWorkerId
                 };
             }
@@ -160,7 +161,7 @@ namespace Lumen.Simulation
                 facDtos[fi] = new FactionStateDto
                 {
                     id = (int)f.Id,
-                    stock = (int[])f.Stock.Clone(),
+                    stock = (int[])f.Stock.Clone(),fish=f.Fish,meat=f.Meat,
                     reserved = (int[])f.Reserved.Clone(),
                     incoming = (int[])f.Incoming.Clone(),
                     spent = (int[])f.Spent.Clone(),
@@ -189,7 +190,7 @@ namespace Lumen.Simulation
                     workerId = b.WorkerId,
                     trainingKind = (int)b.TrainingKind,
                     nextResidentTick = b.NextResidentTick,
-                    hutState=(int)b.ConstructionState, hutWork=b.BuildWork,
+                    hutState=(int)b.ConstructionState, hutWork=b.BuildWork,heldFood=(int)b.HeldFood,
                     placesLeft = b.PlacesLeft,
                     trainingTicksLeft = b.TrainingTicksLeft
                 };
@@ -214,7 +215,7 @@ namespace Lumen.Simulation
                     task = (int)c.Task,
                     item = c.Item,
                     targetBuildingId = c.TargetBuildingId,
-                    targetDepositCell = c.TargetDepositCell,
+                    targetDepositCell = c.TargetDepositCell,foodCargo=(int)c.FoodCargo,
                     preferredResource = c.PreferredResource,
                     timer = c.Timer,
                     bag = (int[])c.Bag.Clone()
@@ -254,6 +255,7 @@ namespace Lumen.Simulation
                 trailGrid=Trails?.Save(),
                 householdVersion=Trails==null?0:1,
                 constructionVersion=Trails==null?0:3,
+                foodVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
                 seedHex = Seed.ToString("X16"),
@@ -280,7 +282,12 @@ namespace Lumen.Simulation
         {
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             if (dto == null) throw new ArgumentNullException(nameof(dto));
-            if(!rules.RiverCrossing && (dto.householdVersion!=0 || dto.constructionVersion!=0 ||
+            if(dto.foodVersion==0 && (Array.Exists(dto.factions??Array.Empty<FactionStateDto>(),f=>f.fish!=0 || f.meat!=0) ||
+                Array.Exists(dto.deposits??Array.Empty<DepositDto>(),d=>d.lastHarvest!=0) ||
+                Array.Exists(dto.civilians??Array.Empty<CivilianDto>(),c=>c.foodCargo!=0) ||
+                Array.Exists(dto.buildings??Array.Empty<BuildingDto>(),b=>b.heldFood!=0)))
+                throw new ArgumentException("Food data without a format version");
+            if(!rules.RiverCrossing && (dto.foodVersion!=0 || dto.householdVersion!=0 || dto.constructionVersion!=0 ||
                (dto.civilians!=null && Array.Exists(dto.civilians,c=>c.dependent || c.partnerId!=0 || c.homeId!=0 ||
                    c.parentA!=0 || c.parentB!=0 || c.bornAt!=0 || c.pairedAt!=0 || c.reservedHomeId!=0 ||
                    (uint)c.task>(int)CivilianJob.Exited)) ||
@@ -325,7 +332,7 @@ namespace Lumen.Simulation
                 {
                     var dep = new ResourceDeposit(d.cell, d.sectorId, d.resourceIndex, d.remaining)
                     {
-                        ReservedByWorkerId = d.reservedByWorkerId
+                        LastHarvest=d.lastHarvest,ReservedByWorkerId = d.reservedByWorkerId
                     };
                     sim.deposits[d.cell] = dep;
                 }
@@ -338,6 +345,8 @@ namespace Lumen.Simulation
                 var src = dto.factions[fi];
                 var dst = sim.factions[fi];
                 CopyStock(src.stock, dst.Stock);
+                dst.Fish=src.fish;
+                dst.Meat=src.meat;
                 CopyStock(src.reserved, dst.Reserved);
                 CopyStock(src.incoming, dst.Incoming);
                 CopyStock(src.spent, dst.Spent);
@@ -362,7 +371,7 @@ namespace Lumen.Simulation
                         WorkerId = b.workerId,
                         TrainingKind = (UnitKind)b.trainingKind,
                         NextResidentTick = b.nextResidentTick,
-                        ConstructionState=(ConstructionState)b.hutState, BuildWork=b.hutWork,
+                        ConstructionState=(ConstructionState)b.hutState, BuildWork=b.hutWork,HeldFood=(FoodKind)b.heldFood,
                         PlacesLeft = b.placesLeft,
                         TrainingTicksLeft = b.trainingTicksLeft
                     });
@@ -386,7 +395,7 @@ namespace Lumen.Simulation
                         Task = (CivilianJob)c.task,
                         Item = c.item,
                         TargetBuildingId = c.targetBuildingId,
-                        TargetDepositCell = c.targetDepositCell,
+                        TargetDepositCell = c.targetDepositCell,FoodCargo=(FoodKind)c.foodCargo,
                         PreferredResource = c.preferredResource,
                         Timer = c.timer
                     };
@@ -424,6 +433,7 @@ namespace Lumen.Simulation
                 sim.Trails.Load(dto.trailGrid);
                 sim.RestoreHouseholds(dto.householdVersion,leaderCell);
                 sim.ValidateConstruction(dto.constructionVersion);
+                sim.RestoreFood(dto.foodVersion);
                 foreach(var c in sim.civilians)
                     if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target) ||
                         (uint)c.TravelLeft>TravelTicks(c.From,c.Cell,sim.Rules.workerStepTicks))

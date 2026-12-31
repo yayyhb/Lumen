@@ -325,7 +325,13 @@ namespace Lumen
                 if(World.Visible(b.Cell)) Hit(Aim.Building,b.Cell,Point(b.Cell),2.85f,
                     Zone.Trails!=null && b.IsOutpost?4.7f:2.7f);
             foreach(var d in Zone.Deposits)
-                if(d.Remaining>0 && World.Visible(d.Cell)) Hit(Aim.Deposit,d.Cell,Point(d.Cell),2.8f,1.55f);
+                if((d.Remaining>0 || Zone.Trails!=null && d.ResourceIndex==2) && World.Visible(d.Cell))
+                {
+                    bool food=Zone.Trails!=null && d.ResourceIndex==2;
+                    Hit(Aim.Deposit,d.Cell,Point(d.Cell),2.8f,food?1.86f:1.55f);
+                    if(food && RiverMap.FoodAt(d.Cell)==FoodKind.Fish)
+                        Hit(Aim.Deposit,d.Cell,view.FishingPoint(d.Cell)-Vector3.up*.29f,3.3f,.96f);
+                }
             foreach(var cell in Zone.Rocks) Hit(Aim.None,-1,Point(cell),2.65f,1.27f);
             foreach(var c in Zone.Civilians)
                 if(c.IsActive && World.Visible(c.Cell)) Hit(Aim.Worker,c.Id,view.ActorPoint(c.Id),.85f,
@@ -463,10 +469,10 @@ namespace Lumen
             }
             if(before!=Zone.Tick)
             {
-                if(Zone.Trails!=null && (previousItem==0 || previousItem==1) && World.GatherLeft==0)
+                if(Zone.Trails!=null && previousItem>=0 && World.GatherLeft==0)
                 {
                     if(World.Load==previousItem)
-                        Say("1 "+L.resources[previousItem]+T(" aufgenommen   ·   Am Lager mit E abliefern",
+                        Say("1 "+CargoLabel(previousItem)+T(" aufgenommen   ·   Am Lager mit E abliefern",
                             " picked up   ·   Press E at the store to deliver"));
                     else if(!World.Ended) Say(T("Arbeit abgebrochen. Vorkommen freigegeben.",
                         "Work interrupted. Resource released."));

@@ -27,6 +27,11 @@ namespace Lumen.Simulation
         {
             var f=Faction(b.Owner);
             var cost=Rules.BuildingCost(b.Kind);
+            if(cost[2]>0)
+            {
+                b.HeldFood=f.MostAvailable();
+                f.HoldFood(b.HeldFood,cost[2]);
+            }
             for(int i=0;i<cost.Length;i++) f.Reserved[i]+=cost[i];
             b.ConstructionState=ConstructionState.Reserved;
         }
@@ -62,7 +67,14 @@ namespace Lumen.Simulation
                 {
                     int n=cost[i];
                     f.Reserved[i]-=n;
-                    f.Stock[i]-=n;
+                    if(i==2 && n>0)
+                    {
+                        c.FoodCargo=b.HeldFood;
+                        f.HoldFood(b.HeldFood,-n);
+                        f.ChangeFood(b.HeldFood,-n);
+                        b.HeldFood=0;
+                    }
+                    else f.Stock[i]-=n;
                     c.Bag[i]=n;
                 }
                 b.ConstructionState=ConstructionState.InTransit;
@@ -77,6 +89,7 @@ namespace Lumen.Simulation
                     f.Spent[i]+=c.Bag[i];
                     c.Bag[i]=0;
                 }
+                c.FoodCargo=0;
                 b.ConstructionState=ConstructionState.Supplied;
                 c.Task=CivilianJob.BuildSite;
                 return;
@@ -111,6 +124,8 @@ namespace Lumen.Simulation
             {
                 var old=Faction(b.Owner);
                 var cost=Rules.BuildingCost(b.Kind);
+                old.HoldFood(b.HeldFood,-cost[2]);
+                b.HeldFood=0;
                 for(int i=0;i<cost.Length;i++) old.Reserved[i]-=cost[i];
                 b.ConstructionState=ConstructionState.NeedsStock;
             }

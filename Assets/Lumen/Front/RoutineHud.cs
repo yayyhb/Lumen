@@ -31,7 +31,7 @@ namespace Lumen
                     T("Baut ","Building ")+L.buildings[(int)Zone.BuildingById(c.TargetBuildingId).Kind]+" "+c.TargetBuildingId:T("Zur Baustelle","Going to the site");
                 case CivilianJob.Out: return T("Zum Vorkommen","Heading to source");
                 case CivilianJob.Gather: return c.Item==0?T("Fällt Holz","Cutting timber"):
-                    c.Item==1?T("Bricht Stein","Quarrying stone"):T("Sammelt Nahrung","Gathering food");
+                    c.Item==1?T("Bricht Stein","Quarrying stone"):c.Item==2 && Zone.Trails!=null?FoodAction(c.TargetDepositCell):T("Sammelt Nahrung","Gathering food");
                 case CivilianJob.Deliver: return T("Liefert ans Lager","Delivering goods");
                 case CivilianJob.Collect: return T("Holt Material","Fetching materials");
                 case CivilianJob.Supply: return T("Zur Werkstatt","To the workshop");

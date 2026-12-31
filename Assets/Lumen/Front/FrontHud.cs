@@ -74,7 +74,7 @@ namespace Lumen
                 return L.buildings[(int)preview]+"    /    "+(check==ZoneResult.Ok?
                     T("Linksklick zum Bauen","Left click to build"):L.errors[(int)check])+T("    ·    Rechts abbrechen","    ·    Right click to cancel");
             }
-            if(WorkingMaterial) return (World.GatherItem==0?T("Steinaxt","Stone axe"):T("Steinpickel","Stone pick"))+
+            if(WorkingMaterial) return HarvestTool()+
                 T("    ·    E   Abbrechen","    ·    E   Cancel");
             if(World.GatherLeft>0) return T("Sammeln","Gathering")+"   "+(World.GatherLeft*rules.TickDuration).ToString("0.0")+" s    ·    E   "+L.ui.cancel;
             if(AimedSite() is BuildingEntity construction) return SitePrompt(construction);
@@ -82,9 +82,9 @@ namespace Lumen
             {
                 var d=Zone.DepositAt(target);
                 if(Zone.Sectors[d.SectorId].PendingOutpost?.Owner==Own)
-                    return L.resources[d.ResourceIndex]+T("   /   Verfügbar, sobald der Außenposten steht",
+                    return (d.ResourceIndex==2?FoodName(d.Cell):L.resources[d.ResourceIndex])+T("   /   Verfügbar, sobald der Außenposten steht",
                         "   /   Available when the outpost is complete");
-                if(Zone.Trails!=null && (d.ResourceIndex==0 || d.ResourceIndex==1)) return HarvestHint(d);
+                if(Zone.Trails!=null) return HarvestHint(d);
                 string action=d.ReservedByWorkerId>=0?T("Reserviert","Reserved"):
                     (view.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
                     T("Näher herangehen","Move closer"):T("E   Sammeln","E   Gather");
@@ -111,7 +111,7 @@ namespace Lumen
                 return L.buildings[(int)b.Kind]+"    /    "+(b.Owner!=Own?T("Gegner","Enemy"):
                     b.Kind==BuildingKind.Store && World.Load>=0?T("E   Abliefern","E   Deliver"):T("E   Verwalten","E   Manage"));
             }
-            if(World.Load>=0) return L.resources[World.Load]+"    /    "+T("Zum Lager tragen und E drücken","Carry to the store and press E");
+            if(World.Load>=0) return CargoLabel(World.Load)+"    /    "+T("Zum Lager tragen und E drücken","Carry to the store and press E");
             if(selected.Count>0) return T("Rechts   Marschieren    ·    Leertaste   Zu mir    ·    H   Halten    ·    R   Rückzug",
                 "Right click   Move    ·    Space   Rally    ·    H   Hold    ·    R   Retreat");
             return T("WASD   Gehen    ·    Maus   Umsehen    ·    E   Interagieren    ·    Q   Alle Truppen",
@@ -206,6 +206,11 @@ namespace Lumen
                 Text(x,32,126,25,L.resources[i],15,Mint);
                 Text(x,56,126,40,World.Camp.Free(i)+"   +"+World.Camp.Incoming[i],22,Paper);
             }
+            if(Zone.Trails!=null)
+            {
+                Box(W-542,111,518,33,Ink);
+                FoodBreakdown(W-535,113,168,false);
+            }
             Box(W*.5f-9,H*.5f-1,18,2,Ink);
             Box(W*.5f-1,H*.5f-9,2,18,Ink);
             Box(W*.5f-3,H*.5f-3,6,6,Paper,3);
@@ -254,6 +259,12 @@ namespace Lumen
                 for(int i=4;i<6;i++)
                     Text(x+(i-4)*360,y+139,360,30,L.resources[i]+"   "+World.Camp.Free(i)+" / "+World.Camp.Incoming[i],17,Mint);
                 Text(x,y+170,720,32,T("Guss    /    1 Holz + 2 Kupfer + 1 Zinn pro Werkzeug","Casting    /    1 wood + 2 copper + 1 tin per tool"),16,Amber);
+            }
+            else if(Zone.Trails!=null)
+            {
+                FoodBreakdown(x,y+135,240,true);
+                Text(x,y+166,720,30,T("Werkstatt    ·    1 Holz + 1 Stein pro Werkzeug     /     Gefertigt  ",
+                    "Workshop    ·    1 wood + 1 stone per tool     /     Made  ")+World.Camp.ProducedTools,17,Amber);
             }
             else Text(x,y+155,720,34,T("Werkstatt    ·    1 Holz + 1 Stein pro Werkzeug     /     Gefertigt  ",
                 "Workshop    ·    1 wood + 1 stone per tool     /     Made  ")+World.Camp.ProducedTools,18,Amber);

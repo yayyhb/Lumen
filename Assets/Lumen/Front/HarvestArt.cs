@@ -50,6 +50,12 @@ namespace Lumen
                 Beam(m,P(s*.036f,.296f,0),P(s*.067f,.454f,-.074f),.012f,Cord);
             }
             for(int i=0;i<3;i++) m.Drum(0,.284f+i*.022f,-.004f,.051f,.051f,.018f,Hide);
+            Grip(m,skin);
+            return m;
+        }
+
+        internal static void Grip(Model m,int skin)
+        {
             var tones=new[]{skin,skin,skin,skin};
             m.Globe(.042f,0,-.008f,.066f,tones,12);
             void Finger(Vector3 a,Vector3 b,Vector3 c,float radius)
@@ -68,7 +74,6 @@ namespace Lumen
                 Finger(joint,P(-.048f,y,-.012f),P(i==0?-.029f:-.012f,y-.004f,-.044f),r);
             }
             Finger(P(.076f,.023f,-.028f),P(.032f,.046f,-.053f),P(-.017f,.018f,-.066f),.021f);
-            return m;
         }
 
         public static Model Arm(int skin,int cloth)

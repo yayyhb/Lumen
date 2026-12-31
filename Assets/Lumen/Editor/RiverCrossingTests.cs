@@ -266,7 +266,7 @@ namespace Lumen.Editor
             Debug.Log("PC9 PASS couple, child, arrival, reservation, blocked work, three days and replay");
         }
 
-        [MenuItem("LUMEN/Test PC-13 Harvest")]
+        [MenuItem("LUMEN/Test PC-14 Food")]
         public static void CheckAll()
         {
             var game=Start();
@@ -348,6 +348,7 @@ namespace Lumen.Editor
             TestWorkplaces(save);
             TestOutposts(save);
             TestHarvest(save);
+            TestFood(save);
 
             var settled=Start().Export();
             settled.active.zone.outcome=1;
@@ -361,15 +362,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-13 Windows x64")]
+        [MenuItem("LUMEN/Build PC-14 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC13/LUMEN.exe";
+            const string path="Builds/Windows-PC14/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC13 PASS Windows x64");
+            Debug.Log("PC14 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -509,6 +510,7 @@ namespace Lumen.Editor
                 PreviewConstruction(p,camera,BuildingKind.CivilOutpost,"civil");
                 PreviewConstruction(p,camera,BuildingKind.MilitaryOutpost,"military");
                 PreviewHarvest(p,camera);
+                PreviewFood(p,camera);
                 SessionState.SetBool(Key+"ok",true);
             }
             catch(Exception e) { Debug.LogException(e); }

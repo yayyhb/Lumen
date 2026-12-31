@@ -91,6 +91,8 @@ namespace Lumen
             for(int side=-1;side<=1;side+=2)
             {
                 float bank=River+side*4.5f;
+                // Leave a clear sight line over the three fishing spots on each bank.
+                float FishGap(float x)=>Mathf.Abs(x-side*9-24*Mathf.Round((x-side*9)/24));
                 Vector3 Ground(float x,float z)=>P(x,Node(x,z)-.02f,z);
                 for(int row=0;row<50;row++)
                 for(float x=-69;x<69;x+=1.5f)
@@ -113,6 +115,7 @@ namespace Lumen
                 foreach(int pos in Willows)
                 {
                     float x=pos+side*1.07f;
+                    if(FishGap(x)<3.15f) x+=side*4.7f;
                     RiverFlora.Tree(m,P(x,-.42f,bank-side*.51f),R(5.3f,7.3f),rng.Next(1000),true);
                     for(int n=0;n<6;n++)
                     {
@@ -123,7 +126,7 @@ namespace Lumen
                 for(int i=0;i<235;i++)
                 {
                     float x=R(-58,58),z=bank-side*R(.12f,1.34f);
-                    if(Mathf.Abs(x-24*Mathf.Round(x/24))<1.85f) continue;
+                    if(Mathf.Abs(x-24*Mathf.Round(x/24))<1.85f || FishGap(x)<2.05f) continue;
                     float h=R(.075f,.53f);
                     RiverFlora.Clump(m,P(x,-.38f,z),h*1.29f,h,i%2==0?0x7C8580:0xB4AA94,6);
                     if(i%4==0)

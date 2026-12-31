@@ -157,11 +157,59 @@ static class PC6Routes
             "capture, flight and cancelled reservations");
     }
 
+    static void FoodOrders(ZoneRules rules)
+    {
+        const FactionId own=FactionId.Player;
+        foreach(var cell in new[]{ZoneSimulation.Id(1,1),ZoneSimulation.Id(1,13),ZoneSimulation.Id(9,1)})
+        {
+            var data=new ZoneSimulation(rules,0,0).ExportSnapshot();
+            var source=data.deposits.Single(d=>d.cell==cell);
+            data.sectorOwners[source.sectorId]=(int)own;
+            foreach(var d in data.deposits) if(d.resourceIndex==2) d.remaining=d.cell==cell?1:0;
+            foreach(var c in data.civilians) c.preferredResource=2;
+            var zone=ZoneSimulation.RestoreFromSnapshot(rules,data);
+            var kind=RiverMap.FoodAt(cell);
+            int before=zone.Faction(own).Food(kind);
+            bool carried=false;
+            for(int t=0;t<220 && zone.Faction(own).Food(kind)==before;t++)
+            {
+                zone.Advance();
+                if(carried || zone.DepositAt(cell).Remaining>0) continue;
+                zone=ZoneSimulation.RestoreFromSnapshot(rules,zone.ExportSnapshot());
+                var worker=zone.Civilians.Single(c=>c.Owner==own && c.Task==CivilianJob.Deliver && c.Cargo(2)==1);
+                carried=worker.FoodCargo==kind && zone.DepositAt(cell).LastHarvest==zone.Tick;
+            }
+            Check(carried && zone.Faction(own).Food(kind)==before+1 && zone.Faction(own).Incoming[2]==0,
+                "PC14 worker pickup, load and delivery "+kind);
+        }
+
+        var state=new ZoneSimulation(rules,0,0).ExportSnapshot();
+        foreach(var c in state.civilians) c.preferredResource=0;
+        var stock=state.factions[0];
+        stock.stock[2]=5;
+        stock.fish=stock.meat=2;
+        stock.stock[3]=3;
+        var village=ZoneSimulation.RestoreFromSnapshot(rules,state);
+        int site=ZoneSimulation.Id(5,1);
+        Check(village.Execute(new ZoneCommand{Actor=own,Kind=ZoneCommandKind.Build,
+            BuildingKind=BuildingKind.Barracks,Cell=site})==ZoneResult.Ok,"PC14 barracks order");
+        var barracks=village.BuildingAt(site);
+        for(int i=0;i<220 && barracks.UnderConstruction;i++) village.Advance();
+        var f=village.Faction(own);
+        Check(village.Execute(new ZoneCommand{Actor=own,Kind=ZoneCommandKind.Build,BuildingKind=BuildingKind.Home,
+            Cell=ZoneSimulation.Id(3,1)})==ZoneResult.Ok && f.AvailableFood(FoodKind.Fish)==1 &&
+            f.Food(FoodKind.Fish)==2,"PC14 hut locks fish");
+        Check(village.Execute(new ZoneCommand{Actor=own,Kind=ZoneCommandKind.TrainUnit,
+            UnitKind=UnitKind.Melee,EntityId=barracks.Id})==ZoneResult.Ok && f.Food(FoodKind.Meat)==1 &&
+            f.Stock[2]==4 && f.Free(2)==3 && f.Food(FoodKind.Fish)==2,"PC14 training spends free meat");
+    }
+
     static void Main()
     {
         var rules=JsonSerializer.Deserialize<ZoneRules>(
             File.ReadAllText("Assets/Lumen/Resources/StoneAgeM2.json"),new JsonSerializerOptions{IncludeFields=true});
         rules.RiverCrossing=true;
+        FoodOrders(rules);
         VillageDay(rules);
         Encounters(rules);
         Households(rules);

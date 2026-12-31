@@ -28,12 +28,11 @@ namespace Lumen
             var args=System.Environment.GetCommandLineArgs();
             int material=System.Array.IndexOf(args,"-lumenWoodCheck")>=0?0:
                 System.Array.IndexOf(args,"-lumenStoneCheck")>=0?1:-1;
-            // Give the three adults a food priority through normal orders so the
-            // target is free for this input test. No inventory or position overrides.
-            if(material>=0)
+            // Have residents gather a different material during the input checks.
+            if(material>=0 || System.Array.IndexOf(args,"-lumenFoodCheck")>=0)
                 foreach(var c in Zone.Civilians)
                     if(c.Owner==Own) failed|=World.Command(new ZoneCommand{Actor=Own,Kind=ZoneCommandKind.AssignWorker,
-                        EntityId=c.Id,ResourceIndex=2})!=ZoneResult.Ok;
+                        EntityId=c.Id,ResourceIndex=material>=0?2:0})!=ZoneResult.Ok;
             foreach(var home in Zone.Buildings)
                 if(home.NextResidentTick>0)
                     Debug.Log("VILLAGE PLAYER first place "+home.Owner+" tick="+home.NextResidentTick);
@@ -55,6 +54,59 @@ namespace Lumen
             yield return null;
             SaveGame();
             failed|=page!=Page.Field || writeError;
+            if(System.Array.IndexOf(args,"-lumenFoodCheck")>=0)
+            {
+                // In-memory fixtures isolate each source. Aim, cancellation, pickup
+                // and delivery go through the packaged player's normal E binding.
+                var baseline=Campaign.Export();
+                foreach(int cell in new[]{ZoneSimulation.Id(1,1),ZoneSimulation.Id(1,13),ZoneSimulation.Id(9,1)})
+                {
+                    var state=new Lumen.Campaign.Dynasty(catalog,stone,baseline).Export();
+                    var food=RiverMap.FoodAt(cell);
+                    state.active.x=ZoneSimulation.CellX(cell)*FrontRun.Spacing;
+                    state.active.z=food==FoodKind.Fish?4300:10;
+                    var sourceDto=System.Array.Find(state.active.zone.deposits,d=>d.cell==cell);
+                    state.active.zone.sectorOwners[sourceDto.sectorId]=(int)Own;
+                    Campaign=new Lumen.Campaign.Dynasty(catalog,stone,state);
+                    Present(Campaign.World,0,9,true);
+                    var point=food==FoodKind.Fish?view.FishingPoint(cell):Point(cell)+Vector3.up*.83f;
+                    pitch=Quaternion.LookRotation(point-eye.transform.position).eulerAngles.x;
+                    yield return null;
+                    yield return null;
+                    int old=World.Camp.Food(food);
+                    failed|=aim!=Aim.Deposit || target!=cell || World.CheckCollect(cell)!=ZoneResult.Ok;
+                    Press(Key.E);
+                    yield return null;
+                    Release();
+                    yield return null;
+                    failed|=World.GatherItem!=2;
+                    Press(Key.E);
+                    yield return null;
+                    Release();
+                    yield return null;
+                    failed|=World.GatherItem!=-1 || Zone.DepositAt(cell).Remaining!=sourceDto.remaining;
+                    Press(Key.E);
+                    yield return null;
+                    Release();
+                    double deadline=Time.realtimeSinceStartupAsDouble+45;
+                    while(World.GatherLeft>0 && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
+                    failed|=World.Load!=2 || World.FoodCargo!=food || World.Camp.Food(food)!=old;
+                    var returnTrip=Campaign.Export();
+                    returnTrip.active.x=1200;
+                    returnTrip.active.z=900;
+                    Campaign=new Lumen.Campaign.Dynasty(catalog,stone,returnTrip);
+                    Present(Campaign.World,270,9,true);
+                    yield return null;
+                    yield return null;
+                    failed|=aim!=Aim.Building || target!=ZoneSimulation.Id(3,3);
+                    Press(Key.E);
+                    yield return null;
+                    Release();
+                    yield return null;
+                    failed|=World.Load!=-1 || World.Camp.Food(food)!=old+1;
+                    Debug.Log("PC14 PLAYER "+(failed?"FAIL":"PASS")+" "+food+" E cancel pickup delivery "+old+" -> "+World.Camp.Food(food));
+                }
+            }
             if(material>=0)
             {
                 var until=Time.realtimeSinceStartupAsDouble+35;

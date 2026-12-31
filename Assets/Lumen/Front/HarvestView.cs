@@ -67,6 +67,7 @@ namespace Lumen
 
         void HideHarvest()
         {
+            HideFood();
             if(forearm!=null) forearm.gameObject.SetActive(false);
             if(chips!=null) foreach(var chip in chips) chip.gameObject.SetActive(false);
         }
@@ -97,13 +98,7 @@ namespace Lumen
             var grip=Vector3.Lerp(P(.32f,-.187f+.036f*lift,.659f),tip-end*HarvestArt.Tip(axe),hit);
             held.localPosition=grip;
             held.localRotation=Quaternion.Slerp(start,end,hit);
-            if(forearm==null) forearm=Shape("Working arm",Make(HarvestArt.Arm(LeaderStudio.Skin[run.SkinTone],
-                LeaderStudio.Cloth[run.Sleeve])),Vector3.zero,camera);
-            forearm.gameObject.SetActive(true);
-            forearm.localPosition=grip+P(.044f,-.02f,-.026f);
-            var arm=P(.45f,-.42f,.20f)-forearm.localPosition;
-            forearm.localRotation=Quaternion.LookRotation(arm);
-            forearm.localScale=P(1,1,arm.magnitude);
+            PositionArm(ref forearm,grip+P(.044f,-.02f,-.026f),1);
             float age=(cycle-(cycle<1+impact?impact:1+impact))*.5f*run.Zone.Rules.gatherTicks*run.Zone.Rules.TickDuration;
             Scatter(axe,contact,normal,age);
         }

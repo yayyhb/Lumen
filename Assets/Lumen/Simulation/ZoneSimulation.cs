@@ -15,6 +15,7 @@ namespace Lumen.Simulation
         public int SectorId { get; }
         public int ResourceIndex { get; } // 0=Wood, 1=Stone, 2=Food, 4=Copper, 5=Tin
         public bool Unlimited => ResourceIndex==4 || ResourceIndex==5;
+        public int LastHarvest { get; internal set; }
         public int Remaining { get; internal set; }
         public int ReservedByWorkerId { get; internal set; } = -1;
 
@@ -66,6 +67,7 @@ namespace Lumen.Simulation
         public int TrainingTicksLeft { get; internal set; }
         public int NextResidentTick { get; internal set; }
         public ConstructionState ConstructionState { get; internal set; }
+        public FoodKind HeldFood { get; internal set; }
         public int BuildWork { get; internal set; }
         public bool UnderConstruction=>ConstructionState!=ConstructionState.Finished;
         public bool IsOutpost=>Kind==BuildingKind.CivilOutpost || Kind==BuildingKind.MilitaryOutpost;
@@ -103,6 +105,7 @@ namespace Lumen.Simulation
         public CivilianJob Task { get; internal set; }
         public int Item { get; internal set; } = -1;
         public int TargetBuildingId { get; internal set; } = -1;
+        public FoodKind FoodCargo { get; internal set; }
         public int TargetDepositCell { get; internal set; } = -1;
         public int PreferredResource { get; internal set; } = -1;
         internal int Timer;
@@ -185,7 +188,7 @@ namespace Lumen.Simulation
         public string Detail;
     }
 
-    public sealed class FactionState
+    public sealed partial class FactionState
     {
         public FactionId Id { get; }
         public int[] Stock { get; }
@@ -561,7 +564,11 @@ namespace Lumen.Simulation
             var f = Faction(owner);
             for (int i = 0; i < 4; i++)
             {
-                f.Stock[i] -= cost[i];
+                if(i==2 && Trails!=null)
+                {
+                    for(int n=0;n<cost[i];n++) f.ChangeFood(f.MostAvailable(),-1);
+                }
+                else f.Stock[i] -= cost[i];
                 f.Spent[i] += cost[i];
             }
         }
@@ -856,6 +863,7 @@ namespace Lumen.Simulation
         {
             if (Outcome != ZoneOutcome.Ongoing) return;
             Tick++;
+            RecoverFood();
             if(Trails!=null && Tick%(30*Rules.tickHz)==0) Trails.Regrow();
 
             AdvanceCivilians(assistance);
@@ -876,6 +884,7 @@ namespace Lumen.Simulation
         {
             if(Outcome!=ZoneOutcome.Victory) return;
             Tick++;
+            RecoverFood();
             if(Trails!=null && Tick%(30*Rules.tickHz)==0) Trails.Regrow();
             AdvanceCivilians(assistance);
             AdvanceProductionAndResearch();
@@ -952,7 +961,7 @@ namespace Lumen.Simulation
                     case CivilianJob.Gather:
                         if (deposits.TryGetValue(c.TargetDepositCell, out var dep) && dep.Remaining > 0)
                         {
-                            ResourceTransfer.PickUp(f, c, dep);
+                            TakeResource(c,dep,Tick);
                             f.Research.RecordPracticalDiscovery("gather");
                             c.TargetDepositCell = -1;
                             c.Target = door;
@@ -1458,6 +1467,7 @@ namespace Lumen.Simulation
                 var b = BuildingById(c.TargetBuildingId);
                 if (b != null && b.WorkerId == c.Id) b.WorkerId = -1;
             }
+            c.FoodCargo=0;
             c.TargetBuildingId = -1;
             c.TargetDepositCell = -1;
             c.Item = -1;
@@ -1586,12 +1596,19 @@ namespace Lumen.Simulation
             Mix(Tick);
             Mix((long)Outcome);
             Mix((long)rng.State);
-            if(Trails!=null) Mix(Trails.Fingerprint());
+            if(Trails!=null)
+            {
+                Mix(Trails.Fingerprint());
+                for(int cell=0;cell<MapCells;cell++)
+                    if(deposits.TryGetValue(cell,out var d) && d.ResourceIndex==2)
+                    { Mix(cell); Mix(d.Remaining); Mix(d.LastHarvest); Mix(d.ReservedByWorkerId); }
+            }
             for (int i = 0; i < sectors.Length; i++) Mix((long)sectors[i].Owner);
             for (int fi = 0; fi < factions.Length; fi++)
             {
                 var f = factions[fi];
                 for (int r = 0; r < f.Stock.Length; r++) { Mix(f.Stock[r]); Mix(f.Reserved[r]); Mix(f.Incoming[r]); }
+                if(Trails!=null) { Mix(f.Fish); Mix(f.Meat); }
                 Mix(f.ProducedTools);
                 Mix(f.Research.CompletedCount);
             }
@@ -1601,7 +1618,7 @@ namespace Lumen.Simulation
                 Mix(b.Id); Mix((long)b.Owner); Mix((long)b.Kind); Mix(b.Cell); Mix(b.TrainingTicksLeft);
                 if(Trails!=null)
                 {
-                    Mix(b.NextResidentTick); Mix(b.PlacesLeft);
+                    Mix((int)b.HeldFood); Mix(b.NextResidentTick); Mix(b.PlacesLeft);
                     Mix((int)b.ConstructionState); Mix(b.BuildWork); Mix(b.WorkerId);
                 }
             }
@@ -1612,7 +1629,7 @@ namespace Lumen.Simulation
                 if(Trails!=null)
                 {
                     Mix(c.TravelLeft); Mix(c.HomeId); Mix(c.PartnerId); Mix(c.PairedAt);
-                    Mix(c.TargetBuildingId);
+                    Mix((int)c.FoodCargo); Mix(c.TargetBuildingId);
                     foreach(int amount in c.Bag) Mix(amount);
                     Mix(c.ParentA); Mix(c.ParentB); Mix(c.BornAt); Mix(c.Dependent?1:0); Mix(c.ReservedHomeId);
                 }

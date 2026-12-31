@@ -8,7 +8,7 @@ namespace Lumen
 {
     public sealed partial class FrontView : System.IDisposable
     {
-        readonly Transform root,ghost,held,marker;
+        readonly Transform root,ghost,held,marker,gear;
         readonly Material mat;
         readonly Material riverMaterial;
         readonly Texture2D wear;
@@ -116,7 +116,9 @@ namespace Lumen
             foot.Drum(0,-.55f,0,.084f,.12f,.56f,0x74432C);
             foot.Box(0,-.575f,.044f,.19f,.14f,.29f,0x52342A);
             leg=Make(foot);
-            held=Shape("Hands",null,P(.29f,-.21f,.55f),eye.transform);
+            gear=new GameObject("Equipment").transform;
+            gear.SetParent(eye.transform,false);
+            held=Shape("Hands",null,P(.29f,-.21f,.55f),gear);
             held.gameObject.SetActive(false);
         }
 
@@ -208,6 +210,12 @@ namespace Lumen
 
         Model Equipped(int hand)
         {
+            if(hand==2 && riverMaterial!=null) return FoodArt.Basket(true,run.FoodCargo);
+            if(hand>=9)
+            {
+                int tone=LeaderStudio.Skin[run.SkinTone];
+                return hand==9?FoodArt.Picking(tone):hand==10?FoodArt.Spear(tone):FoodArt.Bow(tone);
+            }
             if(hand==7 || hand==8) return HarvestArt.Tool(hand==7,LeaderStudio.Skin[run.SkinTone]);
             var m=hand==6?ConstructionArt.Mallet():Item(hand);
             if((hand!=3 && hand!=6) || !run.HasPeople) return m;
@@ -260,6 +268,11 @@ namespace Lumen
                 {
                     int item=d.ResourceIndex;
                     int stage=Depletion(d,s.Rules);
+                    if(item==2)
+                    {
+                        ShowFood(source,d,stage,s.Tick+fraction);
+                        continue;
+                    }
                     int key=900+10*item+stage;
                     int variant=d.Cell%5;
                     if(item==0) key=1000+variant*4+stage;
@@ -339,16 +352,22 @@ namespace Lumen
                 ghost.position=Point(site);
                 ghost.localScale=Vector3.one*.88f;
             }
-            bool working=s.Trails!=null && (run.GatherItem==0 || run.GatherItem==1) && !run.Ended;
+            bool working=s.Trails!=null && run.GatherItem>=0 && !run.Ended;
             if(!working || preview) HideHarvest();
-            int hand=working?7+run.GatherItem:run.HelpingSite>0?6:run.Load<0 && !run.Peaceful?3:run.Load;
+            int hand=working && run.GatherItem==2?9+(int)RiverMap.FoodAt(run.Gathering):
+                working?7+run.GatherItem:run.HelpingSite>0?6:run.Load<0 && !run.Peaceful?3:run.Load;
             held.gameObject.SetActive(!preview && hand>=0);
             if(hand>=0)
             {
-                Change(held,500+hand,()=>Equipped(hand));
+                Change(held,hand==2?4900+(int)run.FoodCargo:500+hand,()=>Equipped(hand));
+                held.localScale=hand==11?P(-1,1,1):Vector3.one;
                 if(working)
                 {
-                    if(!preview) SwingTool(fraction);
+                    if(!preview)
+                    {
+                        if(run.GatherItem==2) GatherFood(fraction);
+                        else SwingTool(fraction);
+                    }
                     return;
                 }
                 if(hand==6)
@@ -380,8 +399,7 @@ namespace Lumen
         public void Dispose()
         {
             if(root!=null) { root.gameObject.SetActive(false); Object.Destroy(root.gameObject); }
-            if(held!=null) { held.gameObject.SetActive(false); Object.Destroy(held.gameObject); }
-            if(forearm!=null) { forearm.gameObject.SetActive(false); Object.Destroy(forearm.gameObject); }
+            if(gear!=null) { gear.gameObject.SetActive(false); Object.Destroy(gear.gameObject); }
             foreach(var m in owned) Object.Destroy(m);
             if(riverMaterial!=null) Object.Destroy(riverMaterial);
             if(wear!=null) Object.Destroy(wear);

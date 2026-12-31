@@ -28,7 +28,7 @@ namespace Lumen.Campaign
     [Serializable]
     public sealed class Parcel
     {
-        public int owner,resource,x,z;
+        public int owner,resource,x,z,foodCargo;
     }
 
     [Serializable]
@@ -43,7 +43,7 @@ namespace Lumen.Campaign
             history=Array.ConvertAll(history,h=>new Succession{before=h.before,after=h.after,otherParent=h.otherParent,
                 clock=h.clock,region=h.region,from=h.from,to=h.to,partner=h.partner,died=h.died,timeJump=h.timeJump,
                 children=Array.ConvertAll(h.children,c=>c.Copy()),appearance=h.appearance?.Copy(),homeCell=h.homeCell}),
-            parcels=Array.ConvertAll(parcels,p=>new Parcel{owner=p.owner,resource=p.resource,x=p.x,z=p.z})
+            parcels=Array.ConvertAll(parcels,p=>new Parcel{owner=p.owner,resource=p.resource,foodCargo=p.foodCargo,x=p.x,z=p.z})
         };
 
         // The first PC-4 format recorded just one successor and omitted past spouses' names.
@@ -119,6 +119,7 @@ namespace Lumen.Campaign
             foreach(var b in parcels)
             {
                 if(!fallen.Contains(b.owner) || !owners.Add(b.owner) || !run.Zone.CanGather(b.resource) ||
+                   (uint)b.foodCargo>2 || b.foodCargo!=0 && (b.resource!=2 || run.Zone.Trails==null) ||
                    b.x< -100 || b.x>7300 || b.z< -100 || b.z>(run.Zone.MapHeight-1)*FrontRun.Spacing+100)
                     throw new ArgumentException("Invalid parcel");
                 count[b.resource]++;
@@ -270,10 +271,11 @@ namespace Lumen.Campaign
             if(World.Load>=0)
             {
                 Array.Resize(ref family.parcels,family.parcels.Length+1);
-                family.parcels[family.parcels.Length-1]=new Parcel{owner=World.LeaderId,resource=World.Load,x=World.X,z=World.Z};
+                family.parcels[family.parcels.Length-1]=new Parcel{owner=World.LeaderId,resource=World.Load,foodCargo=(int)World.FoodCargo,x=World.X,z=World.Z};
             }
             var s=World.Snapshot();
             s.load=-1;
+            s.foodCargo=0;
             s.health=World.MaxHealth;
             s.cooldown=0;
             s.x=ZoneSimulation.CellX(Heir.cell)*FrontRun.Spacing;
@@ -313,6 +315,7 @@ namespace Lumen.Campaign
             if(x*x+z*z>260*260) return false;
             var s=World.Snapshot();
             s.load=b.resource;
+            s.foodCargo=b.foodCargo;
             World=new FrontRun(World.Zone.Rules,s);
             var left=new List<Parcel>(family.parcels);
             left.RemoveAt(index);

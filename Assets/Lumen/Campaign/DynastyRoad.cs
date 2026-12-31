@@ -181,12 +181,14 @@ namespace Lumen.Campaign
                 if(c.owner!=(int)Own || !IsActive(c)) continue;
                 for(int r=0;r<4;r++) { v.Stock[r]+=c.bag[r]; c.bag[r]=0; }
                 c.task=workers.Contains(c.id)?(int)CivilianJob.Exited:(int)CivilianJob.Idle;
+                c.foodCargo=0;
                 c.timer=0;
                 c.item=c.targetBuildingId=c.targetDepositCell=-1;
             }
             foreach(var d in snap.deposits) d.reservedByWorkerId=-1;
             foreach(var b in snap.buildings)
             {
+                b.heldFood=0;
                 b.workerId=-1;
                 if(b.hutState==(int)ConstructionState.InTransit || b.hutState==(int)ConstructionState.Reserved)
                     b.hutState=(int)ConstructionState.NeedsStock;
@@ -202,6 +204,8 @@ namespace Lumen.Campaign
                 }
             if(!v.TryDebitExpedition(m.goods,workers.Count)) throw new InvalidOperationException("Insufficient stock");
             var f=snap.factions[0];
+            // Legacy settlements and expeditions account for food as a single good.
+            f.fish=f.meat=0;
             Array.Copy(v.Stock,f.stock,4);
             Array.Clear(f.reserved,0,4);
             Array.Clear(f.incoming,0,4);

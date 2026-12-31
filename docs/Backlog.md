@@ -127,6 +127,13 @@
 - [x] Reservierung, Abbruch, Fortsetzung nach Laden, letzte Einheit und einmalige Lagerbuchung prüfen.
 - [ ] Im freien Windows-Spiel Reichweite, Werkzeugbewegung, Lesbarkeit und Wechsel zur getragenen Ladung abnehmen. [Prüfbericht](test-reports/PC-13.md)
 
+### PC-14 · Beeren, Fisch und Fleisch
+
+- [x] [Drei Nahrungsarten](decisions/026-PC14-Nahrung.md) mit getrennten Beständen und gemeinsamer Lagergrenze einführen.
+- [x] Beerenpflücken, Fischspeer und Jagdbogen mit **E** aus der Ego-Perspektive bedienen.
+- [x] Reservierung, Entnahme, Erholung, Verbrauch, Ladung und Übernahme älterer Spielstände abbilden.
+- [ ] Im freien Windows-Spiel Zielerkennung am Ufer, Jagdbogen und Lesbarkeit der Bestände abnehmen. [Prüfbericht](test-reports/PC-14.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |

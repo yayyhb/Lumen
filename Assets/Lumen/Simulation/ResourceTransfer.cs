@@ -35,7 +35,9 @@ namespace Lumen.Simulation
             int r=c.Item;
             if(c.Owner!=f.Id || r<0 || c.Bag[r]!=1 || f.Incoming[r]<=0)
                 throw new InvalidOperationException("Invalid delivery");
-            f.Stock[r]++;
+            if(r==2) f.ChangeFood(c.FoodCargo,1);
+            else f.Stock[r]++;
+            c.FoodCargo=0;
             f.Incoming[r]--;
             c.Bag[r]=0;
             c.Item=-1;
