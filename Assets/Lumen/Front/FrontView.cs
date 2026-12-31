@@ -302,7 +302,19 @@ namespace Lumen
                     Change(model,3100+stage+(int)b.Owner*10+(int)b.Kind*100,()=>ConstructionArt.Site(b.Kind,stage,b.Owner==FactionId.Player?Teal:Red));
                 }
                 else if(show)
-                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile,s.Trails!=null));
+                    Change(model,(int)b.Kind+10*(int)b.Owner,()=>
+                    {
+                        var house=Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile,s.Trails!=null);
+                        if(s.Valley.Highland)
+                        {
+                            for(int side=-1;side<=1;side+=2)
+                            for(int layer=0;layer<3;layer++)
+                            for(int block=-2;block<=2;block++)
+                                house.Box(side*1.22f,.11f+layer*.23f,block*.52f,.34f,.22f,.51f,
+                                    (block+layer)%2==0?0x716966:0xA69B85);
+                        }
+                        return house;
+                    });
             }
             if(riverMaterial!=null) { UpdateMeadows(); AnimateFalls(s.Tick+fraction); }
             foreach(var sec in s.Sectors)

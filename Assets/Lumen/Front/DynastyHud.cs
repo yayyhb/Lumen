@@ -45,7 +45,7 @@ namespace Lumen
             try { dynastySave.Write(next,32,9,English); writeError=false; }
             catch(Exception e) { writeError=true; Debug.LogWarning("PC-4 transfer: "+e.Message); return false; }
             Campaign=next;
-            Present(next.World,32,9,true);
+            Present(next.ViewWorld,32,9,true);
             return true;
         }
 
@@ -193,6 +193,7 @@ namespace Lumen
                     else { road.SetExports(i,!road.Exports(i)); SaveGame(); }
                 }
             }
+            if(Campaign.Visiting) return;
             if(Campaign.Region==0) Paragraph(x+23,y+129,740,100,T("Beim Aufbruch wird deine gewonnene Zone zur Altsiedlung. Sie versorgt sich und liefert nur Überschüsse.",
                 "When you depart, the conquered zone becomes a legacy settlement. It meets local needs before exporting surplus."),Paper);
             Text(x+23,y+327,757,32,T("Letzte Übergaben","Recent successions"),18,Amber,true);
@@ -285,6 +286,8 @@ namespace Lumen
             Text(x+23,y+427,768,40,Reason(status),18,Amber);
             if(allianceMode && !board.won && status==TravelStatus.Ready)
                 Text(x+23,y+485,768,38,T("Auf den gemeinsamen Sieg warten   /   V","Waiting for team victory   /   V"),17,Mint);
+            else if(!allianceMode && Campaign.HasPass && Campaign.Region==0 && status==TravelStatus.Ready)
+                Text(x+23,y+485,768,38,T("Am Pass mit E aufbrechen","Press E at the pass to depart"),18,Mint);
             else if(status==TravelStatus.Ready && Button(x+23,y+485,768,T("Expedition vorbereiten","Prepare expedition"),true)) BeginTravel();
         }
 

@@ -26,7 +26,7 @@ namespace Lumen
 
         void CreateMeadows()
         {
-            gravel=Shape("River gravel",Make(RiverFlora.Shallows()),Vector3.zero).gameObject;
+            gravel=Shape("River gravel",Make(run.Zone.Valley.Highland?new Lumen.Space.OrbitMesh():RiverFlora.Shallows()),Vector3.zero).gameObject;
             foreach(var d in run.Zone.Deposits)
                 if(d.ResourceIndex==1) AddGrove(d.Cell);
             foreach(int rock in run.Zone.Rocks) AddGrove(rock);
@@ -95,10 +95,11 @@ namespace Lumen
                 Shadow(p.x+.7f,p.z+.4f,3.8f,3.3f,201);
                 Shadow(p.x+2.7f,p.z+1.6f,2.4f,2.4f,135);
             }
+            if(!zone.Valley.Highland)
             foreach(int x in RiverLandscape.Willows)
                 for(int side=-1;side<=1;side+=2)
                     Shadow(x+side*1.07f+1.24f,27+side*4+1.05f,3.8f,2.52f,174);
-            for(int i=0;i<3;i++) Shadow(3*(zone.Valley.Crossing(i)-12)+.4f,27,2.35f,6.52f,221);
+            if(!zone.Valley.Highland) for(int i=0;i<3;i++) Shadow(3*(zone.Valley.Crossing(i)-12)+.4f,27,2.35f,6.52f,221);
             shade.SetPixelData(shadowPixels,0);
             shade.Apply(false);
         }

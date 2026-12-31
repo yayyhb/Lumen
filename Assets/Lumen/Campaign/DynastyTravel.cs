@@ -70,7 +70,7 @@ namespace Lumen.Campaign
         // Prepare the next state off the live session. Commit it only after the save succeeds.
         public Dynasty PrepareTravel(ExpeditionManifest trip,DifficultyLevel difficulty,AiPersonality personality)
         {
-            if(CheckTravel(trip)!=TravelStatus.Ready) return null;
+            if(CheckTravel(trip)!=TravelStatus.Ready || Region==0 && HasPass && !AtPass) return null;
             var next=new Dynasty(catalog,baseRules,Export());
             next.Cross(trip,difficulty,personality);
             return next;
@@ -82,8 +82,11 @@ namespace Lumen.Campaign
             var people=old.People;
             int destination=Region+1;
             var target=catalog.Zones[destination];
-            var config=Rules(destination);
-            var arrival=new FrontRun(config,difficulty,personality,(ulong)target.defaultSeed);
+            bool highland=destination==1 && old.Zone.IndividualCapture;
+            var config=Rules(destination,highland);
+            int key=highland?1+(int)(((long)old.Zone.Valley.Key*48271+7919)%999999999):0;
+            var arrival=new FrontRun(config,difficulty,personality,highland?(ulong)key:(ulong)target.defaultSeed,
+                key,borders:highland,capture:highland);
             bool partner=PartnerTravels;
             var workers=new List<int>();
             if(partner) workers.Add(old.Companion);
@@ -151,9 +154,9 @@ namespace Lumen.Campaign
                 for(int dz=-radius;dz<=radius;dz++)
                     for(int dx=radius;dx>=-radius;dx--)
                     {
-                        if(Math.Abs(dx)+Math.Abs(dz)!=radius || !ZoneSimulation.InBounds(x+dx,z+dz)) continue;
+                        if(Math.Abs(dx)+Math.Abs(dz)!=radius || (uint)(x+dx)>=ZoneSimulation.Width || (uint)(z+dz)>=World.Zone.MapHeight) continue;
                         int cell=ZoneSimulation.Id(x+dx,z+dz);
-                        if(!ZoneSimulation.Plot(cell) && !taken.Contains(cell)) return cell;
+                        if(World.Zone.Lane(cell)==cell && !taken.Contains(cell)) return cell;
                     }
             return door;
         }

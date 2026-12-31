@@ -13,7 +13,7 @@ namespace Lumen
     public sealed partial class ValleyFront : MonoBehaviour
     {
         const FactionId Own=FactionId.Player;
-        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Routine, Food, Family, Travel, Film, Legacy, Tree, Lobby, Team }
+        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Routine, Food, Family, Travel, Film, Legacy, Tree, Lobby, Team, Pass }
         [SerializeField] bool campaignMode;
         [SerializeField] bool riverCrossing;
         public Dynasty Campaign { get; private set; }
@@ -84,7 +84,7 @@ namespace Lumen
                     dynastySave=new DynastySave(Application.persistentDataPath,StorageOverride ?? new FileSaveStorage(),
                         new UnityJsonSerializer(),catalog,stone);
                     Campaign=dynastySave.Load(out var data);
-                    old=Campaign?.World;
+                    old=Campaign?.ViewWorld;
                     state=data==null?null:new FrontSnapshot{heading=data.heading,pitch=data.pitch,english=data.english};
                 }
                 else old=save.Load(out state);
@@ -122,7 +122,7 @@ namespace Lumen
             view=new FrontView(transform,eye,World,Campaign?.Region==1);
             view.SetDetail(richDetail);
             if(Campaign!=null) ResetCampaignPanel();
-            Open(!live || Zone.Outcome==ZoneOutcome.Defeat?Page.Start:World.Ended || World.Peaceful?Page.Result:Page.Field);
+            Open(!live || Zone.Outcome==ZoneOutcome.Defeat?Page.Start:Campaign?.HasPass==true && Campaign.Region==1?Page.Field:World.Ended || World.Peaceful?Page.Result:Page.Field);
             if(Campaign?.ShowFilm==true && !World.Ended) Open(Page.Film);
             Sync();
         }
@@ -159,7 +159,7 @@ namespace Lumen
             else
             {
                 English=data.english;
-                Present(game.World,data.heading,data.pitch,true);
+                Present(game.ViewWorld,data.heading,data.pitch,true);
             }
         }
 
@@ -386,6 +386,7 @@ namespace Lumen
             view.Sync(t,preview,site,site>=0 && World.CheckSite(preview,site)==ZoneResult.Ok,selected,worker);
             if(Zone.Trails!=null) view.RoadPreview(roadMode,RoadX,RoadZ);
             if(Campaign!=null) view.SyncFamily(Campaign);
+            if(Campaign?.HasPass==true && !allianceMode) view.SyncPass();
             AimAt();
         }
 
@@ -447,6 +448,14 @@ namespace Lumen
             if(page==Page.Start) { if(Press(Key.Enter)) Begin(); return; }
             if(World.Ended) return;
             bool won=World.Peaceful;
+            bool visiting=Campaign?.Visiting==true;
+            int clock=Campaign?.Road.Clock??0;
+            if(visiting)
+            {
+                if(Press(Key.Tab) | Press(Key.J) | Press(Key.Escape)) Open(PanelOpen?Page.Field:Page.Legacy);
+            }
+            else
+            {
             if(!naming && page==Page.Field && Campaign?.CanReplay==true && Press(Key.C)) { ReplayChronicle(); return; }
             if(!naming && Campaign!=null && Press(Key.J) && page!=Page.Film) Open(page==Page.Family?Page.Field:Page.Family);
             if(!naming && Campaign!=null && Press(Key.K) && page!=Page.Film)
@@ -477,6 +486,7 @@ namespace Lumen
                     }
                 }
             }
+            }
             int digit=-1;
             for(int i=0;i<5;i++) if(Press(Key.Digit1+i)) digit=i;
             if(page==Page.Build && digit>=0) Choose(digit);
@@ -494,7 +504,7 @@ namespace Lumen
             if(skipLook>0) { skipLook--; left=right=false; }
             int before=Zone.Tick,hp=World.Health,previousItem=World.GatherItem;
             int firstEvent=Zone.Events.Count;
-            int assist=!PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
+            int assist=!visiting && !PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
                 k?.eKey.isPressed==true && !left && !right?(World.CanHelpPioneer?-2:AimedSite()?.Id ?? -1):-1;
             if(allianceMode) MoveAlliance(x,z);
             else accumulator+=dt;
@@ -550,9 +560,15 @@ namespace Lumen
                 Open(Zone.Outcome==ZoneOutcome.Defeat?Page.Start:Page.Result);
             }
             Sync();
-            if(resolved || before/150!=Zone.Tick/150) SaveGame();
+            if(resolved || visiting && clock/150!=Campaign.Road.Clock/150 || before/150!=Zone.Tick/150) SaveGame();
             bool use=Press(Key.E),all=Press(Key.Q),defend=Press(Key.H),retreat=Press(Key.R),gather=Press(Key.Space);
             if(PanelOpen || skipLook>0) return;
+            if(use && !allianceMode && Campaign?.AtPass==true && preview==BuildingKind.None && !roadMode)
+            {
+                Open(Page.Pass);
+                return;
+            }
+            if(visiting) return;
             if(Zone.Borders)
             {
                 if(Press(Key.U)) view.HighlightBorders=!view.HighlightBorders;

@@ -156,7 +156,7 @@ namespace Lumen.Campaign
 
             foreach (var dep in sim.Deposits)
             {
-                if (sim.Sectors[dep.SectorId].Owner == owner && dep.Remaining > 0)
+                if (sim.OwnerAt(dep.Cell) == owner && dep.Remaining > 0)
                     legacy.DepositRemaining[dep.ResourceIndex] += dep.Remaining;
             }
 

@@ -9,6 +9,8 @@ namespace Lumen.Simulation
     {
         public const int Version=1;
         public readonly int Key,Attempt,Rows,Middle;
+        public readonly bool Highland;
+        public int PassCell=>Id(12,Middle+(Highland?-30:30));
         public int Offset=>Middle-RiverMap.Middle;
         readonly int[] crossings={4,12,20};
         public int Crossing(int column)=>crossings[column];
@@ -21,10 +23,12 @@ namespace Lumen.Simulation
             return (!OnRiver(z) || Bridge(x)) && (x%2==0 || z%2==0);
         }
 
-        public ValleyLayout(int key,int attempt)
+        public ValleyLayout(int key,int attempt,bool highland=false)
         {
             if((uint)key>999999999 || attempt<0 || (key==0 && attempt!=0))
                 throw new ArgumentException("Invalid valley key");
+            Highland=highland;
+            if(highland && key==0) throw new ArgumentException("Highland requires a map key");
             Key=key;
             Attempt=attempt;
             Rows=key==0?RiverMap.Rows:201;
@@ -45,7 +49,7 @@ namespace Lumen.Simulation
         public FoodKind FoodAt(int cell)
         {
             if(Valley==null || Valley.Key==0) return RiverMap.FoodAt(cell);
-            if(Math.Abs(CellZ(cell)-Valley.Middle)==3) return FoodKind.Fish;
+            if(!Valley.Highland && Math.Abs(CellZ(cell)-Valley.Middle)==3) return FoodKind.Fish;
             int sector=SectorAt(cell);
             return sector==0 || sector==11?FoodKind.Berries:FoodKind.Meat;
         }

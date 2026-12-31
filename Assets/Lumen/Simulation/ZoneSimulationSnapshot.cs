@@ -108,7 +108,7 @@ namespace Lumen.Simulation
         public int difficulty;
         public int enemyPersonality;
         public int borderVersion;
-        public bool enemyBroken;
+        public bool enemyBroken,highland;
         public string land;
         public PioneerOrder[] pioneers;
         public int valleyVersion,valleyKey,valleyAttempt;
@@ -266,7 +266,7 @@ namespace Lumen.Simulation
                 foodVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
-                enemyBroken=EnemyBroken,borderVersion=IndividualCapture?2:Borders?1:0,land=Borders?Convert.ToBase64String(land):null,
+                highland=Valley.Highland,enemyBroken=EnemyBroken,borderVersion=IndividualCapture?2:Borders?1:0,land=Borders?Convert.ToBase64String(land):null,
                 pioneers=Borders?Array.ConvertAll(orders,o=>o.Copy()):null,
                 valleyVersion=Valley.Key==0?0:ValleyLayout.Version,valleyKey=Valley.Key,valleyAttempt=Valley.Attempt,
                 seedHex = Seed.ToString("X16"),
@@ -289,7 +289,7 @@ namespace Lumen.Simulation
         }
 
         public static ZoneSimulation RestoreFromSnapshot(ZoneRules rules, ZoneSimulationDto dto, int players=1, int enemies=1,
-            int leaderCell=-1)
+            int leaderCell=-1,bool legacyView=false)
         {
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             if (dto == null) throw new ArgumentNullException(nameof(dto));
@@ -306,6 +306,7 @@ namespace Lumen.Simulation
                    b.hutState!=0 || b.hutWork!=0))))
                 throw new ArgumentException("Unexpected river households");
 
+            if(dto.highland!=rules.Highland || dto.highland && dto.borderVersion!=2) throw new ArgumentException("Invalid highland map");
             if((uint)dto.borderVersion>2 || !rules.RiverCrossing && dto.borderVersion!=0) throw new ArgumentException("Unknown border version");
             if(dto.valleyVersion!=(dto.valleyKey==0?0:ValleyLayout.Version)) throw new ArgumentException("Unknown valley version");
             ulong seed = ParseHex(dto.seedHex);
@@ -446,6 +447,7 @@ namespace Lumen.Simulation
             if(rules.RiverCrossing)
             {
                 sim.Trails.Load(dto.trailGrid);
+                if(legacyView) sim.RehouseChildren(FactionId.Player);
                 sim.RestoreHouseholds(dto.householdVersion,leaderCell);
                 sim.LoadBorders(dto);
                 sim.ValidateConstruction(dto.constructionVersion);
@@ -508,6 +510,7 @@ namespace Lumen.Simulation
             for (int w = 0; w < extraWorkers; w++)
             {
                 // The river is the origin of the expedition. Its beds are allocated locally.
+                if(Valley.Highland) { SettleTraveller(faction,spawnCell); continue; }
                 if (Trails!=null || ActiveCivilianCount(faction) >= Rules.populationLimit) break;
                 SpawnCivilian(faction, spawnCell);
             }

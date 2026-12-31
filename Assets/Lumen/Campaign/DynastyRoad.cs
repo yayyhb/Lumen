@@ -14,7 +14,7 @@ namespace Lumen.Campaign
     }
 
     // Global campaign clock never rewinds on a local retry. One outstanding load per route.
-    public sealed class DynastyRoad
+    public sealed partial class DynastyRoad
     {
         const FactionId Own=FactionId.Player;
         readonly CampaignCatalog catalog;
@@ -58,7 +58,7 @@ namespace Lumen.Campaign
                 var to=catalog.Zones[i+1];
                 if(dto==null || trip==null || dto.isMaterialized || dto.zoneId!=from.id || dto.epochId!=from.epochId ||
                    dto.activeWorkers<1 || dto.capacity<=0 ||
-                   (i==0 && stone.RiverCrossing?dto.lastSimSnapshot?.civilians==null ||
+                   ((i==0 && stone.RiverCrossing || dto.lastSimSnapshot?.highland==true)?dto.lastSimSnapshot?.civilians==null ||
                        Array.FindAll(dto.lastSimSnapshot.civilians,c=>c!=null && c.owner==(int)Own &&
                            !c.dependent && IsActive(c)).Length!=dto.activeWorkers:
                        dto.activeWorkers>stone.populationLimit) ||
@@ -175,6 +175,7 @@ namespace Lumen.Campaign
             var from=catalog.Zones[Count];
             var v=LegacySettlementState.CaptureFromConqueredZone(from.id,from.epochId,source.Zone,null,catalog.Legacy.reservePercent);
             var snap=v.LastSimSnapshot;
+            if(source.Zone.Borders) snap.pioneers=new[]{new PioneerOrder(),new PioneerOrder()};
             // Close local jobs and release reservations once when changing simulation model.
             foreach(var c in snap.civilians)
             {
@@ -182,6 +183,8 @@ namespace Lumen.Campaign
                 for(int r=0;r<4;r++) { v.Stock[r]+=c.bag[r]; c.bag[r]=0; }
                 c.task=workers.Contains(c.id)?(int)CivilianJob.Exited:(int)CivilianJob.Idle;
                 c.foodCargo=0;
+                c.from=c.target=c.cell;
+                c.travelLeft=0;
                 c.timer=0;
                 c.item=c.targetBuildingId=c.targetDepositCell=-1;
             }

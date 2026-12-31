@@ -183,9 +183,11 @@ namespace Lumen
                 int column=Mathf.Clamp(World.X/2400,0,2);
                 string bridge=column==0?T("Westbrücke","West bridge"):
                     column==1?T("Mittelbrücke","Middle bridge"):T("Ostbrücke","East bridge");
+                if(Zone.Valley.Highland) bridge=column==0?T("Westklamm","West gorge"):
+                    column==1?T("Felsentor","Rock gate"):T("Ostklamm","East gorge");
                 var towards=view.Point(ZoneSimulation.Id(Zone.Valley.Crossing(column),Zone.Valley.Middle))-FrontView.Feet(World);
                 int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(towards.x,towards.z)*Mathf.Rad2Deg,360)/45)%8;
-                string bank=Zone.Valley.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
+                string bank=Zone.Valley.Highland?T("Hochland","Highland"):Zone.Valley.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
                     World.Z<Zone.Valley.Middle*300?T("Südufer","South bank"):T("Nordufer","North bank");
                 float center=W*.5f-85;
                 Box(center-171,22,342,56,Ink);
@@ -463,12 +465,14 @@ namespace Lumen
             if(textStyle==null) textStyle=new GUIStyle(GUI.skin.label){padding=new RectOffset(),clipping=TextClipping.Clip};
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            if(page==Page.Lobby || page==Page.Team) AlliancePanel();
+            if(page==Page.Pass || Campaign?.Visiting==true) PassPanel();
+            else if(page==Page.Lobby || page==Page.Team) AlliancePanel();
             else if(page==Page.Creator) CreatorPanel();
             else if(page==Page.Village) VillagePanel();
             else if(page==Page.Routine) RoutinePanel();
             else if(page>=Page.Family) CampaignPanel();
             else if(PanelOpen) Panel(); else FieldHud();
+            if(page==Page.Field && !allianceMode && Campaign?.HasPass==true) PassHint();
             if(writeError || Time.unscaledTime<noticeUntil)
             {
                 float y=PanelOpen?H*.5f+299:H-164;

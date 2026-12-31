@@ -56,7 +56,7 @@ namespace Lumen
                     float x=px+R(-6,6),z=pz+R(-6,6);
                     if(Mathf.Abs(x)<38.65f && Mathf.Abs(z-River)<50.6f || Mathf.Abs(z-River)<5.5f) continue;
                     float y=Height(x,z,map),h=R(4,11);
-                    if(k%3==0) RiverFlora.Tree(m,P(x,y,z),h,n*8+k,false,true);
+                    if(!map.Highland && k%3==0) RiverFlora.Tree(m,P(x,y,z),h,n*8+k,false,true);
                     else Pine(m,x,z,h,y);
                 }
             }
@@ -70,6 +70,8 @@ namespace Lumen
             z=Plateau(z+21)-21;
             float valley=Mathf.Clamp01((Mathf.Abs(z-River)-8)/22);
             z+=map.Key%997;
+            if(map.Highland)
+                return valley*(3.25f+1.6f*Mathf.Sin(x*.084f+z*.072f)+1.2f*Mathf.Cos(z*.104f-x*.091f));
             return valley*(1.15f+.77f*Mathf.Sin(x*.116f+z*.068f)+.60f*Mathf.Cos(z*.176f-x*.094f));
         }
 
@@ -91,6 +93,26 @@ namespace Lumen
             m.Globe(0,0,0,194,new[]{Sky,Sky,Sky,Sky,Sky,Sky,Sky,Sky},48);
             Mountains(m,map);
             Forest(m,map);
+            if(map.Highland)
+            {
+                Vector3 Slope(float x,float z)=>P(x,Node(x,z,map)-.02f,z);
+                for(float z=-342;z<396;z+=1.5f)
+                for(float x=-69;x<69;x+=1.5f)
+                    m.Face(Slope(x,z),Slope(x,z+1.5f),Slope(x+1.5f,z+1.5f),Slope(x+1.5f,z),
+                        Mathf.Abs(z-River)<6?0x02998974:0x028C995E);
+                for(int k=-21;k<=21;k++)
+                {
+                    if(map.Bridge(k+12)) continue;
+                    float h=R(5,11);
+                    for(int j=-1;j<=1;j++)
+                    {
+                        float peak=h-R(0,3)*Mathf.Abs(j);
+                        m.Drum(3*k,-.25f,River+j*3,1.87f,1.38f,peak,0x776E67,7);
+                        m.Drum(3*k,peak-.27f,River+j*3,1.4f,.55f,R(.5f,2),0xACA597,7);
+                    }
+                }
+                return m;
+            }
             for(int side=-1;side<=1;side+=2)
             {
                 float bank=River+side*4.5f;

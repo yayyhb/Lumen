@@ -40,6 +40,14 @@ namespace Lumen
 
         public void SyncFamily(Dynasty dynasty)
         {
+            if(dynasty.Visiting)
+            {
+                foreach(var priorVisit in dynasty.History)
+                    if(priorVisit.region==0)
+                        foreach(var resident in priorVisit.children)
+                            if(resident.id!=priorVisit.after) SyncChild(dynasty,resident,false);
+                return;
+            }
             if(elder==null && dynasty.Elder is Succession prior)
             {
                 var body=LeaderStudio.ModelFor(prior.appearance);

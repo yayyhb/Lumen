@@ -70,7 +70,7 @@ namespace Lumen.Campaign
                 if(child==null || child.parent!=leader || child.id!=++serial || child.otherParent!=partner ||
                    !RiverScenario.NameAllowed(child.name) || !names.Add(child.name) ||
                    child.born<earliest || child.born>latest || child.look==null ||
-                   (uint)child.cell>=ZoneSimulation.CellCount || ZoneSimulation.Plot(child.cell))
+                   (uint)child.cell>=ZoneSimulation.Width*201 || ZoneSimulation.CellX(child.cell)%2==1 && ZoneSimulation.CellZ(child.cell)%2==1)
                     throw new ArgumentException("Invalid child");
                 child.look.Validate();
                 earliest=child.born;
@@ -114,6 +114,8 @@ namespace Lumen.Campaign
                 throw new ArgumentException("Unknown leader");
             if(heirs.Length>0 && p.stage!=BondStage.Married) throw new ArgumentException("Missing parents");
             ValidateChildren(heirs,p.leaderId,run.ResidentKey(p.companion),previous,clock,ref serial);
+            foreach(var child in heirs)
+                if((uint)child.cell>=run.Zone.MapCells || run.Zone.Lane(child.cell)!=child.cell) throw new ArgumentException("Invalid child location");
             int[] count=new int[run.Camp.Stock.Length];
             var owners=new HashSet<int>();
             foreach(var b in parcels)
@@ -136,7 +138,8 @@ namespace Lumen.Campaign
         public FamilyState family,entryFamily;
         public RouteState road;
         public string zoneId,epochId;
-        public bool showFilm;
+        public bool showFilm,visiting;
+        public int visitX,visitZ;
     }
 
     public enum TravelStatus { Ready, NeedVictory, NeedResearch, NeedHeir, FinishDelivery, FinishWork, Capacity, Source, EndOfRoute }
@@ -191,10 +194,11 @@ namespace Lumen.Campaign
             return true;
         }
 
-        ZoneRules Rules(int index)
+        ZoneRules Rules(int index,bool highland=false)
         {
             var rules=CampaignSession.BuildRulesForZone(baseRules,catalog.Zones[index]);
-            rules.RiverCrossing=baseRules.RiverCrossing && index==0;
+            rules.Highland=highland && index==1;
+            rules.RiverCrossing=baseRules.RiverCrossing && (index==0 || rules.Highland);
             return rules;
         }
         public Dynasty(CampaignCatalog catalog,ZoneRules rules,FrontRun founder)
@@ -227,7 +231,7 @@ namespace Lumen.Campaign
                s.entry.people?.region!=Region || s.active.people.profileName!=s.entry.people.profileName ||
                s.active.people.match!=s.entry.people.match || s.active.people.attempt<s.entry.people.attempt ||
                (s.showFilm && Region!=2)) throw new ArgumentException("Invalid checkpoint");
-            var config=Rules(Region);
+            var config=Rules(Region,s.active.zone.highland);
             World=new FrontRun(config,s.active);
             var start=new FrontRun(config,s.entry);
             if(start.Zone.IndividualCapture!=World.Zone.IndividualCapture || start.Zone.Borders!=World.Zone.Borders || start.Zone.Valley.Key!=World.Zone.Valley.Key || start.Zone.Valley.Attempt!=World.Zone.Valley.Attempt)
@@ -238,16 +242,18 @@ namespace Lumen.Campaign
             entryFamily=s.entryFamily.Copy();
             entry=start.Snapshot();
             ShowFilm=s.showFilm;
+            if(s.visiting) OpenVisit(s.visitX,s.visitZ);
         }
 
         public DynastyState Export()=>new DynastyState{active=World.Snapshot(),entry=new FrontRun(World.Zone.Rules,entry).Snapshot(),
             family=family.Copy(),entryFamily=entryFamily.Copy(),road=Road.Export(),
-            zoneId=Location.id,epochId=Location.epochId,showFilm=ShowFilm};
+            zoneId=Location.id,epochId=Location.epochId,showFilm=ShowFilm,
+            visiting=Visiting,visitX=Visit?.X??0,visitZ=Visit?.Z??0};
 
         public bool HasTech(string id)=>World.Camp.Research.IsCompleted(id) || Road.HasTech(id);
         public TravelStatus Gate()
         {
-            if(Region>=2) return TravelStatus.EndOfRoute;
+            if(Visiting || Region>=2) return TravelStatus.EndOfRoute;
             if(!World.Peaceful) return TravelStatus.NeedVictory;
             if(Region==1)
             {
@@ -266,6 +272,14 @@ namespace Lumen.Campaign
         public bool Step(int x=0,int z=0,int helpSite=-1)
         {
             if(World.Ended) return false;
+            if(Visiting)
+            {
+                Visit.WalkVisit(x,z);
+                World.Step();
+                Road.Tick(World.Zone);
+                if(Road.Clock%catalog.Legacy.stepIntervalTicks==0) Road.RefreshVisit(Visit);
+                return false;
+            }
             World.Step(x,z,helpSite);
             Road.Tick(World.Zone);
             if(World.Health>0 || Heir==null || World.Zone.Outcome==ZoneOutcome.Defeat) return false;

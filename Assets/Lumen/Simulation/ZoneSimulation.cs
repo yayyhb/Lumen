@@ -306,7 +306,7 @@ namespace Lumen.Simulation
             EnemyPersonality = enemyPersonality;
             Seed = seed;
             if(!Rules.RiverCrossing && (valleyKey!=0 || valleyAttempt!=0)) throw new ArgumentException("Unexpected valley");
-            Valley=new ValleyLayout(valleyKey,valleyAttempt);
+            Valley=new ValleyLayout(valleyKey,valleyAttempt,rules.Highland);
             rng = new DeterministicRng(seed);
 
             var initial = Rules.startStock;
@@ -1654,6 +1654,7 @@ namespace Lumen.Simulation
             if(Trails!=null)
             {
                 if(Valley.Key!=0) { Mix(ValleyLayout.Version); Mix(Valley.Key); Mix(Valley.Attempt); }
+                if(Valley.Highland) Mix(19);
                 if(IndividualCapture) Mix(EnemyBroken?2:1);
                 if(Borders)
                 {

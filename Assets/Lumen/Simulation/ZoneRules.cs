@@ -105,6 +105,7 @@ namespace Lumen.Simulation
     {
         public MetalworkProfile Metalwork { get; set; }
         public bool RiverCrossing { get; set; }
+        public bool Highland { get; set; }
         public string EpochId { get; set; } = "epoch_stone";
         public string contentVersion = "0.2.0-m2-draft";
         public string status = "ENTWURF";
