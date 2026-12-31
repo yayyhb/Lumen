@@ -121,12 +121,58 @@ namespace Lumen
             return m;
         }
 
+        static void Facade(Model m,BuildingKind kind,int team)
+        {
+            // Wattle gables, bundled reeds, lashings and an inset plank door.
+            for(int s=-1;s<=1;s+=2)
+            {
+                for(int n=0;n<10;n++)
+                {
+                    float y=2.02f+n*.094f;
+                    m.Box(0,y,s*1.1f,2.38f-n*.236f,.096f,.074f,n%2==0?0xB67E48:0xCF9658);
+                }
+                Beam(m,P(-1.16f,1.94f,s*1.14f),P(1.16f,1.94f,s*1.14f),.085f,Dark);
+                for(int n=0;n<22;n++)
+                {
+                    float z=-1.42f+.134f*n;
+                    var eave=P(s*1.58f,1.88f+.034f*Mathf.Sin(n*7),z);
+                    Beam(m,P(0,3.15f,z),eave,.081f,n%3==0?0xD19036:n%3==1?0xF5C568:0xE1AA4B);
+                }
+                for(int n=0;n<3;n++)
+                {
+                    float t=.25f+.32f*n;
+                    Beam(m,P(s*t*1.58f,3.24f-t*1.27f,-1.48f),P(s*t*1.58f,3.24f-t*1.27f,1.48f),.032f,Wood);
+                }
+                for(int j=-1;j<=1;j+=2)
+                for(int k=0;k<4;k++) m.Drum(s*1.06f,1.47f+k*.038f,j,.133f,.133f,.03f,0xDFB46F,8);
+                for(int n=0;n<15;n++)
+                    m.Box(s*1.158f,.32f+n*.108f,0,.056f,.103f,1.84f,n%3==0?0x96603B:0xB47A46);
+                m.Box(s*1.194f,1.04f,0,.062f,1.75f,.11f,Dark);
+                if(kind!=BuildingKind.Home) continue;
+                m.Box(s*.48f,1,-1.12f,.098f,1.78f,.11f,Dark);
+                for(int n=0;n<3;n++)
+                    m.Box(s*(.075f+.15f*n),1,-1.067f,.144f,1.61f,.07f,n==1?0x995031:0xB46438);
+                for(int n=0;n<2;n++) m.Box(0,.52f+n*.92f,-1.13f,.87f,.095f,.07f,Dark);
+                m.Box(s*.77f,1.2f,-1.094f,.39f,.48f,.05f,0x442C28);
+                for(int n=-1;n<=1;n++)
+                    m.Box(s*.77f+n*.103f,1.2f,-1.134f,.032f,.5f,.03f,0xD09354);
+                m.Box(s*.77f,.93f,-1.15f,.46f,.07f,.19f,Wood);
+            }
+            if(kind==BuildingKind.Home)
+            {
+                m.Box(0,.105f,-1.28f,1.06f,.19f,.29f,0x948574);
+                m.Box(.29f,.93f,-1.16f,.072f,.18f,.09f,Gold);
+                m.Box(0,1.76f,-1.18f,.76f,.09f,.06f,team);
+            }
+        }
+
         public static Model Building(BuildingKind kind,int team,bool ghost=false,bool nile=false,bool river=false)
         {
             var m=new Model();
             int timber=ghost?team:Wood, dark=ghost?team:Dark,roof=ghost?team:0xEBAC47;
             Oval(m,.17f,.024f,.09f,1.76f,1.63f,ghost?team:0x7E7C43);
             bool tower=kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost;
+            if(river && !tower && !ghost && !nile) Facade(m,kind,team);
             float y=tower?1.86f:0;
             if(tower)
             {

@@ -2,14 +2,22 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 31.12.2026** · In PC-14 kann die Führungsperson im Flusstal Beeren pflücken, Fische mit dem Speer fangen und mit dem Bogen jagen. Die Raumfahrtetappe M7 ruht.
+**Stand PC-15** · Im ersten Solo-Flusstal führen die Wege zwischen Baumgruppen vom Dorf ans Ufer. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-14 ausprobieren
+**Planung PC-15 bis PC-25** · [Welt, Grenzen und Epochen](docs/decisions/027-Welt-und-Epochen.md) · [Vorgeschlagene Reihenfolge und Abnahme](docs/Backlog.md#anschließende-etappen). Pioniere und Militärtürme erweitern das Land. Für den Zonensieg ist jedes gegnerische Gebäude einzeln einzunehmen. Nur eigene Arbeit bringt der Führungsperson Erfahrung. Pro Level gibt es einen Punkt zur sofortigen Freischaltung einer verfügbaren Technologie. Das Wissen bleibt beim Volk. Sättigung, Durst, Wärme und Umgebungsästhetik bestimmen die Zufriedenheit jeder Figur. Bei akutem Mangel versorgen sich Bewohner vor der Arbeit. Lebensbalken erscheinen bei Mouseover oder Auswahl per Mausklick. Wird ein sichtbarer verbündeter Soldat getroffen, erscheint sein Lebensbalken automatisch. Expanders übernehmen den automatischen Warentransport. Nach der Bronzezeit folgen Eisenzeit, Antike und Mittelalter. Ab der Bronzezeit im Niltal legen die Bewohner am Bauernhof Felder an und kochen aus Getreide und Wasser Brei. Expanders wählen dafür den besser erreichbaren Weg zum Ufer oder Brunnen. Erst im Mittelalter liefern Windmühle, Brunnen und Holzlager die Zutaten für die Bäckerei. Die Etappen ab PC-16 sind noch nicht spielbar.
 
-Das lokale Testpaket `Builds/LUMEN-PC14-Ausbau.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-14 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC14/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-13. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die Sorten und Erholungszeiten noch nicht.
+## PC-15 ausprobieren
+
+Das lokale Testpaket `Builds/LUMEN-PC15.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-15 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC15/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-14. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die Sorten und Erholungszeiten noch nicht.
+
+**F8** wechselt im freien Spiel zwischen hohen und niedrigen Naturdetails. Vergleiche die Wiese am Lager, das Unterholz zwischen den Baumgruppen und die Kiesel am Ufer. Der Wechsel betrifft nur die Darstellung und gilt für diese Sitzung. Beim nächsten Programmstart ist wieder die hohe Stufe aktiv.
+
+**Rundgang** · Schau dir die Hütte rechts vom Lager an. Folge der freien Gasse nach Norden bis vor die erste Brücke. Biege noch auf dem Land nach Westen ab. Am Ufer liegt der erste Fischgrund. Für den Fang brauchst du das Gebiet, zum Beispiel über einen fertiggestellten Zivilposten. Trage den Fisch zum Lager und gib ihn mit **E** ab. Gebäude bleiben geschlossen.
+
+[Prüfbericht PC-15](docs/test-reports/PC-15.md)
 
 ### Nahrung beschaffen
 

@@ -154,6 +154,11 @@ namespace Lumen
             b.load.gameObject.SetActive(carrying);
             if(carrying)
             {
+                // Lift the load with the chest and lower it at the receiving end.
+                float lower=c.Cell==c.Target?Mathf.SmoothStep(0,.12f,t):0;
+                b.load.localPosition=P(0,.26f-lower+.012f*Mathf.Abs(stride),.452f+.48f*lower);
+                for(int i=0;i<2;i++)
+                    v.forearm[i].localRotation=Quaternion.Euler(-88+lower*160,0,i==0?15:-15);
                 if(c.Task==CivilianJob.SupplySite)
                 {
                     var kind=run.Zone.BuildingById(c.TargetBuildingId).Kind;

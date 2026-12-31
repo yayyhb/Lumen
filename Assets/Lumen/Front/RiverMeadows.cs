@@ -6,12 +6,37 @@ namespace Lumen
     public sealed partial class FrontView
     {
         MeshRenderer[] meadows;
+        readonly System.Collections.Generic.List<MeshFilter> groves=new System.Collections.Generic.List<MeshFilter>();
+        GameObject gravel;
+        public bool RichDetail { get; private set; }=true;
+
+        public void SetDetail(bool rich)
+        {
+            if(gravel==null || RichDetail==rich) return;
+            RichDetail=rich;
+            gravel.SetActive(rich);
+            foreach(var tree in groves) tree.sharedMesh=GroveMesh(rich);
+            UpdateMeadows();
+        }
+
+        Mesh GroveMesh(bool rich)=>Cached(rich?5101:5100,()=>RiverFlora.Grove(17,rich));
         Texture2D shade;
         byte[] shadowPixels,canopy;
         int shadeTick=-1;
 
         void CreateMeadows()
         {
+            gravel=Shape("River gravel",Make(RiverFlora.Shallows()),Vector3.zero).gameObject;
+            foreach(var d in run.Zone.Deposits)
+                if(d.ResourceIndex==1) AddGrove(d.Cell);
+            foreach(int rock in run.Zone.Rocks) AddGrove(rock);
+            void AddGrove(int cell)
+            {
+                var tree=Shape("Canopy",GroveMesh(true),Point(cell));
+                tree.localRotation=Quaternion.Euler(0,90*(cell%4),0);
+                tree.GetComponent<MeshRenderer>().sharedMaterial=riverMaterial;
+                groves.Add(tree.GetComponent<MeshFilter>());
+            }
             meadows=new MeshRenderer[RiverFlora.Columns*RiverFlora.Rows];
             for(int i=0;i<meadows.Length;i++)
             {
@@ -33,7 +58,7 @@ namespace Lumen
             var position=Feet(run);
             foreach(var renderer in meadows)
             {
-                bool near=(renderer.bounds.center-position).sqrMagnitude<40*40;
+                bool near=RichDetail && (renderer.bounds.center-position).sqrMagnitude<40*40;
                 if(renderer.enabled!=near) renderer.enabled=near;
             }
             var zone=run.Zone;
@@ -64,6 +89,12 @@ namespace Lumen
                 if(canopy[i]==3) Shadow(p.x+2.25f,p.z+1.51f,2.3f,1.94f,159);
             }
             foreach(int rock in zone.Rocks) Shadow(Point(rock).x,Point(rock).z,1.85f,1.7f,211);
+            foreach(var tree in groves)
+            {
+                var p=tree.transform.position;
+                Shadow(p.x+.7f,p.z+.4f,3.8f,3.3f,201);
+                Shadow(p.x+2.7f,p.z+1.6f,2.4f,2.4f,135);
+            }
             foreach(int x in RiverLandscape.Willows)
                 for(int side=-1;side<=1;side+=2)
                     Shadow(x+side*1.07f+1.24f,27+side*4+1.05f,3.8f,2.52f,174);

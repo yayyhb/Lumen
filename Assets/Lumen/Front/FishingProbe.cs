@@ -47,6 +47,13 @@ namespace Lumen
             int sector=Zone.SectorAt(fish);
             if(KnownSource(FoodKind.Fish)!=-1 || KnownSource(FoodKind.Berries)!=Id(1,1))
             { fail("unexpected discovery at spawn"); yield break; }
+            bool low=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-lumenLowDetail")>=0;
+            yield return Tap(Key.F8);
+            if(view.RichDetail) { fail("F8 low"); yield break; }
+            if(!low) yield return Tap(Key.F8);
+            if(view.RichDetail==low) { fail("F8 restore"); yield break; }
+            double startTime=Time.realtimeSinceStartupAsDouble;
+            int begin=Time.frameCount;
             yield return Tap(Key.I);
             if(page!=Page.Food) { fail("open food"); yield break; }
             yield return Tap(Key.L);
@@ -107,7 +114,8 @@ namespace Lumen
             yield return Tap(Key.E);
             if(World.Load!=-1 || World.Camp.Food(FoodKind.Fish)!=stock+1 || World.IncomingFood(FoodKind.Fish)!=0)
             { fail("deposit "+Place()); yield break; }
-            Debug.Log("PC14 TRIP PASS home / outpost / shore / catch / home, fish "+stock+" -> "+(stock+1)+" "+Place());
+            Debug.Log("PC15 TRIP PASS home / outpost / shore / catch / home, fish "+stock+" -> "+(stock+1)+" "+Place()+
+                " rich="+view.RichDetail+" frames="+(Time.frameCount-begin)+" seconds="+(Time.realtimeSinceStartupAsDouble-startTime));
         }
     }
 }

@@ -168,6 +168,7 @@ namespace Lumen.Editor
 
         static void PreviewFood(ValleyFront p,Camera camera)
         {
+            PreviewValleyDetail(p,camera);
             PreviewWildlife(p,camera);
             foreach(int cell in FoodCells)
             {
@@ -200,6 +201,46 @@ namespace Lumen.Editor
                     Shot("cargo");
                 }
                 Debug.Log("PC14 PASS PlayMode "+kind+" action and cargo");
+            }
+        }
+
+        static void PreviewValleyDetail(ValleyFront p,Camera camera)
+        {
+            var run=Start().World;
+            var selection=new HashSet<int>();
+            using(var view=new FrontView(p.transform,camera,run))
+            {
+                void Frame(string name,Vector3 target)
+                {
+                    var eye=FrontView.Feet(run)+Vector3.up*1.63f;
+                    camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+                    var hash=run.Zone.ComputeStateHash();
+                    int low=0;
+                    foreach(bool rich in new[]{false,true})
+                    {
+                        view.SetDetail(rich);
+                        view.Sync(.35f,BuildingKind.None,-1,false,selection,-1);
+                        int triangles=p.GetComponentsInChildren<MeshFilter>()
+                            .Where(f=>f.sharedMesh!=null && f.GetComponent<MeshRenderer>()?.enabled==true)
+                            .Sum(f=>(int)f.sharedMesh.GetIndexCount(0)/3);
+                        if(!rich) low=triangles;
+                        else Check(triangles>low,"PC15 geometry tiers");
+                        Check(view.RichDetail==rich && hash==run.Zone.ComputeStateHash(),"PC15 visuals only");
+                        RiverDynastyTests.Preview(camera,"PC15-"+name+(rich?"-high":"-low"));
+                        Debug.Log("PC15 PASS "+name+" rich="+rich+" enabled triangles="+triangles);
+                    }
+                }
+                void Walk(int z)
+                {
+                    for(int n=0;n<100 && run.Z<z;n++) run.Step(0,100);
+                    Check(run.Z>=z,"PC15 corridor");
+                }
+                Walk(420);
+                Frame("village",view.Point(Id(5,3))+Vector3.up*1.32f);
+                Walk(2100);
+                Frame("woods",view.Point(Id(3,11))+Vector3.up*1.6f);
+                Walk(4110);
+                Frame("shore",view.FishingPoint(Id(1,13)));
             }
         }
 

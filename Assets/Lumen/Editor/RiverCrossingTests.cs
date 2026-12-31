@@ -362,15 +362,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-14 Windows x64")]
+        [MenuItem("LUMEN/Build PC-15 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC14/LUMEN.exe";
+            const string path="Builds/Windows-PC15/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC14 PASS Windows x64");
+            Debug.Log("PC15 PASS Windows x64");
         }
 
         public static void RunAndBuild()

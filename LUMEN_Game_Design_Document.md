@@ -40,8 +40,8 @@ LUMEN ist ein stilisiertes 3D-Aufbaustrategiespiel in Echtzeit. Der Spieler füh
 2. Expedition aus verfügbaren Bewohnern, Rohstoffen, Werkzeugen und Einheiten zusammenstellen. Die Führungsperson bleibt dieselbe, bis die Nachfolge eintritt.
 3. Einen zivilen Außenposten errichten, Wohnraum schaffen und Bewohnern Aufgaben übertragen. Der Anführer kann selbst sammeln, tragen, bauen, herstellen und kämpfen.
 4. Rohstoffe erschließen, Produktionsketten aufbauen und Schlüsseltechnologien erforschen. Parallel zur Entwicklung der Siedlung kann der Spieler einen Partner kennenlernen und die Erbfolge sichern.
-5. Das Gebiet erkunden, Truppen befehligen und alle gegnerischen Fraktionen besiegen. Die KI baut ihre eigene Wirtschaft auf.
-6. Bei Sieg Gebäude übernehmen, die Wirtschaft bei Bedarf optimieren und mit der Abreise die Siedlung dem Vermächtnis übergeben. Neue Zonen werden ohne Flux-Prämie freigeschaltet.
+5. Das Gebiet erkunden, Truppen befehligen und alle gegnerischen Fraktionen militärisch besiegen. Für den Zonensieg ab PC-18 muss zusätzlich jedes gegnerische Gebäude einzeln eingenommen sein. Die KI baut ihre eigene Wirtschaft auf.
+6. Nach dem Sieg die Wirtschaft bei Bedarf optimieren und mit der Abreise die Siedlung dem Vermächtnis übergeben. Neue Zonen werden ohne Flux-Prämie freigeschaltet.
 7. Sind alle Pflichtzonen gewonnen, alle Schlüsseltechnologien erforscht und ein Erbe vorhanden, kann der Spieler die Epoche wechseln. Der Erbe übernimmt die Führung und der historische Übergang wird gezeigt.
 
 Es gibt keinen Countdown, keine manuelle Pause und keine Tempowahl. Nach dem Sieg bleibt Zeit für die Siedlung und die Nachfolge. Ein fehlender Erbe verhindert den Epochenwechsel, keinen einzelnen Zonensieg. Tod und militärische Niederlage sind unterschiedliche Ereignisse (Abschnitt 9).
@@ -53,12 +53,16 @@ Zonen in geografisch und historisch plausiblen Regionen. Bereits erschlossene Si
 - ENTWURF: Startpakete verhindern unlösbare Expeditionen; Startbedingungen in Kampagnenkarten dokumentieren.
 - [D04](docs/decisions/007-Legacy-Campaign.md) erlaubt die sofortige Abreise oder freiwillige Optimierung. Genaue Kapazitäten pro Epoche bleiben offen.
 
-### 2.3 Epochen (ENTWURF, Reihenfolge und Teilung validieren)
+### 2.3 Epochen
+
+**FEST für die nächste Ausbaureihe** · Steinzeit → Bronzezeit → Eisenzeit → Antike → Mittelalter. Eisenzeit und Antike sind eigenständige Spielabschnitte. Nach dem Niltal wählt der Spieler zwischen mehreren historisch plausiblen Reisezielen. Konkrete Ziele, Zuordnung und die späteren Epochen bleiben Entwürfe.
+
 | Abschnitt | Wirtschaft/Technik | Beispielregionen und Motive |
 |---|---|---|
 | Steinzeit | Sammlertätigkeit, Stein/Holz, Feuer, frühe Werkzeuge, Landwirtschaft in späteren Phasen | unterschiedliche prähistorische Landschaften; Chronologie regional präzisieren |
 | Bronzezeit | Metallbearbeitung, Vorratshaltung, Handel, Ackerbau | Flusstäler, Küsten, regional unterschiedliche Entwicklung |
-| Eisenzeit / Antike | Eisen, Straßen, organisierte Produktion, Städte | Mittelmeerraum, Afrika, Asien und weitere Regionen |
+| Eisenzeit | Eisenverarbeitung, Holzkohle und Handwerk | Regionale Reiserouten nach dem Niltal zur Auswahl ausarbeiten |
+| Antike | Straßen, organisierte Produktion, Städte und Handel | Historisch passende Verbindungen zu den gewählten Regionen prüfen |
 | Mittelalter | spezialisierte Handwerke, landwirtschaftliche und städtische Strukturen | verschiedene Regionen, nicht nur Europa |
 | Renaissance / frühe Neuzeit | Forschung, neue Verfahren, Handel und Erkundung | unterschiedliche kulturelle Kontexte |
 | Industriezeitalter | Maschinen, Fabriken, Eisenbahn | Industrie- und Agrarregionen |
@@ -79,12 +83,17 @@ Volk bezeichnet hier die kulturelle Zuordnung. Eine Fraktion ist die selbststän
 
 - **FEST · Trampelpfade** entstehen durch Bewegung in jeder Richtung. Je häufiger dieselbe Strecke begangen wird, desto deutlicher zeichnet sie sich im Gelände ab. Auch Kurven, Kreuzungen und Abzweigungen entstehen aus dem Laufweg.
 - **FEST · Straßenentwicklung** · Aus Wiesen werden durch Nutzung erst niedergetretenes Gras und dann Trampelpfade. Ungenutzte Naturpfade wachsen langsam zu. Bewohner bevorzugen Wege bei kleinen Umwegen. Gebaute Straßen bleiben bestehen. Im Steinzeit-Flusstal darf die Führungsperson nach Erforschung der Steinwerkzeuge einen deutlich sichtbaren Trampelpfad im eigenen Gebiet für je ein Holz und einen Stein pro drei Meter zum Erdweg befestigen. Schotter, Pflaster und Asphalt erfordern später eigene Bauaufträge, Technologien und Rohstoffe.
-FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressourcen, Pflanzenwelt und strategischen Herausforderungen. Freies Spiel nutzt später prozedural generierte Karten (Hybrid). Seed, Map-Version und Inhaltsreferenzen sichern Reproduzierbarkeit. Spielbare Ränder, eindeutige Rand-Fluchtziele, sichtbar markierte Grenzen; keine unfairen, unerreichbaren Spawnlagen.
+- **FEST für neue Kampagnen ab dem geplanten Weltgenerator** · Regionen und Geschichte bleiben redaktionell festgelegt. Pro Partie entstehen Gelände, Gewässer, Siedlungsstandorte und Rohstofflagen neu, passend zu Klima, Vegetation und regionalen Aufgaben. Geografisch verbundene Regionen werden einzeln geladen. Bereits besuchte Siedlungen bleiben erreichbar. Startwert, Kartenversion und Inhaltsreferenzen sichern die Wiederholbarkeit. Jede Seite braucht einen erreichbaren Start, Ressourcen, Fluchtwege und einen möglichen Weg zum Sieg. Die bisherigen festen Karten bleiben für alte Partien erhalten. Die spätere Ausgestaltung des freien Spiels bleibt offen.
+- **FEST · Maßstab** · Erste generierte Region rund 600 Meter von Rand zu Rand, direkt zu Fuß etwa zwei Minuten. Neue Kampagne, neue Welt. Bei Niederlage oder Tod ohne Erben bleibt das Gelände gleich. Der Kartenwert lässt sich teilen.
+- **FEST · Grenzsystem** · Das Hauptlager bestimmt das Startgebiet. Die Erweiterung setzt Gebietsanschluss voraus. Berge und breite Flüsse stoppen die Grenze bis zu einem nutzbaren Übergang. Nur Pioniere und Militärtürme verschieben die Grenze. Der Zivilposten unterstützt die Pioniere und erweitert das Gebiet selbst nicht.
+- **FEST · Pioniere** · Vor Ort die Richtung markieren, selbst mitarbeiten oder Pioniere entsenden. Stein für Stein wird angrenzendes neutrales Land bis zum Ziel oder Hindernis erschlossen. Kleine Grenzsteine tragen Farbe und eigenes Wappen. Beim Bauen oder auf Tastendruck wird die Grenze hervorgehoben.
+- **FEST · Einzelübernahme** · Anführer und Soldaten nehmen Gebäude einzeln ein. Die Dauer hängt vom Gebäudetyp ab. Gegenwehr unterbricht die Einnahme und erhält den Fortschritt. Bei Abschluss wechseln Gebäude und Grundfläche gemeinsam den Besitzer. Die übrige Grenze bleibt unverändert. Die bisherige Sektorübernahme gilt für die bisherigen Karten.
+- **FEST · Zonensieg ab PC-18** · Ein Gegner ohne aktive Kämpfer, Hauptlager und Militärgebäude ist militärisch besiegt. Seine übrigen Gebäude müssen einzeln eingenommen werden. Der Zonensieg tritt erst ein, wenn alle Gegner militärisch besiegt sind und kein gegnerisches Gebäude mehr aussteht. Für die eigene Niederlage bleibt D01 maßgeblich.
 - **FEST für PC-12 im Flusstal** · Die erste zivile oder militärische Außenpostenbaustelle reserviert den neutralen Nachbarsektor exklusiv. Der Sektor wird erst mit Fertigstellung für Abbau, weitere Gebäude und die nächste Gebietserweiterung nutzbar. Truppen können die Reservierung samt Baustelle nach D03 übernehmen. Beide Seiten nutzen die Bauphasen und die Materiallieferung aus PC-11.
-- Zivile Außenposten erschließen unbesetztes Territorium; militärische Außenposten sichern und erobern. Reichweiten/Anschlussregeln als Daten. Kein Bau im fremden Gebiet ohne legitimierten Kontrollwechsel.
-- Gegnerische Gebäude werden **alle** übernommen. Eroberte Gebäude werden nicht pauschal gelöscht/blown up. Gegnerische Zivilbevölkerung flieht selbstständig über den Kartenrand; keine Angriffsbefehle gegen sie, nicht dramatisch inszenieren. Nach Eroberung eigene Expanders als Arbeitskräfte einsetzen; passende Inputs erforderlich. Militärische Einheiten: Details zu Rückzug/Kapitulation/Entfernung offen, non-gory Darstellung.
+- Reichweiten und Anschlussregeln sind als Daten zu hinterlegen. Bauen auf fremdem Gebiet erfordert zuerst einen gültigen Besitzwechsel.
+- Alle eingenommenen Gebäude bleiben intakt. Gegnerische Zivilbevölkerung flieht selbstständig über den Kartenrand; keine Angriffsbefehle gegen sie, nicht dramatisch inszenieren. Nach Eroberung eigene Expanders als Arbeitskräfte einsetzen; passende Inputs erforderlich. Militärische Einheiten: Details zu Rückzug/Kapitulation/Entfernung offen, non-gory Darstellung.
 - Fog of War/Erkundung, KI kennt nur aufgedeckte bzw. legitim beobachtete Informationen. Kartenlesbarkeit und klare Besitzfarben/Schraffuren.
-- [D03](docs/decisions/005-Combat-Territory.md) regelt die Sektorübernahme und den Ausfall einer Fraktion. Verliert eine Fraktion alle aktiven Kämpfer und besitzt sie weder Hauptlager noch Militärgebäude, scheidet sie aus.
+- [D03](docs/decisions/005-Combat-Territory.md) regelt im bisherigen Prototyp die Sektorübernahme und den Ausfall einer Fraktion. Verliert eine Fraktion alle aktiven Kämpfer und besitzt sie weder Hauptlager noch Militärgebäude, scheidet sie aus.
 
 ## 4. Bevölkerung und Wirtschaft
 ### 4.1 Bevölkerung (FEST)
@@ -99,7 +108,11 @@ FEST: Handgefertigte Kampagnenkarten mit regionalem Klima, Landschaft, Ressource
 - **FEST für PC-8** · Wenn keine Arbeit verfügbar ist, können Bewohner einander treffen, ausruhen oder heimgehen. Verfügbare Arbeit hat Vorrang. Produktion und KI laufen weiter.
 - **FEST für PC-9 im Flusstal** · Beide Dörfer starten mit drei Erwachsenen in zwei Hütten. Bei einer Begegnung unterwegs werden zwei freie, nicht verwandte Erwachsene mit 50 % Wahrscheinlichkeit ein Paar. Über beiden Köpfen erscheinen Herzen. Nachwuchs und Zuzug erfolgen zu zufälligen Zeitpunkten. Jede Hütte bietet zwei Erwachsenenplätze und darf höchstens so viele Kinder beherbergen, wie dort Erwachsene wohnen. Bei der Geburt wird ein freier Erwachsenenplatz reserviert. Erst danach kommt Zuzug in Frage. Kinder werden separat gezählt und arbeiten erst nach drei Dorftagen. Wohnraum begrenzt das Wachstum. Es gibt weder eine feste Dorfgröße noch eine feste Kinderzahl je Paar. Für die Führung und ihre Nachfolge gelten weiterhin die eigenen Regeln.
 - Arbeitsplätze mit Kapazität, Priorität und Anforderungen. Verfügbare Figuren übernehmen passende Aufgaben; keine zwingende manuelle Zuweisung. Bei Wegfall des Arbeitsplatzes Rückkehr in Pool.
-- Arbeit sichtbar: Figuren bewegen sich zu Aufgaben, sammeln, liefern, produzieren. Keine unnötige Klickpflicht oder Individualbedürfnisse.
+- Figuren arbeiten sichtbar und selbstständig. Das Zuweisen einzelner Handgriffe ist freiwillig.
+- **FEST für PC-20d** · Jede Figur hat persönliche Prozentwerte für Sättigung, Durst, Wärme und Zufriedenheit. 100 % Sättigung und Wärme sind gut. Durst steigt bei Mangel von 0 bis 100 %. Die Zufriedenheit beträgt 20 % der Sättigung plus 20 % von (100 − Durst) plus 30 % der Wärme plus 30 % der Umgebungsästhetik.
+- **FEST · Selbstversorgung** · Bewohner suchen selbstständig Essen, Wasser oder Wärme. Bei akutem Mangel hat dies Vorrang vor Arbeit. Die Führungsperson erhält Warnungen. Außerhalb dieser Ausnahmesituation gilt der Arbeitsvorrang von PC-8.
+- **FEST · Gesundheit** · Alle Lebewesen einschließlich der Tiere haben einen eigenen Lebensbalken. Lebensbalken erscheinen beim Mouseover oder bei Auswahl per Mausklick. Wird ein sichtbarer verbündeter Soldat getroffen, erscheint sein Lebensbalken automatisch. Zivilisten bleiben vor Angriffen geschützt. Gesundheit ist kein weiterer Summand der Zufriedenheit.
+- **FEST · Soldaten** · Auch Soldaten haben die persönlichen Werte. Bei erhöhter Belastung sinkt die Sättigung 33 % schneller und der Durst steigt 33 % schneller. Die genauen Einsatzbedingungen und die Versorgung im Feld sind noch offen.
 
 ### 4.2 Führung durch eigenes Handeln (FEST)
 Der Anführer kann Tätigkeiten ausüben, die einem Menschen mit den verfügbaren Werkzeugen, Kenntnissen und Möglichkeiten der Epoche offenstehen. Das ist die langfristige Gestaltungsregel. Die tatsächlich spielbaren Tätigkeiten werden pro Etappe einzeln ausgewiesen.
@@ -108,12 +121,17 @@ Der Anführer kann Tätigkeiten ausüben, die einem Menschen mit den verfügbare
 
 ### 4.3 Wirtschaft (FEST, Komplexität wächst mit Epochen)
 - Rohstoffvorkommen, Abbau, Transport, Lager, Bau, Produktion, Forschung und Einheitenausbildung bilden physische/gezählte Bestände ab.
+- **FEST · Ackerbau** · Die Expanders transportieren alle Waren automatisch. Der Spieler kann selbst mitarbeiten. Nach dem Bau eines Bauernhofs legen Bewohner in seiner Umgebung selbstständig Felder an. Für Aussaat und Nachsaat reichen geeigneter Boden und Arbeit. Saatgut als eigene Ware folgt später. Der Bauernhof wird mit Beginn der Bronzezeit im Niltal verfügbar.
+- **FEST · Getreidebrei im Niltal** · Eine Einheit Getreide und eine Einheit Wasser ergeben am Feuer eine Portion Brei. Zusätzliches Holz entfällt im ersten Ausbau. Expanders schöpfen Wasser am Ufer oder am Brunnen und wählen die besser erreichbare Quelle. Der Kochvorgang braucht weder Mehl noch Windmühle.
+- **FEST · Mittelalter** · Die vollständige Brotkette wird erst im Mittelalter verfügbar. Die Windmühle verarbeitet ein Getreide zu einem Mehl. Pro Backvorgang schöpft ein Expander eine Einheit Wasser am Brunnen und bringt sie zur Bäckerei. Der Bäcker verbraucht ein Mehl, ein Wasser und ein Holz aus dem normalen Bestand für genau ein Brot.
+- **FEST · Lebensmittel** · Beeren, Fisch, Fleisch, Getreidebrei und Brot werden je Sorte separat gelagert. Die Sättigung einer Portion richtet sich nach dem Aufwand für Beschaffung und Verarbeitung. Bestimmte höherwertige Rezepte oder Aufgaben erfordern ausdrücklich Brot. Reservierte Portionen bleiben geschützt.
+- **OFFEN** · Aufteilung der Lagerplätze, konkrete Sättigungswerte und ihre Anwendung auf Mahlzeiten und einmalige Nahrungskosten klären. Der bisherige Vorschlag mit einer gemeinsamen Nahrungsgrenze und Verbrauchsvorrang für Brot wird dabei überprüft. Die bestehende PC-14-Version behält ihre Regeln.
 - Produzierte Waren existieren im Bestand; Warentransporte werden visuell nachvollziehbar. Kein reines Ansteigen einer globalen Zahl ohne Herkunft. Darstellung darf für Performance aggregiert werden, solange Buchungsregeln korrekt sind.
 - Rezepte: Inputs, Outputs, Dauer, Personal, Gebäude, Technologie, ggf. Transport/Energie. Inputreservierung verhindert doppelte Verwendung; fehlende Inputs/Lagerkapazität/Personal erzeugen klaren Status.
 - Ressourcen endlicher Vorkommen nehmen beim Entnehmen ab; erneuerbare Ressourcen ggf. mit plausiblen Regrowth-Regeln; keine unbegründete Erzeugung.
 - Warenlager mit Volumen, Reservierungen und Prioritäten. Transportjob vom Quell- zum Zielbestand; kein negativer Bestand.
 - **FEST für M6 auf Windows** · Im Niltal können Spieler und KI an denselben Arten von Quellen unbegrenzt Kupfer und Zinn schöpfen. Die Quellen erschöpfen sich nicht. Für die tatsächlich nutzbare Menge zählen Arbeit, Transport, freie Lagerplätze und Verbrauch. Die übrigen Vorkommen bleiben endlich.
-- Material für Ausbildung und Herstellung militärischer Einheiten wird verbraucht. Keine laufende militärische Nahrung, Munition, Ausrüstung, Erschöpfung aus Versorgungszustand oder separate Nachschubverwaltung.
+- Material für Ausbildung und Herstellung militärischer Einheiten wird verbraucht. In den bisherigen Versionen gibt es keine laufende Heeresversorgung. Für PC-20d ist die persönliche Versorgung mit Essen und Wasser im Einsatz noch zu klären. Munition und Ausrüstung erfordern weiterhin keinen laufenden Nachschub.
 - Handelsnetz zwischen befreundeten/abgeschlossenen eigenen Siedlungen; Koop-Handel zwischen Spielern. Keine diplomatischen Handelsverträge mit gegnerischer KI.
 - Epochen eröffnen neue Transportarten; zunächst Träger, später z. B. Karren/Schiffe/Eisenbahnen/LKW/Drohnen/Raumschiffe. Neue Technik vereinfacht frühere Aufgaben.
 - Spielwerte in Daten, nicht Code verstreut.
@@ -133,7 +151,10 @@ Nach Epochenwechsel läuft die hinterlassene Wirtschaft automatisiert auf Basis 
 - Bei Abreise, Nachfolge und Zonen-Neustart bleiben Lieferungen eindeutig verbucht. Die Übergabe erfolgt mit der Abreise. Die Altsiedlung berücksichtigt ihren Eigenbedarf und eine konfigurierbare Reserve, im Prototyp 25 % der Lagerkapazität.
 
 ## 6. Forschung
-FEST: Hybrid. Historisch erforderliche Schlüsseltechnologien, frei wählbare Schwerpunkte, praktische Entdeckungen/Erfahrung unterstützen Forschung. Für den Epochenwechsel zählen die erforderlichen Siege, Schlüsseltechnologien und ein Erbe zusammen.
+**FEST ab PC-20a** · Erfahrung erhält ausschließlich die jeweilige Führungsperson für erfolgreich selbst geleistete Arbeit. Aufträge an andere, autonome Arbeit und Lieferungen der Expanders bringen keine Erfahrung. Die Erfahrungsleiste zeigt den Fortschritt zum nächsten Level. Jeder Aufstieg vergibt genau einen Wissenschaftspunkt.
+- Sind alle Voraussetzungen erfüllt, schaltet ein Punkt eine Technologie sofort frei. Eine zusätzliche Forschungszeit entfällt. Wissenschaft eröffnet neue Produktionsketten. Das erforschte Wissen gehört dem Volk und bleibt beim Erbfall erhalten.
+- Der Neustart einer gescheiterten Zone stellt Erfahrung, Level, verfügbare Punkte und den Forschungsstand bei Zoneneintritt wieder her. Laufende Lieferungen und Expeditionen unterliegen weiter D04.
+- Schlüsseltechnologien, frei wählbare Schwerpunkte und praktische Entdeckungen bleiben Teil der Forschung. Die Rolle praktischer Entdeckungen als Voraussetzung ist noch offen. Der Epochenwechsel verlangt weiterhin Pflichtsiege, Schlüsseltechnologien und einen Erben.
 - Forschungsgraph mit eindeutigen IDs, Voraussetzungen, Kosten, Forschungsvoraussetzungen (z. B. Bau/Produktion/Entdeckung), Effekten und lokalisierten Texten.
 - Prerequisites validieren (keine Zyklen); Effekte und Freischaltungen nachvollziehbar. Keine absichtliche Sackgasse.
 - Epochenwechsel ersetzt oder erweitert Rezepte/Transport/Einheitentypen; erhaltene Vermächtnisse und Ausrüstungsprogramme nicht stillschweigend ungültig machen.
@@ -145,9 +166,9 @@ FEST: Hybrid. Historisch erforderliche Schlüsseltechnologien, frei wählbare Sc
 FEST: taktisch anspruchsvoll, entschleunigt, mit wachsender Komplexität; keine Versorgung.
 - Zielgerichtete, ruhige Angriffs- und Bewegungsanimationen. Richtwert ein Angriff pro Sekunde je Kämpfer, konfigurierbarer Testwert, nach Animation/Spieltest anpassen. Simulationsangriff nicht an tatsächliche Bildwiederholrate binden. Klarer Windup/Hit/Recovery, keine unnötigen Hektiksprünge.
 - Gegnerisch geführte Einheiten greifen aktiv an. Kampfeinheiten einzeln oder in Gruppen auswählbar; Formation zentral. Vorschlagsformationen Linie, Keil, Block, defensiv; genaue Vor-/Nachteile datengetrieben und getestet. Befehle: Bewegen, Angreifen, Position verteidigen, Rückzug, Formation wählen. Formation an Engstellen kollisionsarm auflösen/wiederherstellen; Einzelbefehl löst Zugehörigkeit kontrolliert.
-- Einheitenkategorien und Konter, Gelände, Richtung/Flanke, Reichweite. Wachsende Komplexität von einfachen Nah-/Fernkämpfern zu Fahrzeugen, Luft-/Raumflotten. Keine Pflichtversorgung, keine laufenden Nahrung/Munition-Statuswerte.
+- Einheitenkategorien und Konter, Gelände, Richtung/Flanke, Reichweite. Wachsende Komplexität von einfachen Nah-/Fernkämpfern zu Fahrzeugen, Luft-/Raumflotten. Die persönlichen Prozentwerte allein lösen keinen militärischen Nachschub aus. Es gibt keine laufende Munitionsversorgung.
 - Schaden, HP, Verteidigung, Angriffskadenz und Effektmodifikatoren konfigurierbar. Verwundeten-Rückzug ist ENTWURF, nicht beschlossen. Keine Gewalt gegen fliehende Zivilisten; keine Blut-/Gore- oder brutalen Todesszenen. Verlust lesbar, freundlich animiert.
-- Eroberte Gebäude bleiben erhalten; die Bedingungen stehen in D03.
+- Eroberte Gebäude bleiben erhalten. Auf den bisherigen Karten gilt D03. Die geplante Einzelübernahme ist in [Entscheidung 027](docs/decisions/027-Welt-und-Epochen.md) beschrieben.
 - Keine Diplomatie mit KI (FEST). Keine Bündnisse/Handelsabkommen/Waffenstillstände als KI-Mechanik. Koop-Zivilisationen sind verbündet.
 
 ## 8. Gegner und Schwierigkeit
@@ -163,6 +184,8 @@ FEST: dynamische KI baut Wirtschaft auf, expandiert, greift an und verfolgt Pers
 **FEST** · Der Spieler wählt zu Beginn einen männlichen oder weiblichen Anführer und gestaltet Gesicht und Körper in einem umfangreichen 3D-Editor. Die Vorschau dient nur der Charaktererstellung. Während des Spiels gibt es keine Außenkamera. Eine kontinuierliche sichtbare Alterung entfällt auch auf dem PC. Im PC-4-Prototyp gibt es keinen natürlichen Tod durch Alter.
 
 **FEST für PC-3** · Ein lokales Profil hat einen Namen und eine Sprache. Jede Partie erhält eine eigene Figur mit Namen, Erscheinung, Bindungen und Aufgaben. Der Tod einer Figur löscht weder das Profil noch andere Kampagnen. Das Solospiel braucht kein Onlinekonto. Fähigkeiten folgen später. Profilweite Statistiken und Merkmalsvererbung bleiben Vorschläge.
+
+**FEST für PC-20a** · Die Erfahrungsleiste gehört zur aktiven Führungsperson. Der Erbe hat einen eigenen Erfahrungsstand. Die Technologien des Volkes stehen ihm weiterhin zur Verfügung. Die Behandlung ungenutzter Punkte bei der Nachfolge ist noch offen.
 
 ### 9.2 Persönliche Partnerwahl
 **FEST** · Der Spieler wählt selbst eine konkrete Person aus der Bevölkerung. Eine Ehe innerhalb des eigenen Volkes und mit Angehörigen eines anderen Volkes ist möglich. Der Partner wird weder automatisch zugeteilt noch an das Vorhandensein einer fremden Fraktion gebunden. Die Eheschließung begründet keinen diplomatischen Vertrag mit einer gegnerischen KI.
@@ -215,6 +238,7 @@ Zwischen Epochen Filme, die relevante historische Figuren, Ereignisse und Nation
 
 ## 13. Grafik, Animation, Kamera
 FEST: detailliertes, stilisiertes 3D, liebevoll/niedlich, organisch und übersichtlich. Abgerundete Formen, weiche Lichtführung, farblich differenzierte Regionen. Figuren, Werkzeuge, Eingänge und Bauplätze müssen aus Augenhöhe gut erkennbar sein. Verzicht auf fremde UI-Layouts und Grafikreproduktion.
+- **FEST ab PC-15** · Gebäude sind nicht begehbar. Fassaden, Materialien, Kleidung, Gesichter, Licht und Animationen werden detaillierter. Interaktion, Arbeit und Übergaben finden an erreichbaren Stellen vor den Gebäuden statt.
 - Die Kamera bleibt ab der Steinzeit bei der gesteuerten Person. Man bewegt sich zu Fuß, führt selbst Arbeiten aus oder erteilt Befehle. Weder ein Kartentisch noch ein Dialog öffnet eine frei steuerbare Übersicht. Befehle übernehmen nur legitim bekannte Informationen. Keine Umschaltung auf einen Arbeiter oder eine Strategiekamera.
 - Im Endgame kann der Spieler selbst ins Cockpit steigen, das Schiff steuern, fremde Welten erkunden, Ressourcen erschließen, begehbare Stationen und Kolonien errichten und Handelsrouten betreiben. Ein- und Aussteigen wechseln den Bedienkontext innerhalb derselben Spielwelt und Spieluhr.
 - Animationen: gezielte ruhige Bewegungen, Arbeit, Transport, Natur, Angriffsintervall Richtwert 1 s. Lesbarer Kampfeffekt ohne brutale Gewalt. VFX und Licht nie hektisch/blendend. Option für geringere Kamerabewegung, Sichtbarkeit/lesbare Symbole.
@@ -265,7 +289,7 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 |---|---|---|
 | D01 | Tod ohne Erben setzt nur die laufende Zone zurück. Regionale Kultur neu wählen. Militärische Niederlage hat Vorrang, Ergebnis behalten und zur Zonenauswahl | PC-4 fest |
 | D02 | PC-9 im Flusstal gemäß [Entscheidung 021](docs/decisions/021-PC9-Familien.md). Zwei Plätze je Hütte, Reservierung bei Geburt, drei Dorftage bis zur Arbeit. | Zufallsintervall im freien Spiel prüfen. Frühere Prototypen behalten ihre bisherigen Regeln. |
-| D03 | Sektorübernahme und militärisches Ausscheiden gemäß ADR 005 | beschlossen für den Kern |
+| D03 | Bisherige Karten gemäß ADR 005. Geplante Regionen mit Militärtürmen, Pionieren und Einzelübernahme aller Gebäude für den Zonensieg gemäß ADR 027 | PC-17 und PC-18 fest, Einzelwerte offen |
 | D04 | Übergabe und Reserve gemäß ADR 007. Expedition einmalig, zugestellte Importe verfallen beim Neustart, laufende Lieferungen bleiben erhalten | PC-4 fest |
 | D05 | Artefakte, Slots, Effekte, PvP-Fairness und Impuls-Energie | vor Artefakt- oder PvP-Produktion |
 | D06 | Koop gemäß ADR 008 ohne regulären Flux. Nachfolge durch das älteste Kind je Platz. Bei Tod ohne Erben gemeinsamer Neustart der aktuellen Zone mit Erhalt der früheren Zonen | PC-5 fest |
@@ -277,8 +301,8 @@ Die Anzeige nennt Ziel, Tätigkeit, benötigtes Werkzeug und gegebenenfalls den 
 | D12 | Historische Epochengrenzen/Karten/Biografien und Fiktion | Content-Produktion |
 | D13 | Automatisches Sichern und Anhalten im Offline-Hintergrund | Windows-Fokuswechsel testen |
 | D14 | PC-2 mit eigenem Nahkampf und Truppenbefehlen, vorläufig eine Sekunde zwischen Schlägen. Detailwerte, Forschungsgraph, Balance und visuelle Prioritäten weiter testen | kontinuierliche Tests |
-| D15 | genaue Freies-Spiel-/Sandbox-Regeln und Generator-Qualitätskriterien | spätere Modusproduktion |
-| D16 | Ein lokales Profil mit Name, Sprache und Figur je Partie. Lernfortschritt und Fähigkeiten folgen später | vor Fähigkeitssystem |
+| D15 | [Prozedurale Kampagnenregionen](docs/decisions/027-Welt-und-Epochen.md) bei festgelegter Geschichte. Qualitätskriterien vor der ersten generierten Region prüfen. Regeln für freies Spiel und Sandbox bleiben offen. | Generator vor PC-16, weitere Modi später |
+| D16 | Erfahrung nur aus eigener Arbeit je Führungsperson. Ein Punkt je Level, sofortige Freischaltung bei erfüllten Voraussetzungen, Wissen bleibt beim Volk. Zonen-Neustart stellt Eintrittsstand wieder her. | PC-20a, Stufenschwellen und ungenutzte Punkte bei Nachfolge offen |
 | D17 | Partnerwahl und Ehe gemäß PC-3. Mehrere Kinder, ältestes Kind als Erbe und fortlaufender Stammbaum, Kindheit im Dorf, frühe Nachfolge durch Zeitsprung. Bisherige Führung reist mit, kein natürlicher Alterstod im Prototyp | PC-4 fest |
 | D18 | Mitteleuropäisches Flusstal mit belegten jungsteinzeitlichen Nachbarkulturen. Weitere Szenarien, Kulturentwicklung und alternative Siegbedingungen bleiben offen | vor weiterem Kampagnenausbau |
 | D19 | Verwendung von Flux im Endgame | vor Aktivierung |

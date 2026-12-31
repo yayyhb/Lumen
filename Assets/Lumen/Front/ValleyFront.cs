@@ -120,6 +120,7 @@ namespace Lumen
             noticeUntil=accumulator=0;
             held.Clear();
             view=new FrontView(transform,eye,World,Campaign?.Region==1);
+            view.SetDetail(richDetail);
             if(Campaign!=null) ResetCampaignPanel();
             Open(!live || Zone.Outcome==ZoneOutcome.Defeat?Page.Start:World.Ended || World.Peaceful?Page.Result:Page.Field);
             if(Campaign?.ShowFilm==true && !World.Ended) Open(Page.Film);
@@ -352,6 +353,7 @@ namespace Lumen
             AimAt();
         }
 
+        bool richDetail=true;
         readonly HashSet<Key> held=new HashSet<Key>();
         bool downLeft,downRight;
         static bool Edge(UnityEngine.InputSystem.Controls.ButtonControl button,ref bool down)
@@ -395,6 +397,12 @@ namespace Lumen
                 if(Press(Key.Enter) | Press(Key.Escape)) StopNaming();
             }
             if(!naming && Press(Key.L)) { English=!English; noticeUntil=0; }
+            if(page==Page.Field && Zone.Trails!=null && Press(Key.F8))
+            {
+                richDetail=!richDetail;
+                view.SetDetail(richDetail);
+                Say(richDetail?T("Naturdetails hoch","High foliage detail"):T("Naturdetails niedrig","Low foliage detail"));
+            }
             if(allianceMode)
             {
                 if(page==Page.Lobby || board==null || board.failed>=0) return;

@@ -108,6 +108,10 @@ Shader "Lumen/RiverPaths"
                         half3 meadow=lerp(half3(.28,.51,.29),half3(.76,.80,.33),smoothstep(.19,.86,patchiness));
                         rgb=meadow*(.94+.10*grain);
                         float sand=abs(p.y-27)-4.5;
+                        float damp=1-smoothstep(.35,2.2,sand+.54*Field(p*1.8));
+                        rgb=lerp(rgb,half3(.39,.40,.22)*(.86+.26*grain),damp*.67);
+                        float sun=Field(p*1.25+float2(.03*_Time.y,0));
+                        rgb*=.96+.1*smoothstep(.35,.68,sun);
                         rgb=lerp(half3(.81,.69,.455)*(.92+.13*grain),rgb,smoothstep(.01,.83,sand-.42*patchiness));
                         float traffic=SAMPLE_TEXTURE2D(_Wear,sampler_Wear,uv).r;
                         float road=smoothstep(.997,1,traffic);
@@ -127,6 +131,7 @@ Shader "Lumen/RiverPaths"
                     if(i.tag==1 || i.tag==2 || i.tag==4 || i.tag==7)
                     {
                         float shade=SAMPLE_TEXTURE2D(_Shade,sampler_Shade,uv).r;
+                        shade*=.64+.53*smoothstep(.22,.7,Field(p*2.7+_Time.y*.044));
                         rgb*=1-shade*half3(.42,.31,.16);
                     }
                     half3 haze=lerp(half3(.67,.81,.84),half3(.96,.91,.76),saturate(.67-2*eye.y));

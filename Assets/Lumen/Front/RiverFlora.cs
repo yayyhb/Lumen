@@ -73,7 +73,60 @@ namespace Lumen
 
         // The three trunks follow the existing thirds of the wood stock.
         internal static Vector3 Stump(int i)=>i==0?P(.08f,.32f,-.21f):i==1?P(.83f,.32f,.63f):P(-.76f,.32f,.74f);
-        static float Size(int i)=>i==0?3.9f:i==1?4.7f:5.8f;
+        static float Size(int i)=>i==0?4.6f:i==1?6.7f:8.1f;
+
+        // The tall canopy grows from the corners of existing solid plots.
+        // Keep the passage between them free, including after a change of detail.
+        internal static Model Grove(int seed,bool rich)
+        {
+            var m=new Model();
+            for(int s=-1;s<=1;s+=2)
+            {
+                var root=P(s*.94f,0,s*.97f);
+                var fork=root+P(s*.24f,3.8f,-.2f);
+                int bark=s<0?0x604131:0x806049;
+                m.Drum(root.x,-.12f,root.z,.29f,.19f,3.4f,bark,9);
+                Beam(m,root+Vector3.up*2.7f,fork,.17f,bark);
+                for(int i=0;i<6;i++)
+                {
+                    var dir=Radial(seed+i*2.4f);
+                    var tip=fork+dir*(1.4f-.13f*i)+Vector3.up*(.59f*i+.6f);
+                    Beam(m,fork,tip,.097f,bark);
+                    int leaf=0x03000000|(i<2?0x336347:i<4?0x62893A:0x99B848);
+                    Clump(m,tip,1.76f,1.13f,leaf,8);
+                    if(!rich) continue;
+                    Clump(m,tip+dir*1.03f,.99f,.8f,leaf);
+                    Beam(m,root+Vector3.up*.46f,root+dir*.55f,.072f,bark);
+                    var p=root+dir*.54f;
+                    for(int j=0;j<7;j++)
+                    {
+                        var axis=Radial(j*.91f);
+                        var edge=Vector3.Cross(axis,Vector3.up)*.079f;
+                        var middle=p+axis*.22f+Vector3.up*.36f;
+                        var end=p+axis*.43f+Vector3.up*(.23f+.04f*j);
+                        m.Face(p,middle-edge,end,middle+edge,j%2==0?0x0353843A:0x038DAE42);
+                    }
+                }
+            }
+            return m;
+        }
+
+        internal static Model Shallows()
+        {
+            var m=new Model();
+            var rng=new System.Random(153);
+            for(int s=-1;s<=1;s+=2)
+            for(int i=0;i<440;i++)
+            {
+                float x=(float)rng.NextDouble()*76-38;
+                if(Mathf.Abs(x-24*Mathf.Round(x/24))<1.6f) continue;
+                float t=(float)rng.NextDouble();
+                float radius=.04f+.087f*(float)rng.NextDouble();
+                var p=P(x,-.027f-.34f*t,27+s*(4.5f-.31f*t));
+                Clump(m,p,radius,.52f*radius,i%3==0?0x858784:i%3==1?0xCAB284:0xA58C71,5);
+            }
+            return m;
+        }
         static int Seed(int i,int variant)=>71+variant*17+i;
         internal static Vector3 BarkPoint(int i,int variant)
         {

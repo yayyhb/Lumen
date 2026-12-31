@@ -41,6 +41,14 @@ namespace Lumen
             m.Drum(0,-.16f,0,.269f,.196f,.37f,team);
             m.Drum(0,-.15f,0,.272f,.267f,.041f,trim);
             m.Drum(0,-.095f,0,.26f,.257f,.012f,Cream);
+            for(int n=0;n<20;n++)
+            {
+                float a=n*Mathf.PI/10;
+                m.Box(.27f*Mathf.Sin(a),-.13f,.27f*Mathf.Cos(a),.04f,.04f,.012f,
+                    n%2==0?Cream:Gold,n*18,45);
+            }
+            for(int j=0;j<4;j++)
+                Ball(m,P(0,.24f+j*.043f,.213f+j*.007f),.014f,Wrap);
             m.Drum(0,.17f,0,.194f,.252f,.34f,team);
             m.Drum(0,.47f,0,.26f,.124f,.126f,team);
             m.Drum(0,.53f,0,.215f,.125f,.084f,trim);
@@ -64,10 +72,16 @@ namespace Lumen
             for(int s=-1;s<=1;s+=2)
             {
                 Ball(m,P(s*.193f,.134f,0),.043f,skin);
-                Ball(m,P(s*.076f,.158f,.188f),.021f,Dark);
+                Ball(m,P(s*.076f,.158f,.18f),.028f,0xFFF0CC);
+                Ball(m,P(s*.076f,.158f,.193f),.021f,Dark);
+                for(int n=0;n<3;n++)
+                    Ball(m,P(s*(.084f+.013f*n),.117f+.006f*(n%2),.185f-.008f*n),.004f,0x985032);
                 Ball(m,P(s*.076f-.005f,.165f,.204f),.006f,Cream);
                 Beam(m,P(s*.045f,.205f,.181f),P(s*.106f,.2f,.159f),.009f,hair);
                 Beam(m,P(0,.06f,.19f),P(s*.035f,.069f,.189f),.006f,0x844635);
+                for(int n=0;n<3;n++)
+                    Beam(m,P(s*(.022f+.048f*n),.293f,.098f),P(s*(.058f+.045f*n),
+                        .223f+.013f*((variant+n)%3),.172f-.023f*n),.031f,hair);
             }
             Ball(m,P(0,.113f,.2f),.024f,skin);
             m.Drum(0,.232f,0,.20f,.189f,.044f,variant%2==0?Wrap:Cream);
