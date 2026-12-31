@@ -253,7 +253,7 @@ namespace Lumen.Simulation
             {
                 trailGrid=Trails?.Save(),
                 householdVersion=Trails==null?0:1,
-                constructionVersion=Trails==null?0:2,
+                constructionVersion=Trails==null?0:3,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
                 seedHex = Seed.ToString("X16"),

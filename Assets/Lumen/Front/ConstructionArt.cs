@@ -34,7 +34,7 @@ namespace Lumen
             {
                 m.Drum(0,.09f,.12f,.117f,.084f,.12f,0x758481,7);
                 Beam(m,P(-.14f,.15f,-.46f),P(-.14f,.15f,.46f),.073f,Timber,true);
-                if(kind==BuildingKind.Workshop) return m;
+                if(kind==BuildingKind.Workshop || kind==BuildingKind.CivilOutpost) return m;
                 m.Drum(0,.19f,0,.1f,.075f,.13f,0x929B98,6);
             }
             Beam(m,P(.14f,.10f,-.29f),P(.14f,.12f,.29f),.024f,Bark);
@@ -58,10 +58,16 @@ namespace Lumen
                 Mark(-.025f,1.045f,.05f,.29f,-32);
                 Mark(.055f,1.173f,.24f,.09f,-32);
             }
-            else if(kind==BuildingKind.Barracks)
+            else if(kind==BuildingKind.CivilOutpost)
+            {
+                Mark(-.10f,1.08f,.043f,.36f,0);
+                Mark(.023f,1.165f,.215f,.147f,0);
+            }
+            else if(kind==BuildingKind.Barracks || kind==BuildingKind.MilitaryOutpost)
             {
                 Mark(0,1.08f,.055f,.39f,-44);
                 Mark(0,1.08f,.055f,.39f,44);
+                if(kind==BuildingKind.MilitaryOutpost) Mark(0,1.08f,.035f,.37f,0);
             }
             else for(int s=-1;s<=1;s+=2) Mark(s*.082f,1.08f,.25f,.065f,-s*40);
         }
@@ -84,7 +90,7 @@ namespace Lumen
                 }
                 Beam(m,P(1.23f*side,.44f,-1.21f),P(1.23f*side,.44f,1.21f),.015f,Rope);
                 if(stage==0) Beam(m,P(-1.23f,.44f,1.21f*side),P(1.23f,.44f,1.21f*side),.015f,Rope);
-                if(stage<2) continue;
+                if(stage<2 || kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost) continue;
                 for(int end=-1;end<=1;end+=2)
                 {
                     float x=side*1.06f;
@@ -96,6 +102,11 @@ namespace Lumen
                 Beam(m,P(-1.21f,2.12f,side),P(1.21f,2.12f,side),.1f,Timber,true);
             }
             if(stage==0) return m;
+            if((kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost) && stage>=2)
+            {
+                Tower(m,kind,stage,team);
+                return m;
+            }
             for(int i=0;i<9;i++)
                 m.Box(-1.04f+.26f*i,.18f,0,.251f,.14f,2.37f,i%2==0?Timber:0xB37748);
             if(stage<3)
@@ -130,6 +141,51 @@ namespace Lumen
             if(kind==BuildingKind.Barracks) Rack(m);
             Roof(m);
             return m;
+        }
+
+        // The same footings and braced supports stay under the finished lookout.
+        internal static void Tower(Model m,BuildingKind kind,int stage,int team)
+        {
+            for(int s=-1;s<=1;s+=2)
+            {
+                float x=s*1.06f;
+                for(int end=-1;end<=1;end+=2)
+                {
+                    if(stage==4) m.Drum(x,-.2f,end,.24f,.2f,.41f,0x80766C,7);
+                    m.Drum(x,.12f,end,.137f,.109f,1.83f,Bark,8);
+                    Beam(m,P(x,.28f,end*.96f),P(x,1.74f,-end*.96f),.063f,Timber,true);
+                    for(int i=0;i<3;i++) m.Drum(x,1.53f+i*.052f,end,.132f,.132f,.036f,Rope,8);
+                }
+                Beam(m,P(-1.25f,1.8f,s),P(1.25f,1.8f,s),.112f,Bark,true);
+                Beam(m,P(x,1.8f,-1.23f),P(x,1.8f,1.23f),.1f,Timber,true);
+                if(stage!=3) continue;
+                Beam(m,P(s*.30f,.02f,-1.16f),P(s*.30f,2,-1.16f),.052f,Bark);
+                for(int end=-1;end<=1;end+=2)
+                    m.Drum(x,1.9f,end,.114f,.098f,2.1f,Bark);
+                for(int i=0;i<3;i++)
+                    Beam(m,P(x,2.16f+i*.18f,-1),P(x,2.16f+i*.18f,1),.093f,Timber,true);
+                Beam(m,P(-1.26f,3.91f,s),P(1.26f,3.91f,s),.085f,Bark,true);
+            }
+            if(stage==3)
+            {
+                for(int i=0;i<9;i++) m.Box(-1.04f+.26f*i,1.965f,0,.251f,.18f,2.37f,i%2==0?Timber:0xB37748);
+                for(int i=0;i<6;i++) m.Box(0,.27f+i*.29f,-1.16f,.66f,.082f,.112f,Timber);
+            }
+            if(stage<3) return;
+            // Pennant on the civilian lookout, bound shields on the guard tower.
+            if(kind==BuildingKind.CivilOutpost)
+            {
+                m.Drum(-1.22f,1.76f,-1.15f,.048f,.044f,1.86f,Bark);
+                m.Box(-1.60f,3.29f,-1.15f,.76f,.48f,.053f,team);
+                m.Box(-1.92f,3.29f,-1.15f,.09f,.48f,.058f,Gold);
+            }
+            else for(int s=-1;s<=1;s+=2)
+            {
+                float x=s*.78f;
+                Beam(m,P(x,2.29f,-1.07f),P(x,2.29f,-1.19f),.36f,Bark);
+                Beam(m,P(x,2.29f,-1.19f),P(x,2.29f,-1.22f),.315f,team);
+                Beam(m,P(x,2.29f,-1.22f),P(x,2.29f,-1.30f),.11f,Gold);
+            }
         }
 
         internal static void Rack(Model m)

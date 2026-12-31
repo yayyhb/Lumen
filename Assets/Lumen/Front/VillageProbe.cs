@@ -47,13 +47,26 @@ namespace Lumen
             SaveGame();
             failed|=page!=Page.Field || writeError;
             var args=System.Environment.GetCommandLineArgs();
-            var kind=System.Array.IndexOf(args,"-lumenWorkshopCheck")>=0?BuildingKind.Workshop:
+            var kind=System.Array.IndexOf(args,"-lumenCivilCheck")>=0?BuildingKind.CivilOutpost:
+                System.Array.IndexOf(args,"-lumenMilitaryCheck")>=0?BuildingKind.MilitaryOutpost:
+                System.Array.IndexOf(args,"-lumenWorkshopCheck")>=0?BuildingKind.Workshop:
                 System.Array.IndexOf(args,"-lumenBarracksCheck")>=0?BuildingKind.Barracks:
                 System.Array.IndexOf(args,"-lumenHutCheck")>=0?BuildingKind.Home:BuildingKind.None;
             if(kind!=BuildingKind.None)
             {
                 var pointer=InputSystem.AddDevice<Mouse>();
-                int plot=ZoneSimulation.Id(5,1);
+                bool tower=kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost;
+                int plot=ZoneSimulation.Id(5,tower?9:1);
+                if(tower)
+                {
+                    heading=pitch=0;
+                    Press(Key.W);
+                    double walkUntil=Time.realtimeSinceStartupAsDouble+15;
+                    while(World.Z<2500 && Time.realtimeSinceStartupAsDouble<walkUntil) yield return null;
+                    Release();
+                    yield return null;
+                    failed|=World.Z<2500 || Zone.Sectors[Zone.SectorAt(plot)].Owner!=FactionId.None;
+                }
                 var direction=Point(plot)-eye.transform.position;
                 var angles=Quaternion.LookRotation(direction).eulerAngles;
                 heading=angles.y;
@@ -63,7 +76,8 @@ namespace Lumen
                 Release();
                 yield return null;
                 failed|=page!=Page.Build;
-                Press(kind==BuildingKind.Home?Key.Digit2:kind==BuildingKind.Workshop?Key.Digit1:Key.Digit3);
+                Press(kind==BuildingKind.CivilOutpost?Key.Digit4:kind==BuildingKind.MilitaryOutpost?Key.Digit5:
+                    kind==BuildingKind.Home?Key.Digit2:kind==BuildingKind.Workshop?Key.Digit1:Key.Digit3);
                 yield return null;
                 Release();
                 yield return null;
@@ -75,6 +89,10 @@ namespace Lumen
                 yield return null;
                 var construction=Zone.BuildingAt(plot);
                 failed|=construction==null || construction.Kind!=kind || !construction.UnderConstruction || Zone.AdultCapacity(Own)!=4;
+                var placed=dynastySave.Load(out _)?.World.Zone.BuildingAt(plot);
+                failed|=writeError || placed==null || placed.Kind!=kind || placed.ConstructionState!=ConstructionState.Reserved;
+                if(tower) failed|=Zone.Sectors[Zone.SectorAt(plot)].PendingOutpost!=construction ||
+                    Zone.Sectors[Zone.SectorAt(plot)].Owner!=FactionId.None;
                 double deadline=Time.realtimeSinceStartupAsDouble+40;
                 while(!failed && !Zone.BuilderPresent(construction) && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
                 failed|=construction==null || !Zone.BuilderPresent(construction);
@@ -92,7 +110,8 @@ namespace Lumen
                     int alone=construction.BuildWork-progress;
                     failed|=World.HelpingSite!=-1 || alone!=Zone.Tick-before;
                     while(construction.UnderConstruction && Time.realtimeSinceStartupAsDouble<deadline) yield return null;
-                    failed|=construction.UnderConstruction || Zone.AdultCapacity(Own)!=(kind==BuildingKind.Home?6:4) ||
+                    failed|=construction.UnderConstruction || Zone.Sectors[construction.SectorId].Owner!=Own ||
+                        Zone.AdultCapacity(Own)!=(kind==BuildingKind.Home?6:4) ||
                         (kind==BuildingKind.Home?construction.NextResidentTick<=Zone.Tick:construction.NextResidentTick!=0);
                     Debug.Log(kind+" PLAYER work together="+together+" solo="+alone+" beds="+Zone.AdultCapacity(Own));
                 }

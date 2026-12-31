@@ -185,6 +185,8 @@ static class PC6Routes
         var idle=new FrontRun(rules,0,0);
         bool crossed=false;
         bool sawWorkshop=false,sawBarracks=false;
+        int frontier=-1;
+        bool opened=false;
         for(int t=0;t<4000 && !idle.Ended && !idle.Peaceful;t++)
         {
             idle.Step(0,0);
@@ -193,13 +195,23 @@ static class PC6Routes
                 if(site.Owner!=FactionId.Enemy || !site.UnderConstruction) continue;
                 sawWorkshop|=site.Kind==BuildingKind.Workshop && site.BuildWork>0;
                 sawBarracks|=site.Kind==BuildingKind.Barracks && site.BuildWork>0;
+                if(site.IsOutpost && frontier<0) frontier=site.Id;
                 if(site.IsTraining || (site.WorkerId!=-1 && !idle.Zone.CivilianById(site.WorkerId).IsBuilder))
                     throw new InvalidOperationException("AI used unfinished "+site.Kind);
+            }
+            if(frontier>=0)
+            {
+                var post=idle.Zone.BuildingById(frontier);
+                var sector=idle.Zone.Sectors[post.SectorId];
+                if(post.UnderConstruction && (sector.Owner!=FactionId.None || sector.PendingOutpost!=post))
+                    throw new InvalidOperationException("AI gained territory before completion");
+                opened|=!post.UnderConstruction && sector.Owner==FactionId.Enemy && sector.PendingOutpost==null;
             }
             foreach(var u in idle.Zone.Fighters)
                 if(u.Owner==FactionId.Enemy && ZoneSimulation.CellZ(u.Cell)<15) crossed=true;
         }
         Check(sawWorkshop && sawBarracks,"AI built workshop and barracks in stages");
+        Check(opened,"AI reserved, built and opened a frontier sector");
         Check(crossed,"AI crossed the river");
         Console.WriteLine("Idle player at tick "+idle.Zone.Tick+" / "+idle.Zone.Outcome);
         bool victory=false;

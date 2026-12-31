@@ -2,14 +2,24 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 31.12.2026** · In PC-11 bauen beide Dörfer Werkstätten, Hütten und Kasernen im Flusstal in sichtbaren Phasen. Die Führungsperson kann vor Ort mitarbeiten. Die Raumfahrtetappe M7 ruht.
+**Stand am 31.12.2026** · In PC-12 bauen beide Dörfer im Flusstal auch zivile und militärische Außenposten in sichtbaren Phasen. Die erste Baustelle reserviert den neutralen Sektor. Erst der fertige Posten öffnet ihn für Rohstoffabbau, Gebäude und weitere Expansion. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-11 ausprobieren
+## PC-12 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC11.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-11 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC11/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-10. Vor einem späteren Rückwechsel zur alten Version den bisherigen Spielstand sichern.
+Das lokale Testpaket `Builds/LUMEN-PC12.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-12 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC12/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-11. Vor einem späteren Rückwechsel zur alten Version den bisherigen Spielstand sichern.
+
+### Einen Sektor erschließen
+
+1. Vom Start nach Norden in Richtung Westbrücke gehen, bis links oben Sektor 2 angezeigt wird. Auf der Wiese vor dem Fluss einen freien Bauplatz suchen.
+2. **B**, dann **4** für den Zivilposten oder **5** für den Militärposten drücken. Der Zivilposten kostet 3 Holz und 2 Stein. Für den Militärposten braucht ihr 3 Holz, 3 Stein und 1 Werkzeug.
+3. Die grüne Vorschau mit Linksklick bestätigen. Der Sektor ist jetzt reserviert. Die Fahne bekommt einen goldenen Streifen. Im Dorfmenü **N** lässt sich die Lieferung verfolgen.
+4. Nach der Materiallieferung baut der Bewohner selbstständig weiter. Wer mithelfen möchte, visiert die Baustelle mit freien Händen an und hält aus höchstens 3,8 Metern **E** gedrückt. Den Zivilposten erkennt man am Wimpel, den Militärposten an den Schilden.
+5. Nach der Fertigmeldung Holz oder Stein im neuen Gebiet sammeln oder dort ein weiteres Gebäude errichten. Gegnerische Truppen können die Baustelle bereits während des Baus übernehmen.
+
+[Regeln für Außenposten](docs/decisions/024-PC12-Aussenposten.md) · [Prüfbericht PC-12](docs/test-reports/PC-12.md)
 
 ### Werkstatt und Kaserne mitbauen
 
@@ -28,7 +38,7 @@ Das lokale Testpaket `Builds/LUMEN-PC11.zip` vollständig entpacken und `LUMEN.e
 4. Mit freien Händen bis auf 3,8 Meter herangehen und **E** gedrückt halten. Der Bau geht dann doppelt so schnell. Nach dem Loslassen, beim Wegsehen oder beim Weggehen baut der Bewohner selbstständig weiter.
 5. Unter **N** prüfen, dass die beiden Erwachsenenplätze erst mit Fertigstellung verfügbar werden. Ab dann gelten die zufälligen Termine für Nachwuchs und Zuzug.
 
-Die beiden Starthütten und bereits bewohnte Hütten stehen von Anfang an. Außenposten behalten ihren bisherigen Bauablauf. [Bauablauf und Übernahme](docs/decisions/022-PC10-Huettenbau.md) · [Prüfbericht PC-10](docs/test-reports/PC-10.md)
+Die beiden Starthütten und bereits bewohnte Hütten stehen von Anfang an. [Bauablauf und Übernahme](docs/decisions/022-PC10-Huettenbau.md) · [Prüfbericht PC-10](docs/test-reports/PC-10.md)
 
 ### Das Dorf beobachten
 

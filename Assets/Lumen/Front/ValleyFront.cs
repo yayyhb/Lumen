@@ -311,7 +311,8 @@ namespace Lumen
                 }
             }
             foreach(var b in Zone.Buildings)
-                if(World.Visible(b.Cell)) Hit(Aim.Building,b.Cell,Point(b.Cell),2.85f,2.7f);
+                if(World.Visible(b.Cell)) Hit(Aim.Building,b.Cell,Point(b.Cell),2.85f,
+                    Zone.Trails!=null && b.IsOutpost?4.7f:2.7f);
             foreach(var d in Zone.Deposits)
                 if(d.Remaining>0 && World.Visible(d.Cell)) Hit(Aim.Deposit,d.Cell,Point(d.Cell),2.8f,1.55f);
             foreach(var cell in Zone.Rocks) Hit(Aim.None,-1,Point(cell),2.65f,1.27f);
@@ -429,6 +430,7 @@ namespace Lumen
             }
             if(skipLook>0) { skipLook--; left=right=false; }
             int before=Zone.Tick,hp=World.Health;
+            int firstEvent=Zone.Events.Count;
             int assist=!PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
                 k?.eKey.isPressed==true && !left && !right?AimedSite()?.Id ?? -1:-1;
             if(allianceMode) MoveAlliance(x,z);
@@ -450,6 +452,14 @@ namespace Lumen
             }
             if(before!=Zone.Tick)
             {
+                if(Zone.Trails!=null)
+                    for(int i=firstEvent;i<Zone.Events.Count;i++)
+                    {
+                        var e=Zone.Events[i];
+                        if(e.Kind=="SectorClaimed" && e.Faction==Own && Zone.Sectors[e.Value].Owner==Own)
+                            Say(T("Sektor ","Sector ")+(e.Value+1)+T(" erschlossen. Bau und Abbau möglich.",
+                                " opened. Building and gathering available."));
+                    }
                 if(World.Health<hp) Say(T("Unter Angriff    /    Leben   ","Under attack    /    Health   ")+World.Health);
                 selected.RemoveWhere(id=>Zone.FighterById(id)?.State!=UnitState.Active);
                 if(Zone.CivilianById(worker)?.IsActive!=true) worker=-1;
@@ -491,9 +501,12 @@ namespace Lumen
                 if(right) Open(Page.Field);
                 else if(left && Send(new ZoneCommand{Kind=ZoneCommandKind.Build,Cell=site,BuildingKind=preview}))
                 {
-                    if(Zone.Trails!=null && preview==BuildingKind.Home)
+                    if(Zone.Trails!=null && Zone.BuildingAt(site)?.UnderConstruction==true)
                     {
-                        Say(T("Baustelle gesetzt. Material im Lager reserviert.","Site marked. Supplies reserved at the store."));
+                        var area=Zone.Sectors[Zone.SectorAt(site)];
+                        Say(area.PendingOutpost!=null?
+                            T("Sektor ","Sector ")+(area.Id+1)+T(" und Material reserviert."," and supplies reserved."):
+                            T("Baustelle gesetzt. Material im Lager reserviert.","Site marked. Supplies reserved at the store."));
                         SaveGame();
                     }
                     Open(Page.Field);

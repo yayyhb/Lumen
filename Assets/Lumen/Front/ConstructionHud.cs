@@ -44,7 +44,7 @@ namespace Lumen
             float x=W*.5f-238,y=H-206;
             int stage=Zone.ConstructionStage(b);
             string title=stage==0?T("Bauplatz","Site"):stage==1?T("Fundament","Foundation"):
-                stage==2?T("Holzgerüst","Timber frame"):T("Wände und Dach","Walls and roof");
+                stage==2?T("Holzgerüst","Timber frame"):b.IsOutpost?T("Plattform","Platform"):T("Wände und Dach","Walls and roof");
             int percent=100*b.BuildWork/Zone.BuildWorkTicks;
             Box(x,y,476,83,Ink,12);
             Text(x+16,y+7,347,27,L.buildings[(int)b.Kind]+"   /   "+title,18,Paper,true);
@@ -56,8 +56,12 @@ namespace Lumen
                 if(fill>0) Box(x+16+i*150,y+38,144*fill,6,World.HelpingSite==b.Id?Amber:Mint,3);
             }
             string workerName=b.WorkerId<0?T("Noch niemand eingeteilt","Waiting for a worker"):World.Person(b.WorkerId).Name;
-            string result=b.Kind==BuildingKind.Workshop?T("Danach Werkzeugbau","Then toolmaking"):
+            string result=Zone.Sectors[b.SectorId].PendingOutpost==b?
+                T("Erschließt Sektor ","Opens sector ")+(b.SectorId+1):
+                b.Kind==BuildingKind.Workshop?T("Danach Werkzeugbau","Then toolmaking"):
                 b.Kind==BuildingKind.Barracks?T("Danach Ausbildung","Then training"):
+                b.Kind==BuildingKind.CivilOutpost?T("Danach Ausblick","Then lookout"):
+                b.Kind==BuildingKind.MilitaryOutpost?T("Danach Militärstützpunkt","Then military post"):
                 T("2 Plätze nach Fertigstellung","2 beds when complete");
             Text(x+16,y+48,444,27,workerName+"    ·    "+result,15,Mint,true,false);
         }

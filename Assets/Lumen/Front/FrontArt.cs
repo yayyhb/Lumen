@@ -130,6 +130,10 @@ namespace Lumen
             float y=tower?1.86f:0;
             if(tower)
             {
+                if(river && !ghost) ConstructionArt.Tower(m,kind,4,team);
+                if(river && ghost)
+                    for(int x=-1;x<=1;x+=2)
+                    for(int z=-1;z<=1;z+=2) m.Drum(x*1.06f,0,z,.13f,.11f,y,team);
                 for(int n=0;n<6;n++) m.Box(0,.27f+n*.29f,-1.16f,.66f,.082f,.112f,timber);
                 for(int side=-1;side<=1;side+=2)
                     Beam(m,P(side*.3f,0,-1.16f),P(side*.3f,2,-1.16f),.052f,dark);
@@ -187,8 +191,9 @@ namespace Lumen
             {
                 for(int i=-1;i<=1;i++)
                 {
-                    m.Drum(i*.24f,0,-1.29f,.04f,.04f,1.36f,dark);
-                    m.Drum(i*.24f,1.36f,-1.29f,.1f,0,.36f,Rock,6);
+                    float x=i*.24f+(river && tower ? .78f : 0);
+                    m.Drum(x,0,-1.29f,.04f,.04f,1.36f,dark);
+                    m.Drum(x,1.36f,-1.29f,.1f,0,.36f,Rock,6);
                 }
             }
             int ink=ghost?team:Cream;
@@ -201,7 +206,16 @@ namespace Lumen
             }
             else if(kind==BuildingKind.Home)
                 for(int j=-1;j<=1;j+=2) m.Box(.12f*j,y+2.17f,-1.45f,.37f,.09f,.04f,ink,0,-j*40);
-            else for(int j=-1;j<=1;j+=2) m.Box(0,y+2.12f,-1.45f,.085f,.55f,.04f,ink,0,j*45);
+            else if(river && kind==BuildingKind.CivilOutpost)
+            {
+                m.Box(-.13f,y+2.12f,-1.45f,.064f,.55f,.04f,ink);
+                m.Box(.05f,y+2.25f,-1.45f,.32f,.22f,.04f,ink);
+            }
+            else
+            {
+                for(int j=-1;j<=1;j+=2) m.Box(0,y+2.12f,-1.45f,.085f,.55f,.04f,ink,0,j*45);
+                if(river && kind==BuildingKind.MilitaryOutpost) m.Box(0,y+2.12f,-1.45f,.054f,.55f,.04f,ink);
+            }
             return m;
         }
 

@@ -69,6 +69,9 @@ namespace Lumen.AI
             int homes = CountBuildings(obs, BuildingKind.Home);
             if(sim.Trails!=null) homes=Math.Max(0,homes-2);
             int barracks = CountBuildings(obs, BuildingKind.Barracks);
+            int plannedSectors=obs.OwnedSectors.Count;
+            foreach(var b in obs.OwnBuildings)
+                if(b.IsOutpost && sim.Sectors[b.SectorId].PendingOutpost==b) plannedSectors++;
             int desiredWorkshops = personality == AiPersonality.Economic ? 2 : 1;
             int desiredWorkers = personality == AiPersonality.Economic
                 ? (sim.Trails==null?Math.Min(sim.Rules.populationLimit, diff.targetWorkers + 2):diff.targetWorkers+2)
@@ -85,9 +88,9 @@ namespace Lumen.AI
             }
 
             // 2. Expansionist claims an adjacent neutral sector early (save until affordable).
-            if (personality == AiPersonality.Expansionist && obs.OwnedSectors.Count < 2 && obs.AdjacentNeutralSectors.Count > 0)
+            if (personality == AiPersonality.Expansionist && plannedSectors < 2 && obs.AdjacentNeutralSectors.Count > 0)
             {
-                TryBuildInSector(sim, BuildingKind.CivilOutpost, obs.AdjacentNeutralSectors[0]);
+                TryExpand(sim,obs,BuildingKind.CivilOutpost);
                 return;
             }
 
@@ -137,15 +140,21 @@ namespace Lumen.AI
 
             // 10. Further expansion into adjacent neutral sectors.
             bool wantsExpand = personality == AiPersonality.Expansionist
-                ? obs.OwnedSectors.Count < 3
-                : obs.OwnedSectors.Count < 2;
+                ? plannedSectors < 3
+                : plannedSectors < 2;
             if (wantsExpand && obs.AdjacentNeutralSectors.Count > 0)
             {
                 var outpostKind = personality == AiPersonality.Defensive
                     ? BuildingKind.MilitaryOutpost
                     : BuildingKind.CivilOutpost;
-                TryBuildInSector(sim, outpostKind, obs.AdjacentNeutralSectors[0]);
+                TryExpand(sim,obs,outpostKind);
             }
+        }
+
+        void TryExpand(ZoneSimulation sim,AiObservation obs,BuildingKind kind)
+        {
+            foreach(int sector in obs.AdjacentNeutralSectors)
+                if(TryBuildInSector(sim,kind,sector)) return;
         }
 
         int CountBuildings(AiObservation obs, BuildingKind kind)

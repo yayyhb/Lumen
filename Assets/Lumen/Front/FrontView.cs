@@ -285,7 +285,17 @@ namespace Lumen
                     Change(model,(int)b.Kind+10*(int)b.Owner,()=>Building(b.Kind,b.Owner==FactionId.Player?Teal:Red,false,nile,s.Trails!=null));
             }
             if(riverMaterial!=null) UpdateMeadows();
-            foreach(var sec in s.Sectors) flags[sec.Id].gameObject.SetActive(run.Visible(sec.CenterCell));
+            foreach(var sec in s.Sectors)
+            {
+                var flag=flags[sec.Id];
+                bool visible=run.Visible(sec.CenterCell);
+                flag.gameObject.SetActive(visible);
+                if(!visible || s.Trails==null) continue;
+                var pending=sec.PendingOutpost;
+                bool reserved=pending!=null && (pending.Owner==FactionId.Player || run.Visible(pending.Cell));
+                var owner=reserved?pending.Owner:sec.Owner;
+                Change(flag,4201+(int)owner+(reserved?10:0),()=>SectorFlag(owner,reserved));
+            }
             foreach(var c in s.Civilians)
             {
                 int item=-1;
@@ -317,7 +327,7 @@ namespace Lumen
                 int key=300+(int)kind+(allowed?0:10);
                 if(key!=previewKey)
                 {
-                    Change(ghost,key,()=>Building(kind,allowed?0x50DFAA:0xE96741,true,nile));
+                    Change(ghost,key,()=>Building(kind,allowed?0x50DFAA:0xE96741,true,nile,s.Trails!=null));
                     previewKey=key;
                 }
                 ghost.position=Point(site);
@@ -342,6 +352,16 @@ namespace Lumen
                     P(.4f-.31f*swing,-.41f+.16f*swing,.66f+.31f*swing):P(.31f,-.29f,.56f);
                 held.localRotation=hand==0?Quaternion.Euler(0,65,0):hand==3?Quaternion.Euler(21+46*swing,0,-12):Quaternion.identity;
             }
+        }
+
+        static Model SectorFlag(FactionId owner,bool reserved)
+        {
+            var m=new Model();
+            int color=owner==FactionId.Player?Teal:owner==FactionId.Enemy?Red:Gold;
+            m.Drum(0,0,0,.048f,.047f,1.76f,0x68412C);
+            m.Box(.26f,1.53f,0,.5f,.39f,.04f,color);
+            if(reserved) m.Box(.26f,1.53f,0,.5f,.11f,.05f,Gold);
+            return m;
         }
 
         public void Dispose()

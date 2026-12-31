@@ -36,6 +36,9 @@ namespace Lumen.Simulation
         public int MaxZ { get; }
         public int CenterCell { get; }
         public FactionId Owner { get; internal set; }
+        // A neutral frontier has one claimant but no usable territory yet.
+        public BuildingEntity PendingOutpost { get; internal set; }
+        internal FactionId Controller=>PendingOutpost?.Owner ?? Owner;
 
         public SectorState(int id, int minX, int maxX, int minZ, int maxZ, int centerCell, FactionId owner)
         {
@@ -65,6 +68,7 @@ namespace Lumen.Simulation
         public ConstructionState ConstructionState { get; internal set; }
         public int BuildWork { get; internal set; }
         public bool UnderConstruction=>ConstructionState!=ConstructionState.Finished;
+        public bool IsOutpost=>Kind==BuildingKind.CivilOutpost || Kind==BuildingKind.MilitaryOutpost;
         internal int PlacesLeft;
         public bool IsTraining => TrainingTicksLeft > 0;
 
@@ -528,7 +532,8 @@ namespace Lumen.Simulation
         public bool HasMilitaryOutpostInSector(FactionId owner, int sectorId)
         {
             for (int i = 0; i < buildings.Count; i++)
-                if (buildings[i].Owner == owner && buildings[i].Kind == BuildingKind.MilitaryOutpost && buildings[i].SectorId == sectorId)
+                if (buildings[i].Owner == owner && buildings[i].Kind == BuildingKind.MilitaryOutpost &&
+                    !buildings[i].UnderConstruction && buildings[i].SectorId == sectorId)
                     return true;
             return false;
         }
@@ -538,7 +543,7 @@ namespace Lumen.Simulation
             for (int i = 0; i < buildings.Count; i++)
                 if (buildings[i].Owner == owner && buildings[i].Kind == BuildingKind.Store) return buildings[i];
             for (int i = 0; i < buildings.Count; i++)
-                if (buildings[i].Owner == owner && (buildings[i].Kind == BuildingKind.CivilOutpost || buildings[i].Kind == BuildingKind.MilitaryOutpost))
+                if (buildings[i].Owner == owner && buildings[i].IsOutpost && !buildings[i].UnderConstruction)
                     return buildings[i];
             return null;
         }
@@ -577,6 +582,7 @@ namespace Lumen.Simulation
 
             int secId = SectorAt(cell);
             var secOwner = sectors[secId].Owner;
+            if (sectors[secId].PendingOutpost!=null) return ZoneResult.Occupied;
 
             if (kind == BuildingKind.CivilOutpost)
             {
@@ -670,6 +676,13 @@ namespace Lumen.Simulation
             if (Trails!=null && UsesConstruction(kind))
             {
                 ReserveSite(b);
+                if(b.IsOutpost)
+                {
+                    var frontier=sectors[b.SectorId];
+                    if(frontier.Owner==FactionId.None) frontier.PendingOutpost=b;
+                    // A military order on cleared hostile ground already met D03 through troops.
+                    else if(frontier.Owner!=actor) CaptureSector(frontier.Id,actor);
+                }
                 Emit("ConstructionStarted",actor,b.Id,kind.ToString());
                 return ZoneResult.Ok;
             }
@@ -1344,8 +1357,8 @@ namespace Lumen.Simulation
             for (int s = 0; s < sectors.Length; s++)
             {
                 var sec = sectors[s];
-                if (sec.Owner == FactionId.None) continue;
-                var defender = sec.Owner;
+                var defender = sec.Controller;
+                if (defender == FactionId.None) continue;
                 if (ActiveFightersInSector(defender, s) > 0) continue;
                 foreach (var attacker in factions)
                     if (Hostile(defender, attacker.Id) && (ActiveFightersInSector(attacker.Id, s) > 0 ||
@@ -1360,9 +1373,10 @@ namespace Lumen.Simulation
         void CaptureSector(int sectorId, FactionId newOwner)
         {
             var sec = sectors[sectorId];
-            var oldOwner = sec.Owner;
+            var oldOwner = sec.Controller;
             if (oldOwner == newOwner) return;
-            sec.Owner = newOwner;
+            // A captured reservation follows its building. Only completion opens the sector.
+            if(sec.PendingOutpost==null) sec.Owner = newOwner;
 
             var oldFaction = oldOwner != FactionId.None ? Faction(oldOwner) : null;
             var newFaction = Faction(newOwner);
@@ -1486,7 +1500,7 @@ namespace Lumen.Simulation
 
             // Capture all remaining sectors/buildings of defeated faction, flee civilians, surrender any stragglers.
             for (int s = 0; s < sectors.Length; s++)
-                if (sectors[s].Owner == loser) CaptureSector(s, winner);
+                if (sectors[s].Controller == loser) CaptureSector(s, winner);
 
             for (int i = 0; i < civilians.Count; i++)
                 if (civilians[i].Owner == loser && civilians[i].IsActive) SendCivilianFleeing(civilians[i]);
@@ -1527,7 +1541,9 @@ namespace Lumen.Simulation
             for (int s = 0; s < sectors.Length; s++)
             {
                 if (sectors[s].Owner == faction) obs.OwnedSectors.Add(s);
-                else if (sectors[s].Owner == FactionId.None && IsAdjacentToOwnedSector(faction, s))
+                else if (sectors[s].Owner == FactionId.None && IsAdjacentToOwnedSector(faction, s) &&
+                    (sectors[s].PendingOutpost==null || (sectors[s].Controller!=faction &&
+                    VisibilityAt(faction,sectors[s].PendingOutpost.Cell)!=VisibilityState.Visible)))
                     obs.AdjacentNeutralSectors.Add(s);
                 else if (Hostile(faction,sectors[s].Owner) && IsAdjacentToOwnedSector(faction, s))
                     obs.AdjacentEnemySectors.Add(s);

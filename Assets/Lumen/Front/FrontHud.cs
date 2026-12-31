@@ -64,6 +64,13 @@ namespace Lumen
             {
                 if(site<0) return T("Freies Feld in 2–10 m Entfernung anvisieren","Aim at a plot 2–10 m away");
                 var check=World.CheckSite(preview,site);
+                var area=Zone.Sectors[Zone.SectorAt(site)];
+                if(area.PendingOutpost?.Owner==Own)
+                    return T("Sektor ","Sector ")+(area.Id+1)+T(" ist reserviert. Zuerst den Außenposten fertigstellen.",
+                        " is reserved. Finish the outpost first.");
+                if(Zone.Trails!=null && check==ZoneResult.Ok && area.Owner==FactionId.None)
+                    return L.buildings[(int)preview]+T("   /   Linksklick reserviert Sektor ","   /   Click to reserve sector ")+
+                        (area.Id+1)+T("   ·   Rechts abbrechen","   ·   Right click to cancel");
                 return L.buildings[(int)preview]+"    /    "+(check==ZoneResult.Ok?
                     T("Linksklick zum Bauen","Left click to build"):L.errors[(int)check])+T("    ·    Rechts abbrechen","    ·    Right click to cancel");
             }
@@ -72,6 +79,9 @@ namespace Lumen
             if(aim==Aim.Deposit)
             {
                 var d=Zone.DepositAt(target);
+                if(Zone.Sectors[d.SectorId].PendingOutpost?.Owner==Own)
+                    return L.resources[d.ResourceIndex]+T("   /   Verfügbar, sobald der Außenposten steht",
+                        "   /   Available when the outpost is complete");
                 string action=d.ReservedByWorkerId>=0?T("Reserviert","Reserved"):
                     (view.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
                     T("Näher herangehen","Move closer"):T("E   Sammeln","E   Gather");
@@ -149,7 +159,8 @@ namespace Lumen
             string[] compass={"N",T("NO","NE"),T("O","E"),T("SO","SE"),"S","SW","W","NW"};
             Box(24,22,348,86,Ink);
             var sector=Zone.Sectors[Zone.SectorAt(World.Cell)];
-            string owner=sector.Owner==Own?T("Eigen","Own"):sector.Owner==FactionId.None?"Neutral":T("Gegner","Enemy");
+            string owner=sector.PendingOutpost?.Owner==Own?T("Reserviert","Reserved"):
+                sector.Owner==Own?T("Eigen","Own"):sector.Owner==FactionId.None?"Neutral":T("Gegner","Enemy");
             Text(42,32,310,25,"L U M E N    /    "+compass[Mathf.RoundToInt(heading/45)%8]+"   "+Mathf.RoundToInt(heading)+"°     /     "+(sector.Id+1)+"   "+owner,15,Mint,true);
             Text(42,62,318,30,Goal(),18,Paper,true);
             if(characterMode) FamilyHint();
@@ -350,7 +361,7 @@ namespace Lumen
                         Text(x,y+407,720,31,T("Bauplatz anvisieren. Grün bedeutet baubar.",
                             "Aim at a plot. Green means you can build."),17,Paper);
                         Text(x,y+438,720,31,Zone.Trails!=null?
-                            T("Linksklick zum Setzen. Bei 1 bis 3 mit E mitbauen.","Left click to place. Hold E to help with buildings 1–3."):
+                            T("Linksklick zum Setzen. Vor Ort E zum Mitbauen halten.","Left click to place. Hold E on site to help build."):
                             T("Mit Linksklick bauen, mit Rechtsklick abbrechen.","Left click to build, right click to cancel."),17,Mint);
                     }
                     else

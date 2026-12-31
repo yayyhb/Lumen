@@ -87,7 +87,8 @@ namespace Lumen.Editor
                 "PC10 autonomous completion");
             Debug.Log("PC10 PASS reservation, transport, 120 ticks alone, 61 with one release, save and valid housing");
             foreach(var state in new[]{ConstructionState.Reserved,ConstructionState.InTransit,ConstructionState.Supplied})
-                foreach(var kind in new[]{BuildingKind.Home,BuildingKind.Workshop,BuildingKind.Barracks})
+                foreach(var kind in new[]{BuildingKind.Home,BuildingKind.Workshop,BuildingKind.Barracks,
+                    BuildingKind.CivilOutpost,BuildingKind.MilitaryOutpost})
                     TestSiteCapture(state,kind);
             TestLastSector();
         }
@@ -114,7 +115,8 @@ namespace Lumen.Editor
             var rules=ValleyFront.CrossingRules();
             var data=Start().World.Zone.ExportSnapshot();
             int cell=Id(3,9),door=DoorOf(cell);
-            data.sectorOwners[1]=(int)FactionId.Player;
+            bool tower=kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost;
+            if(!tower) data.sectorOwners[1]=(int)FactionId.Player;
             var z=RestoreFromSnapshot(rules,data);
             Check(z.Execute(PlaceSite(cell,kind))==ZoneResult.Ok,"PC11 frontier site "+kind);
             var hut=z.BuildingAt(cell);
@@ -129,6 +131,8 @@ namespace Lumen.Editor
             z=RestoreFromSnapshot(rules,z.ExportSnapshot());
             hut=z.BuildingAt(cell);
             var old=z.Faction(FactionId.Player);
+            if(tower) Check(z.Sectors[1].Owner==FactionId.None && z.Sectors[1].PendingOutpost==hut,
+                "PC12 capture keeps reservation until completion");
             Check(hut.Owner==FactionId.Enemy && hut.WorkerId==-1 && old.Reserved.All(n=>n==0) &&
                 (state==ConstructionState.Supplied?hut.ConstructionState==ConstructionState.Supplied && hut.BuildWork==26:
                     hut.ConstructionState==ConstructionState.NeedsStock),"PC10 capture transfer "+state);
@@ -137,20 +141,24 @@ namespace Lumen.Editor
             Check(!hut.UnderConstruction && z.Faction(FactionId.Enemy).Spent.SequenceEqual(
                 state==ConstructionState.Supplied?new int[4]:rules.BuildingCost(kind)),
                 "PC10 new owner completes "+state);
-            Debug.Log("PC11 PASS capture and resupply "+kind+" "+state);
+            Check(z.Sectors[1].Owner==FactionId.Enemy && z.Sectors[1].PendingOutpost==null,
+                "PC12 captured sector operational");
+            Debug.Log("PC12 PASS capture and resupply "+kind+" "+state);
         }
 
         static void PreviewConstruction(ValleyFront p,Camera camera,BuildingKind kind,string label)
         {
             var game=Start();
-            int cell=Id(5,1);
-            Check(game.World.Command(PlaceSite(cell,kind))==ZoneResult.Ok,"PC11 preview site "+kind);
+            bool tower=kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost;
+            if(tower) for(int i=0;i<48;i++) game.Step(0,100);
+            int cell=Id(5,tower?9:1);
+            Check(game.World.Command(PlaceSite(cell,kind))==ZoneResult.Ok,"PC12 preview site "+kind);
             var zone=game.World.Zone;
             var hut=zone.BuildingAt(cell);
             using(var view=new FrontView(p.transform,camera,game.World))
             {
                 int next=0;
-                for(int i=0;i<220 && next<5;i++)
+                for(int i=0;i<360 && next<5;i++)
                 {
                     if(zone.ConstructionStage(hut)==next && (next!=1 || hut.BuildWork>5))
                     {
@@ -158,15 +166,17 @@ namespace Lumen.Editor
                         var eye=FrontView.Feet(game.World)+Vector3.up*1.63f;
                         Check(camera.GetComponentsInChildren<Transform>().Count(t=>t.name=="Hands")==1,
                             "PC10 one equipped item in view");
-                        camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(view.Point(cell)+Vector3.up*1.5f-eye));
-                        RiverDynastyTests.Preview(camera,"PC11-"+label+"-"+next);
+                        camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(view.Point(cell)+Vector3.up*(tower?2.1f:1.5f)-eye));
+                        RiverDynastyTests.Preview(camera,"PC12-"+label+"-"+next);
                         next++;
                     }
-                    game.Step(0,0,hut.BuildWork>=4 && hut.BuildWork<70?hut.Id:-1);
+                    // Walk back from the platform to fit the tower roof in the first-person view.
+                    bool stepBack=tower && hut.BuildWork>=48 && hut.BuildWork<58;
+                    game.Step(0,stepBack?-100:0,hut.BuildWork>=4 && hut.BuildWork<70?hut.Id:-1);
                 }
                 Check(next==5,"PC10 all views");
             }
-            Debug.Log("PC11 PASS PlayMode site, foundation, frame, roof and completed "+label);
+            Debug.Log("PC12 PASS PlayMode five stages "+label);
         }
     }
 }

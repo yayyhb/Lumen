@@ -8,7 +8,8 @@ namespace Lumen.Simulation
     public sealed partial class ZoneSimulation
     {
         static bool UsesConstruction(BuildingKind kind)=>kind==BuildingKind.Home ||
-            kind==BuildingKind.Workshop || kind==BuildingKind.Barracks;
+            kind==BuildingKind.Workshop || kind==BuildingKind.Barracks ||
+            kind==BuildingKind.CivilOutpost || kind==BuildingKind.MilitaryOutpost;
 
         public int BuildWorkTicks=>12*Rules.tickHz;
         public int ConstructionStage(BuildingEntity b)=>!b.UnderConstruction?4:
@@ -88,6 +89,17 @@ namespace Lumen.Simulation
             c.TargetBuildingId=-1;
             c.Task=CivilianJob.Idle;
             if(b.Kind==BuildingKind.Home) SchedulePlace(b,Rules.perHome);
+            if(b.IsOutpost)
+            {
+                var sector=sectors[b.SectorId];
+                if(sector.PendingOutpost==b)
+                {
+                    sector.PendingOutpost=null;
+                    sector.Owner=b.Owner;
+                    Emit("SectorClaimed",b.Owner,sector.Id,b.Kind.ToString());
+                }
+                RedirectBuilders();
+            }
             f.Research.RecordPracticalDiscovery("build");
             Emit("BuildingConstructed",b.Owner,b.Id,b.Kind.ToString());
         }
@@ -123,21 +135,29 @@ namespace Lumen.Simulation
 
         void ValidateConstruction(int version)
         {
-            if(version<0 || version>2) throw new ArgumentException("Unknown construction version");
+            if(version<0 || version>3) throw new ArgumentException("Unknown construction version");
             var reserved=new int[factions.Length,Rules.startStock.Length];
             foreach(var b in buildings)
             {
+                // Rebuild the index from the saved site. No second ownership record to drift.
+                var sector=sectors[SectorAt(b.Cell)];
+                if(sector.Owner==FactionId.None)
+                {
+                    if(!b.IsOutpost || !b.UnderConstruction || sector.PendingOutpost!=null)
+                        throw new ArgumentException("Invalid frontier reservation");
+                    sector.PendingOutpost=b;
+                }
                 if(!b.UnderConstruction)
                 {
                     if(b.BuildWork!=0 || (b.Kind!=BuildingKind.Workshop && b.WorkerId!=-1))
                         throw new ArgumentException("Invalid finished building");
                     continue;
                 }
-                if(version==0 || (version==1 && b.Kind!=BuildingKind.Home) ||
+                if(version==0 || (version==1 && b.Kind!=BuildingKind.Home) || (version<3 && b.IsOutpost) ||
                     !UsesConstruction(b.Kind) || b.TrainingTicksLeft!=0 || (uint)b.ConstructionState>(uint)ConstructionState.Supplied ||
                     (uint)b.BuildWork>=BuildWorkTicks || (b.BuildWork!=0 && b.ConstructionState!=ConstructionState.Supplied) ||
                     b.PlacesLeft!=0 || b.NextResidentTick!=0 || (uint)b.Owner>=factions.Length ||
-                    sectors[SectorAt(b.Cell)].Owner!=b.Owner || BuildingById(b.Id)!=b || BuildingAt(b.Cell)!=b ||
+                    sector.Controller!=b.Owner || BuildingById(b.Id)!=b || BuildingAt(b.Cell)!=b ||
                     b.Id<1 || b.Id>=nextEntityId)
                     throw new ArgumentException("Invalid construction site");
                 if(b.ConstructionState==ConstructionState.Reserved)

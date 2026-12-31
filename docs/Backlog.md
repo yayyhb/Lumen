@@ -112,6 +112,14 @@
 - [x] Fortschritt und Mitarbeit mit **E** anzeigen. Werkzeugproduktion und Ausbildung erst in fertigen Gebäuden erlauben.
 - [ ] Im freien Windows-Spiel Bauzeit, Erkennbarkeit der Gebäude und den Übergang zur ersten Ausbildung abnehmen. [Prüfbericht](test-reports/PC-11.md)
 
+### PC-12 · Außenposten und Gebietserweiterung
+
+- [x] [Regeln für beide Außenposten](decisions/024-PC12-Aussenposten.md) für die erste Solo-Zone festhalten.
+- [x] Neutrale Nachbarsektoren exklusiv reservieren. Rohstoffe, Gebäude und weitere Expansion erst bei Fertigstellung freigeben.
+- [x] Fundament, Gerüst, Plattform und fertige Türme aus Augenhöhe zeigen. Mitarbeit, Materiallieferung und automatische Arbeit für beide Posten übernehmen.
+- [x] Konkurrierende Aufträge, Übernahme durch Truppen, KI-Ausbau, Speichern und militärische Wirkung prüfen.
+- [ ] Im freien Windows-Spiel Erkennbarkeit der Reservierung und den Weg vom Start zur ersten Gebietserweiterung abnehmen. [Prüfbericht](test-reports/PC-12.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |
