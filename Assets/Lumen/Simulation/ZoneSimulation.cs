@@ -288,7 +288,7 @@ namespace Lumen.Simulation
         public IReadOnlyList<ZoneEvent> Events => events;
 
         public ZoneSimulation(ZoneRules rules, DifficultyLevel difficulty, AiPersonality enemyPersonality, ulong seed = 42UL,
-            int players = 1, int enemies = 1)
+            int players = 1, int enemies = 1,int valleyKey=0,int valleyAttempt=0)
         {
             if (players < 1 || players > 4 || enemies < 1 || enemies > 4)
                 throw new ArgumentOutOfRangeException("Team size");
@@ -300,6 +300,8 @@ namespace Lumen.Simulation
             Difficulty = difficulty;
             EnemyPersonality = enemyPersonality;
             Seed = seed;
+            if(!Rules.RiverCrossing && (valleyKey!=0 || valleyAttempt!=0)) throw new ArgumentException("Unexpected valley");
+            Valley=new ValleyLayout(valleyKey,valleyAttempt);
             rng = new DeterministicRng(seed);
 
             var initial = Rules.startStock;
@@ -320,7 +322,7 @@ namespace Lumen.Simulation
             }
             if(Rules.RiverCrossing)
             {
-                Trails=new Footpaths();
+                Trails=new Footpaths(Valley);
                 sectors=new SectorState[12];
                 SetupRiver();
                 RecomputeVisibility();
@@ -446,20 +448,22 @@ namespace Lumen.Simulation
             return Id(x, z > 0 ? z - 1 : z + 1);
         }
 
-        public static int NearestLane(int cell,int height=Height)
+        public static int NearestLane(int cell,int height=Height,ValleyLayout valley=null)
         {
             int x = Math.Max(0, Math.Min(Width - 1, CellX(cell)));
             int z = Math.Max(0, Math.Min(height - 1, CellZ(cell)));
+            if(height>RiverMap.Rows && valley.OnRiver(z) && !valley.Bridge(x))
+                z=valley.Middle+(z<=valley.Middle?-2:2);
             if(height==RiverMap.Rows && RiverMap.Water(x,z)) z=z<=RiverMap.Middle?14:18;
             if (x % 2 == 1 && z % 2 == 1) z = z > 0 ? z - 1 : z + 1;
             return Id(x, z);
         }
 
-        public static int NearestEdgeCell(int cell,int height=Height)
+        public static int NearestEdgeCell(int cell,int height=Height,ValleyLayout valley=null)
         {
             int x = CellX(cell), z = CellZ(cell);
             int dLeft = x, dRight = Width - 1 - x, dBottom = z, dTop = height - 1 - z;
-            if(height==RiverMap.Rows && RiverMap.OnRiver(z)) dLeft=dRight=int.MaxValue;
+            if(height==RiverMap.Rows && RiverMap.OnRiver(z) || height>RiverMap.Rows && valley.OnRiver(z)) dLeft=dRight=int.MaxValue;
             int best = Math.Min(Math.Min(dLeft, dRight), Math.Min(dBottom, dTop));
             if (best == dLeft) return Id(0, z % 2 == 0 ? z : Math.Max(0, z - 1));
             if (best == dRight) return Id(Width - 1, z % 2 == 0 ? z : Math.Max(0, z - 1));
@@ -814,12 +818,12 @@ namespace Lumen.Simulation
                     u.TargetUnitId = targetUnitId;
                     u.AnchorCell = anchor;
                 }
-                u.TargetCell = ComputeFormationSlot(anchor, u.Formation, i, selected.Count,MapHeight);
+                u.TargetCell = ComputeFormationSlot(anchor, u.Formation, i, selected.Count,MapHeight,Valley);
             }
             return ZoneResult.Ok;
         }
 
-        public static int ComputeFormationSlot(int anchorCell, FormationType formation, int index, int count,int height=Height)
+        public static int ComputeFormationSlot(int anchorCell, FormationType formation, int index, int count,int height=Height,ValleyLayout valley=null)
         {
             int ax = CellX(anchorCell);
             int az = CellZ(anchorCell);
@@ -855,7 +859,7 @@ namespace Lumen.Simulation
             }
             int tx = Math.Max(0, Math.Min(Width - 1, ax + dx));
             int tz = Math.Max(0, Math.Min(height - 1, az + dz));
-            return NearestLane(Id(tx, tz),height);
+            return NearestLane(Id(tx, tz),height,valley);
         }
 
         public void Advance()=>Advance(-1);
@@ -1254,7 +1258,7 @@ namespace Lumen.Simulation
                 // Calm, non-gory defeat: friendly withdrawal to map edge (D03c).
                 defender.State = UnitState.Retreating;
                 defender.TargetUnitId = -1;
-                defender.TargetCell = NearestEdgeCell(defender.Cell,MapHeight);
+                defender.TargetCell = NearestEdgeCell(defender.Cell,MapHeight,Valley);
                 defender.Order = UnitOrder.Retreat;
                 Emit("UnitDefeated", defender.Owner, defender.Id, "");
             }
@@ -1480,7 +1484,7 @@ namespace Lumen.Simulation
             ReleaseCivilianJobForFlee(c);
             c.Task = CivilianJob.Fleeing;
             c.HomeId=c.ReservedHomeId=0;
-            c.Target = NearestEdgeCell(c.Cell,MapHeight);
+            c.Target = NearestEdgeCell(c.Cell,MapHeight,Valley);
         }
 
         bool HasHqOrMilitaryBuilding(FactionId owner)
@@ -1521,7 +1525,7 @@ namespace Lumen.Simulation
                 if (u.Owner == loser && u.State == UnitState.Active)
                 {
                     u.State = UnitState.Surrendered;
-                    u.TargetCell = NearestEdgeCell(u.Cell,MapHeight);
+                    u.TargetCell = NearestEdgeCell(u.Cell,MapHeight,Valley);
                     u.TargetUnitId = -1;
                 }
             }
@@ -1598,6 +1602,7 @@ namespace Lumen.Simulation
             Mix((long)rng.State);
             if(Trails!=null)
             {
+                if(Valley.Key!=0) { Mix(ValleyLayout.Version); Mix(Valley.Key); Mix(Valley.Attempt); }
                 Mix(Trails.Fingerprint());
                 for(int cell=0;cell<MapCells;cell++)
                     if(deposits.TryGetValue(cell,out var d) && d.ResourceIndex==2)

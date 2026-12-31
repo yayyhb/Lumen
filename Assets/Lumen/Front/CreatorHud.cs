@@ -10,12 +10,16 @@ namespace Lumen
         PeopleState draft;
         Keyboard typing;
         int section,editing;
+        string mapNumber;
+        void UseClassicValley()=>mapNumber=null;
         bool replaceName;
         public bool Creating => page==Page.Creator;
         public bool Talking => page==Page.Village;
 
         void StartCreator()
         {
+            mapNumber=rules.RiverCrossing && !allianceMode?
+                (1+System.BitConverter.ToUInt32(System.Guid.NewGuid().ToByteArray(),0)%999999999).ToString():null;
             var old=World.People;
             draft=new PeopleState
             {
@@ -34,17 +38,18 @@ namespace Lumen
 
         string EditedName
         {
-            get => editing==3?childDraft:editing==1?draft.profileName:draft.leaderName;
-            set { if(editing==3) childDraft=value; else if(editing==1) draft.profileName=value; else draft.leaderName=value; }
+            get => editing==4?mapNumber:editing==3?childDraft:editing==1?draft.profileName:draft.leaderName;
+            set { if(editing==4) mapNumber=value; else if(editing==3) childDraft=value; else if(editing==1) draft.profileName=value; else draft.leaderName=value; }
         }
 
         void TypeName(char c)
         {
             if(Suspended || editing==0 || !(Creating || (editing==3 && page==Page.Family))) return;
             if(!char.IsLetterOrDigit(c) && c!=' ' && c!='-' && c!='\'' && c!='’') return;
+            if(editing==4 && (c<'0' || c>'9')) return;
             if(replaceName) EditedName="";
             replaceName=false;
-            if(EditedName.Length<22) EditedName+=c;
+            if(EditedName.Length<(editing==4?9:22)) EditedName+=c;
         }
         void Erase()
         {
@@ -102,7 +107,13 @@ namespace Lumen
             if(allianceMode) { LaunchAlliance(); return; }
             // Draw once at campaign creation. Checkpoints and saves retain the whole schedule.
             ulong seed=rules.RiverCrossing?System.BitConverter.ToUInt64(System.Guid.NewGuid().ToByteArray(),0):42UL;
-            var run=World.Ended || World.Peaceful?World.Next(level,profile,seed):new FrontRun(rules,level,profile,seed);
+            int key=0;
+            if(mapNumber!=null && (!int.TryParse(mapNumber,out key) || key<=0))
+            {
+                Say(T("Kartenwert von 1 bis 999999999 eingeben.","Enter a map number from 1 to 999999999."));
+                return;
+            }
+            var run=World.Ended || World.Peaceful?World.Next(level,profile,seed,key):new FrontRun(rules,level,profile,seed,key);
             run.CreatePeople(draft);
             float yaw=rules.RiverCrossing?0:32;
             if(!Write(run,yaw,9)) return;
@@ -206,7 +217,8 @@ namespace Lumen
             if(!Mathf.Approximately(angle,studio.Yaw)) {studio.Yaw=angle; studio.Position();}
             if(Button(c+70,H-71,151,studio.Portrait?T("Ganzkörper","Full body"):T("Porträt","Portrait")))
             { studio.Portrait=!studio.Portrait; studio.Position(); }
-            Text(x+24,y+565,520,26,T("Die Figur wird beim Start für diese Partie gespeichert.",
+            if(section==0 && mapNumber!=null) NameField(4,T("Kartenwert","Map number"),mapNumber,558);
+            else Text(x+24,y+565,520,26,T("Die Figur wird beim Start für diese Partie gespeichert.",
                 "Starting saves this leader for the current match."),16,Mint,true,false);
             if(Button(x+22,y+612,169,L.ui.back)) { BackFromCreator(); return; }
             if(Button(x+201,y+612,345,L.ui.startZone+"    /    Enter",true)) LaunchPeople();

@@ -60,11 +60,11 @@ namespace Lumen.Simulation
         public DifficultyLevel LastDifficulty {get; private set;}
         public AiPersonality LastProfile {get; private set;}
 
-        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42)
+        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42,int valleyKey=0,int valleyAttempt=0)
         {
             if(!Ended && !Peaceful) throw new InvalidOperationException("Match still active");
             if(Health==0) { level=Zone.Difficulty; profile=Zone.EnemyPersonality; }
-            var next=new FrontRun(Zone.Rules,level,profile,seed)
+            var next=new FrontRun(Zone.Rules,level,profile,seed,valleyKey,valleyAttempt)
             {
                 Defeats=Defeats,LastDefeatTick=LastDefeatTick,LastDifficulty=LastDifficulty,LastProfile=LastProfile
             };
@@ -81,15 +81,16 @@ namespace Lumen.Simulation
         public bool Visible(int cell) => (uint)cell<Zone.MapCells &&
             Zone.VisibilityAt(Player,cell)==VisibilityState.Visible;
 
-        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42)
+        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42,int valleyKey=0,int valleyAttempt=0)
         {
             if((uint)difficulty>3 || (uint)personality>3) throw new ArgumentOutOfRangeException();
-            Zone=new ZoneSimulation(rules,difficulty,personality,seed);
+            Zone=new ZoneSimulation(rules,difficulty,personality,seed,valleyKey:valleyKey,valleyAttempt:valleyAttempt);
             Zone.EnableNileSources();
             carrier=new CivilianEntity(Founder,Player,0,Camp.Stock.Length);
             ai=new ZoneAiController(FactionId.Enemy,personality);
             X=(rules.RiverCrossing?4:3)*Spacing;
             Z=70;
+            if(valleyKey!=0) { X=ZoneSimulation.CellX(Zone.StartCell)*Spacing; Z=ZoneSimulation.CellZ(Zone.StartCell)*Spacing; }
             leader=new CombatUnit(PersonalId,Player,UnitKind.Melee,Cell,rules.UnitFor(UnitKind.Melee).maxHp,0);
             Zone.PlaceObserver(Cell);
         }
@@ -212,8 +213,8 @@ namespace Lumen.Simulation
         {
             if(x< -100 || x>7300 || z< -100 || z>(Zone.MapHeight-1)*Spacing+100) return false;
             int cell=CellAt(x,z);
-            if(Zone.Rules.RiverCrossing && RiverMap.OnRiver(ZoneSimulation.CellZ(cell)))
-                return RiverMap.Bridge(ZoneSimulation.CellX(cell)) && Math.Abs(x-ZoneSimulation.CellX(cell)*Spacing)<=110;
+            if(Zone.Rules.RiverCrossing && Zone.Valley.OnRiver(ZoneSimulation.CellZ(cell)))
+                return Zone.Valley.Bridge(ZoneSimulation.CellX(cell)) && Math.Abs(x-ZoneSimulation.CellX(cell)*Spacing)<=110;
             if(!Zone.IsLandPlot(cell) || Zone.IsPlotFree(cell)) return true;
             return Math.Abs(x-ZoneSimulation.CellX(cell)*Spacing)>144 ||
                    Math.Abs(z-ZoneSimulation.CellZ(cell)*Spacing)>144;
@@ -265,8 +266,8 @@ namespace Lumen.Simulation
             // Keep the original plot usable, including for saved work in progress.
             // At a fishing station the adjoining bank is also within reach.
             if(Zone.Trails==null || Zone.DepositAt(cell)?.ResourceIndex!=2 ||
-                RiverMap.FoodAt(cell)!=FoodKind.Fish) return false;
-            return Near(cell+RiverMap.BankDirection(cell)*ZoneSimulation.Width,380);
+                Zone.FoodAt(cell)!=FoodKind.Fish) return false;
+            return Near(cell+Zone.BankDirection(cell)*ZoneSimulation.Width,380);
         }
 
         public ZoneResult CheckCollect(int cell)

@@ -127,6 +127,42 @@ namespace Lumen
             Sync();
         }
 
+        int currentSlot=1,selectedSlot=2;
+
+        // Slot 1 retains the original directory. Never replace a running game on failed load.
+        void SwitchSlot(int number)
+        {
+            if(!campaignMode || allianceMode || loadError || number<1 || number>99 || number==currentSlot) return;
+            if(started && !Write(World,heading,pitch)) return;
+            string root=Application.persistentDataPath;
+            if(number!=1) root=System.IO.Path.Combine(root,"Valley-"+number);
+            var target=new DynastySave(root,StorageOverride ?? new FileSaveStorage(),new UnityJsonSerializer(),catalog,stone);
+            Dynasty game;
+            DynastySnapshot data;
+            try { game=target.Load(out data); }
+            catch(Exception e)
+            {
+                Debug.LogWarning("Valley slot: "+e.Message);
+                Say(T("Spielstand nicht lesbar.","Cannot read save."));
+                return;
+            }
+            selectedSlot=currentSlot;
+            currentSlot=number;
+            dynastySave=target;
+            Campaign=game;
+            if(game==null)
+            {
+                rules=stone;
+                LoadText();
+                Present(new FrontRun(stone,level,profile),32,9,false);
+            }
+            else
+            {
+                English=data.english;
+                Present(game.World,data.heading,data.pitch,true);
+            }
+        }
+
         void Begin()
         {
             if(allianceMode) return;
@@ -281,11 +317,11 @@ namespace Lumen
                 for(int n=1;n<=64;n++)
                 {
                     pos=r.GetPoint(n*.25f);
-                    if(pos.y<=RiverLandscape.Height(pos.x,pos.z)) break;
+                    if(pos.y<=RiverLandscape.Height(pos.x,pos.z,Zone.Valley)) break;
                 }
             }
             return Zone.Lane(ZoneSimulation.Id(
-                Mathf.Clamp(Mathf.RoundToInt(pos.x/3)+12,0,24),Mathf.Clamp(Mathf.RoundToInt(pos.z/3)+7,0,Zone.MapHeight-1)));
+                Mathf.Clamp(Mathf.RoundToInt(pos.x/3)+12,0,24),Mathf.Clamp(Mathf.RoundToInt(pos.z/3)+7+Zone.Valley.Offset,0,Zone.MapHeight-1)));
         }
 
         int Plot()
@@ -331,7 +367,7 @@ namespace Lumen
                 {
                     bool food=Zone.Trails!=null && d.ResourceIndex==2;
                     Hit(Aim.Deposit,d.Cell,Point(d.Cell),2.8f,food?1.86f:1.55f);
-                    if(food && RiverMap.FoodAt(d.Cell)==FoodKind.Fish)
+                    if(food && Zone.FoodAt(d.Cell)==FoodKind.Fish)
                         Hit(Aim.Deposit,d.Cell,view.FishingPoint(d.Cell)-Vector3.up*.29f,3.3f,.96f);
                 }
             foreach(var cell in Zone.Rocks) Hit(Aim.None,-1,Point(cell),2.65f,1.27f);

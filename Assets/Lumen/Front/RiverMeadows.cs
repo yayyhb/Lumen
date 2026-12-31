@@ -37,18 +37,18 @@ namespace Lumen
                 tree.GetComponent<MeshRenderer>().sharedMaterial=riverMaterial;
                 groves.Add(tree.GetComponent<MeshFilter>());
             }
-            meadows=new MeshRenderer[RiverFlora.Columns*RiverFlora.Rows];
+            meadows=new MeshRenderer[RiverFlora.Columns*Mathf.CeilToInt(run.Zone.MapHeight*3/16.5f)];
             for(int i=0;i<meadows.Length;i++)
             {
-                var patch=RiverFlora.Meadow(i%RiverFlora.Columns,i/RiverFlora.Columns);
+                var patch=RiverFlora.Meadow(i%RiverFlora.Columns,i/RiverFlora.Columns,run.Zone.Valley);
                 var renderer=Shape("Wildflower meadow",Make(patch),Vector3.zero).GetComponent<MeshRenderer>();
                 renderer.sharedMaterial=riverMaterial;
                 meadows[i]=renderer;
             }
-            shade=new Texture2D(Footpaths.Width,Footpaths.Height,TextureFormat.R8,false,true)
+            shade=new Texture2D(Footpaths.Width,run.Zone.Trails.PixelHeight,TextureFormat.R8,false,true)
                 {wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             riverMaterial.SetTexture("_Shade",shade);
-            shadowPixels=new byte[Footpaths.Width*Footpaths.Height];
+            shadowPixels=new byte[Footpaths.Width*run.Zone.Trails.PixelHeight];
             canopy=new byte[run.Zone.MapCells];
         }
 
@@ -98,7 +98,7 @@ namespace Lumen
             foreach(int x in RiverLandscape.Willows)
                 for(int side=-1;side<=1;side+=2)
                     Shadow(x+side*1.07f+1.24f,27+side*4+1.05f,3.8f,2.52f,174);
-            foreach(int x in new[]{-24,0,24}) Shadow(x+.4f,27,2.35f,6.52f,221);
+            for(int i=0;i<3;i++) Shadow(3*(zone.Valley.Crossing(i)-12)+.4f,27,2.35f,6.52f,221);
             shade.SetPixelData(shadowPixels,0);
             shade.Apply(false);
         }
@@ -106,10 +106,10 @@ namespace Lumen
         void Shadow(float x,float z,float rx,float rz,int power)
         {
             const float scale=Footpaths.Samples/3f;
-            float cx=(x+37.5f)*scale-.5f,cz=(z+22.5f)*scale-.5f;
+            float cx=(x+37.5f)*scale-.5f,cz=(z+22.5f+run.Zone.Valley.Offset*3)*scale-.5f;
             rx*=scale; rz*=scale;
             int x0=Mathf.Max(0,Mathf.FloorToInt(cx-rx)),x1=Mathf.Min(Footpaths.Width-1,Mathf.CeilToInt(cx+rx));
-            int z0=Mathf.Max(0,Mathf.FloorToInt(cz-rz)),z1=Mathf.Min(Footpaths.Height-1,Mathf.CeilToInt(cz+rz));
+            int z0=Mathf.Max(0,Mathf.FloorToInt(cz-rz)),z1=Mathf.Min(run.Zone.Trails.PixelHeight-1,Mathf.CeilToInt(cz+rz));
             for(int v=z0;v<=z1;v++)
             for(int u=x0;u<=x1;u++)
             {

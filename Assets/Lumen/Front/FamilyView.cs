@@ -69,7 +69,7 @@ namespace Lumen
                 m.Box(0,.19f,0,.57f,.37f,.4f,0x854F2F);
                 for(int s=-1;s<2;s+=2) m.Box(s*.18f,.19f,0,.062f,.39f,.42f,Gold);
                 m.Ring(0,.042f,0,.64f,.052f,Gold);
-                Shape("Cargo",Make(m),P(b.x*.01f-36,0,b.z*.01f-21));
+                Shape("Cargo",Make(m),P(b.x*.01f-36,0,b.z*.01f-21-run.Zone.Valley.Offset*3));
             }
         }
     }

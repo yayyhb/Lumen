@@ -175,8 +175,12 @@ namespace Lumen.AI
         bool TryBuildInSector(ZoneSimulation sim, BuildingKind kind, int sectorId)
         {
             var sec = sim.Sectors[sectorId];
-            for (int z = sec.MinZ; z <= sec.MaxZ; z++)
+            // On long valley banks search outward from the settlement, not from the map edge.
+            int center=ZoneSimulation.CellZ(sec.CenterCell);
+            for (int n=0;n<=(sec.MaxZ-sec.MinZ)*(sim.Valley.Key==0?1:2);n++)
             {
+                int z=sim.Valley.Key==0?sec.MinZ+n:center+(n%2==0?n/2:-(n+1)/2);
+                if(z<sec.MinZ || z>sec.MaxZ) continue;
                 for (int x = sec.MinX; x <= sec.MaxX; x++)
                 {
                     int cell = ZoneSimulation.Id(x, z);

@@ -31,7 +31,7 @@ namespace Lumen.Simulation
             // Keep the doorway clear and choose the same relative side at both starting villages.
             int dir=CellX(door)<Width/2?-1:1;
             int dest=door+(Period==VillagePeriod.Midday?dir:-dir);
-            return RiverMap.Path(dest) && CellZ(dest)==CellZ(door) && sectors[SectorAt(dest)].Owner==person.Owner?
+            return Valley.Path(dest) && CellZ(dest)==CellZ(door) && sectors[SectorAt(dest)].Owner==person.Owner?
                 dest:door;
         }
 

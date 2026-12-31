@@ -104,7 +104,7 @@ namespace Lumen.Simulation
                 !Trails.RoadThroughPlot(cell);
             for(int start=0;start<Rules.initialPeople;start+=Rules.perHome)
             {
-                int cell=Plot(start==0?1:5,3);
+                int cell=Valley.Key==0?Plot(start==0?1:5,3):foundingPlots[(mirror?4:1)+start/Rules.perHome];
                 // Old villages can already have a building or a road on the new starting lot.
                 if(!Available(cell))
                 {

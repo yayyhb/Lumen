@@ -24,8 +24,20 @@ namespace Lumen
             OnApplicationFocus(true);
             yield return null;
             StartCreator();
-            LaunchPeople();
             var args=System.Environment.GetCommandLineArgs();
+            if(System.Array.IndexOf(args,"-lumenValleyCheck")>=0)
+            {
+                mapNumber="123456";
+                LaunchPeople();
+                yield return null;
+                failed|=Zone.Valley.Key!=123456 || Zone.MapHeight!=201 || PanelOpen;
+                Debug.Log("PC16 PLAYER "+(failed?"FAIL":"PASS")+" map "+Zone.Valley.Key);
+                Application.logMessageReceived-=Observe;
+                Application.Quit(failed?1:0);
+                yield break;
+            }
+            UseClassicValley();
+            LaunchPeople();
             int material=System.Array.IndexOf(args,"-lumenWoodCheck")>=0?0:
                 System.Array.IndexOf(args,"-lumenStoneCheck")>=0?1:-1;
             // Have residents gather a different material during the input checks.
@@ -68,7 +80,7 @@ namespace Lumen
                 foreach(int cell in new[]{ZoneSimulation.Id(1,1),ZoneSimulation.Id(1,13),ZoneSimulation.Id(9,1)})
                 {
                     var state=new Lumen.Campaign.Dynasty(catalog,stone,baseline).Export();
-                    var food=RiverMap.FoodAt(cell);
+                    var food=Zone.FoodAt(cell);
                     state.active.x=ZoneSimulation.CellX(cell)*FrontRun.Spacing;
                     state.active.z=food==FoodKind.Fish?4300:10;
                     var sourceDto=System.Array.Find(state.active.zone.deposits,d=>d.cell==cell);

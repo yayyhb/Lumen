@@ -105,6 +105,7 @@ namespace Lumen.Simulation
         public int constructionVersion,foodVersion;
         public int difficulty;
         public int enemyPersonality;
+        public int valleyVersion,valleyKey,valleyAttempt;
         public string seedHex = "000000000000002A";
         public string rngStateHex = "000000000000002A";
         public int tick;
@@ -258,6 +259,7 @@ namespace Lumen.Simulation
                 foodVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
+                valleyVersion=Valley.Key==0?0:ValleyLayout.Version,valleyKey=Valley.Key,valleyAttempt=Valley.Attempt,
                 seedHex = Seed.ToString("X16"),
                 rngStateHex = rng.State.ToString("X16"),
                 tick = Tick,
@@ -295,10 +297,11 @@ namespace Lumen.Simulation
                    b.hutState!=0 || b.hutWork!=0))))
                 throw new ArgumentException("Unexpected river households");
 
+            if(dto.valleyVersion!=(dto.valleyKey==0?0:ValleyLayout.Version)) throw new ArgumentException("Unknown valley version");
             ulong seed = ParseHex(dto.seedHex);
             ulong rngState = ParseHex(dto.rngStateHex);
             var sim = new ZoneSimulation(rules, (DifficultyLevel)dto.difficulty, (AiPersonality)dto.enemyPersonality, seed,
-                players, enemies);
+                players, enemies,dto.valleyKey,dto.valleyAttempt);
 
             sim.rng = new DeterministicRng(rngState);
             sim.Tick = dto.tick;
@@ -435,11 +438,11 @@ namespace Lumen.Simulation
                 sim.ValidateConstruction(dto.constructionVersion);
                 sim.RestoreFood(dto.foodVersion);
                 foreach(var c in sim.civilians)
-                    if(!RiverMap.Path(c.Cell) || !RiverMap.Path(c.From) || !RiverMap.Path(c.Target) ||
+                    if(!sim.Valley.Path(c.Cell) || !sim.Valley.Path(c.From) || !sim.Valley.Path(c.Target) ||
                         (uint)c.TravelLeft>TravelTicks(c.From,c.Cell,sim.Rules.workerStepTicks))
                         throw new ArgumentException("Invalid river worker path");
                 foreach(var u in sim.fighters)
-                    if(!RiverMap.Path(u.Cell) || !RiverMap.Path(u.From) || !RiverMap.Path(u.TargetCell) || !RiverMap.Path(u.AnchorCell))
+                    if(!sim.Valley.Path(u.Cell) || !sim.Valley.Path(u.From) || !sim.Valley.Path(u.TargetCell) || !sim.Valley.Path(u.AnchorCell))
                         throw new ArgumentException("Invalid river unit path");
                 foreach(var b in sim.buildings)
                     if(!sim.IsLandPlot(b.Cell) || sim.SectorAt(b.Cell)!=b.SectorId) throw new ArgumentException("Invalid river building");

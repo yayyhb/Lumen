@@ -33,7 +33,11 @@ namespace Lumen.Simulation
         // Bounded A* workspace per zone. Prices are read afresh at each decision.
         internal sealed class Navigation
         {
-            readonly int[] cost=new int[Cells],score=new int[Cells],first=new int[Cells],open=new int[Cells];
+            readonly int[] cost,score,first,open;
+            public Navigation(int cells)
+            {
+                cost=new int[cells]; score=new int[cells]; first=new int[cells]; open=new int[cells];
+            }
             static int Estimate(int a,int b)
             {
                 int dx=Math.Abs(CellX(a)-CellX(b)),dz=Math.Abs(CellZ(a)-CellZ(b));
@@ -42,9 +46,10 @@ namespace Lumen.Simulation
 
             public int Next(ZoneSimulation zone,FactionId owner,int start,int target,bool local)
             {
-                if(!Path(start) || !Path(target)) throw new ArgumentException("Off river path");
+                var map=zone.Valley;
+                if(!map.Path(start) || !map.Path(target)) throw new ArgumentException("Off river path");
                 if(start==target) return target;
-                Array.Clear(cost,0,Cells);
+                Array.Clear(cost,0,cost.Length);
                 cost[start]=1;
                 open[0]=start;
                 int count=1;
@@ -61,14 +66,14 @@ namespace Lumen.Simulation
                     for(int dz=-1;dz<=1;dz++)
                     for(int dx=-1;dx<=1;dx++)
                     {
-                        if((dx==0 && dz==0) || (uint)(x+dx)>=Width || (uint)(z+dz)>=Rows) continue;
+                        if((dx==0 && dz==0) || (uint)(x+dx)>=Width || (uint)(z+dz)>=map.Rows) continue;
                         int next=Id(x+dx,z+dz);
-                        if(!Path(next)) continue;
+                        if(!map.Path(next)) continue;
                         if(local && zone.Sectors[zone.SectorAt(next)].Owner!=owner) continue;
                         bool diagonal=dx!=0 && dz!=0;
                         if(diagonal)
                         {
-                            if(OnRiver(z) || OnRiver(z+dz)) continue;
+                            if(map.OnRiver(z) || map.OnRiver(z+dz)) continue;
                             int flank=x%2==1?Id(x,z+dz):Id(x+dx,z);
                             if(local && zone.Sectors[zone.SectorAt(flank)].Owner!=owner) continue;
                             if(zone.VisibilityAt(owner,flank)!=VisibilityState.Visible || !zone.IsPlotFree(flank)) continue;
@@ -104,19 +109,19 @@ namespace Lumen.Simulation
         public int RiverStep(FactionId owner,int cell,int target,bool local=false)
         {
             if(Trails==null) throw new InvalidOperationException("No river map");
-            if(navigation==null) navigation=new RiverMap.Navigation();
+            if(navigation==null) navigation=new RiverMap.Navigation(MapCells);
             return navigation.Next(this,owner,cell,target,local);
         }
         public static int TravelTicks(int from,int to,int ticks)=>
             CellX(from)!=CellX(to) && CellZ(from)!=CellZ(to)?(ticks*141+50)/100:ticks;
-        public int MapHeight=>Rules.RiverCrossing?RiverMap.Rows:Height;
+        public int MapHeight=>Rules.RiverCrossing?Valley.Rows:Height;
         public Footpaths Trails {get;}
         public int MapCells=>Width*MapHeight;
-        public int Lane(int cell)=>NearestLane(cell,MapHeight);
+        public int Lane(int cell)=>NearestLane(cell,MapHeight,Valley);
         public bool IsLandPlot(int cell)=>(uint)cell<MapCells && CellX(cell)%2==1 && CellZ(cell)%2==1 &&
-            (!Rules.RiverCrossing || !RiverMap.OnRiver(CellZ(cell)));
+            (!Rules.RiverCrossing || !Valley.OnRiver(CellZ(cell)));
 
-        void SetupRiver()
+        void SetupClassicRiver()
         {
             for(int col=0;col<3;col++)
             for(int row=0;row<4;row++)
@@ -141,8 +146,14 @@ namespace Lumen.Simulation
                 rocks.Add(Id(x+6,7));
                 rocks.Add(Id(Width-1-x-6,25));
             }
-            var own=CreateBuilding(BuildingKind.Store,FactionId.Player,Id(3,3));
-            var rival=CreateBuilding(BuildingKind.Store,FactionId.Enemy,Id(21,29));
+        }
+
+        void SetupRiver()
+        {
+            if(Valley.Key==0) SetupClassicRiver();
+            else GenerateValley();
+            var own=CreateBuilding(BuildingKind.Store,FactionId.Player,Valley.Key==0?Id(3,3):foundingPlots[0]);
+            var rival=CreateBuilding(BuildingKind.Store,FactionId.Enemy,Valley.Key==0?Id(21,29):foundingPlots[3]);
             for(int i=0;i<Rules.initialPeople;i++)
             {
                 SpawnCivilian(own.Owner,DoorOf(own.Cell));

@@ -35,7 +35,7 @@ namespace Lumen
         // never moves the actual deposit or decides whether a job succeeds.
         void Swim(Transform body,int cell,int index,float seconds)
         {
-            int side=RiverMap.BankDirection(cell);
+            int side=run.Zone.BankDirection(cell);
             float a=seconds*1.35f-index*.23f;
             float x=Mathf.Sin(a),z=Mathf.Cos(a);
             float beat=seconds*12.3f+index*1.7f;

@@ -209,11 +209,49 @@ static class PC6Routes
             f.Stock[2]==4 && f.Free(2)==3 && f.Food(FoodKind.Fish)==2,"PC14 training spends free meat");
     }
 
+    static void ValleyFishing(ZoneRules rules)
+    {
+        var sides=new[]{FactionId.Player,FactionId.Enemy};
+        for(int key=1;key<=5;key++)
+        {
+            var zone=new ZoneSimulation(rules,0,0,valleyKey:key);
+            var state=zone.ExportSnapshot();
+            // Exhaust berries in the fixture so assigned carriers must seek fish after expansion.
+            foreach(var d in state.deposits)
+                if(d.resourceIndex==2 && zone.FoodAt(d.cell)==FoodKind.Berries) d.remaining=0;
+            foreach(var c in state.civilians) c.preferredResource=2;
+            zone=ZoneSimulation.RestoreFromSnapshot(rules,state);
+            foreach(var owner in sides)
+            {
+                int home=zone.Buildings.First(b=>b.Owner==owner).SectorId;
+                var fish=zone.Deposits.First(d=>d.ResourceIndex==2 && zone.FoodAt(d.Cell)==FoodKind.Fish &&
+                    zone.AreSectorsAdjacent(home,d.SectorId));
+                int plot=Enumerable.Range(0,zone.MapCells).Where(cell=>zone.SectorAt(cell)==fish.SectorId &&
+                    zone.ValidateBuild(owner,BuildingKind.CivilOutpost,cell)==ZoneResult.Ok)
+                    .OrderBy(cell=>ZoneSimulation.Manhattan(cell,fish.Cell)).First();
+                if(zone.Execute(new ZoneCommand{Actor=owner,Kind=ZoneCommandKind.Build,
+                    BuildingKind=BuildingKind.CivilOutpost,Cell=plot})!=ZoneResult.Ok) throw new InvalidOperationException("outpost");
+            }
+            bool restored=false;
+            for(int t=0;t<1500 && sides.Any(s=>zone.Faction(s).Food(FoodKind.Fish)==0);t++)
+            {
+                zone.Advance();
+                if(!restored && zone.Civilians.Any(c=>c.FoodCargo==FoodKind.Fish && c.Cargo(2)==1))
+                {
+                    zone=ZoneSimulation.RestoreFromSnapshot(rules,zone.ExportSnapshot());
+                    restored=true;
+                }
+            }
+            Check(restored && sides.All(s=>zone.Faction(s).Food(FoodKind.Fish)>0),"PC16 outposts, fish delivery both sides "+key);
+        }
+    }
+
     static void Main()
     {
         var rules=JsonSerializer.Deserialize<ZoneRules>(
             File.ReadAllText("Assets/Lumen/Resources/StoneAgeM2.json"),new JsonSerializerOptions{IncludeFields=true});
         rules.RiverCrossing=true;
+        ValleyFishing(rules);
         FoodOrders(rules);
         VillageDay(rules);
         Encounters(rules);
@@ -281,5 +319,26 @@ static class PC6Routes
             if(battle.Peaceful) victory=true;
         }
         Check(victory,"south bank victory reachable");
+        bool north=false,south=false;
+        foreach(AiPersonality profile in Enum.GetValues(typeof(AiPersonality)))
+        {
+            int key=123456+(int)profile;
+            var battle=new FrontRun(rules,0,profile,valleyKey:key);
+            var controller=new ZoneAiController(own,profile);
+            for(int t=0;t<5000 && !battle.Ended && !battle.Peaceful;t++)
+            {
+                var sim=battle.Zone;
+                controller.Step(sim);
+                battle.Step();
+                foreach(var unit in sim.Fighters)
+                {
+                    int z=ZoneSimulation.CellZ(unit.Cell)-sim.Valley.Middle;
+                    north|=unit.Owner==own && z>1;
+                    south|=unit.Owner==FactionId.Enemy && z< -1;
+                }
+            }
+            Console.WriteLine("PC16 simulated "+profile+" map "+key+" tick "+battle.Zone.Tick+" / "+battle.Zone.Outcome);
+        }
+        Check(north && south,"PC16 crossings in both directions across generated battles");
     }
 }

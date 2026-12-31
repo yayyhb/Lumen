@@ -30,7 +30,7 @@ namespace Lumen
                 case CivilianJob.BuildSite: return Zone.BuilderPresent(Zone.BuildingById(c.TargetBuildingId))?
                     T("Baut ","Building ")+L.buildings[(int)Zone.BuildingById(c.TargetBuildingId).Kind]+" "+c.TargetBuildingId:T("Zur Baustelle","Going to the site");
                 case CivilianJob.Out: return c.Item==2 && Zone.Trails!=null?
-                    T("Unterwegs","Heading out")+" · "+FoodLabel(RiverMap.FoodAt(c.TargetDepositCell)):
+                    T("Unterwegs","Heading out")+" · "+FoodLabel(Zone.FoodAt(c.TargetDepositCell)):
                     T("Zum Vorkommen","Heading to source");
                 case CivilianJob.Gather: return c.Item==0?T("Fällt Holz","Cutting timber"):
                     c.Item==1?T("Bricht Stein","Quarrying stone"):c.Item==2 && Zone.Trails!=null?FoodAction(c.TargetDepositCell):T("Sammelt Nahrung","Gathering food");

@@ -13,7 +13,7 @@ namespace Lumen
             float distance=float.MaxValue;
             foreach(var d in Zone.Deposits)
             {
-                if(d.ResourceIndex!=2 || RiverMap.FoodAt(d.Cell)!=kind) continue;
+                if(d.ResourceIndex!=2 || Zone.FoodAt(d.Cell)!=kind) continue;
                 var sight=Zone.VisibilityAt(Own,d.Cell);
                 if(sight==VisibilityState.Unexplored) continue;
                 // Explored terrain remembers the place, never its current supply or owner.

@@ -27,7 +27,7 @@ namespace Lumen
 
         string FoodName(int cell)
         {
-            switch(RiverMap.FoodAt(cell))
+            switch(Zone.FoodAt(cell))
             {
                 case FoodKind.Fish: return T("Fischgrund","Fishing spot");
                 case FoodKind.Meat: return T("Wildwechsel","Deer trail");
@@ -37,7 +37,7 @@ namespace Lumen
 
         string FoodAction(int cell)
         {
-            switch(RiverMap.FoodAt(cell))
+            switch(Zone.FoodAt(cell))
             {
                 case FoodKind.Fish: return T("Fischen","Fishing");
                 case FoodKind.Meat: return T("Jagen","Hunting");
@@ -49,7 +49,7 @@ namespace Lumen
         {
             if(World.GatherItem==0) return T("Steinaxt","Stone axe");
             if(World.GatherItem==1) return T("Steinpickel","Stone pick");
-            switch(RiverMap.FoodAt(World.Gathering))
+            switch(Zone.FoodAt(World.Gathering))
             {
                 case FoodKind.Fish: return T("Fischspeer","Fishing spear");
                 case FoodKind.Meat: return T("Jagdbogen","Hunting bow");
@@ -72,7 +72,7 @@ namespace Lumen
                     if(d.ResourceIndex==2)
                     {
                         if(!English) return label+"E   "+FoodAction(d.Cell);
-                        var source=RiverMap.FoodAt(d.Cell);
+                        var source=Zone.FoodAt(d.Cell);
                         return label+"E   "+(source==FoodKind.Fish?"Fish":source==FoodKind.Meat?"Hunt":"Pick berries");
                     }
                     return label+(d.ResourceIndex==0?T("E   Holz schlagen","E   Chop wood"):

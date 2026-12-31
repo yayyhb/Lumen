@@ -41,13 +41,13 @@ namespace Lumen.Simulation
         public int IncomingFood(FoodKind kind)
         {
             if(Zone.Trails==null) return 0;
-            int count=Load==2 && FoodCargo==kind || GatherItem==2 && RiverMap.FoodAt(Gathering)==kind?1:0;
+            int count=Load==2 && FoodCargo==kind || GatherItem==2 && Zone.FoodAt(Gathering)==kind?1:0;
             foreach(var c in Zone.Civilians)
             {
                 if(c.Owner!=Player || c.Item!=2) continue;
                 if(c.Task==CivilianJob.Deliver && c.FoodCargo==kind) count++;
                 if((c.Task==CivilianJob.Out || c.Task==CivilianJob.Gather) &&
-                    RiverMap.FoodAt(c.TargetDepositCell)==kind) count++;
+                    Zone.FoodAt(c.TargetDepositCell)==kind) count++;
             }
             return count;
         }
@@ -59,7 +59,7 @@ namespace Lumen.Simulation
         {
             ResourceTransfer.PickUp(Faction(worker.Owner),worker,deposit);
             if(Trails==null || deposit.ResourceIndex!=2) return;
-            worker.FoodCargo=RiverMap.FoodAt(deposit.Cell);
+            worker.FoodCargo=FoodAt(deposit.Cell);
             deposit.LastHarvest=tick;
         }
 

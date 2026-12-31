@@ -1,4 +1,5 @@
 using UnityEngine;
+using Lumen.Simulation;
 using Model=Lumen.Space.OrbitMesh;
 using static Lumen.FrontArt;
 using static Lumen.ValleyView;
@@ -13,7 +14,7 @@ namespace Lumen
         const int Water=0x04000000, Sky=0x05000000, Ridge=0x06000000, Beach=0x07000000;
 
         // Continuous silhouettes in three depth bands leave open sight lines over the river.
-        static void Mountains(Model m)
+        static void Mountains(Model m,ValleyLayout map)
         {
             for(int layer=0;layer<3;layer++)
             {
@@ -26,7 +27,7 @@ namespace Lumen
                     float radius=61+layer*18+6*fold+level*5;
                     float peak=(9+layer*10)*(1+.57f*fold)+3*Mathf.Cos(4*a);
                     float height=level==0?-5:level==1?peak*.55f:level==2?peak*(.82f+.096f*Mathf.Sin(31*t)):peak;
-                    return P(radius*Mathf.Cos(a),height,River+radius*1.14f*Mathf.Sin(a));
+                    return P(radius*Mathf.Cos(a),height,River+radius*(map.Key==0?1.14f:7f)*Mathf.Sin(a));
                 }
                 for(int k=0;k<count;k++)
                 for(int level=0;level<3;level++)
@@ -41,19 +42,20 @@ namespace Lumen
             }
         }
 
-        static void Forest(Model m)
+        static void Forest(Model m,ValleyLayout map)
         {
-            var rng=new System.Random(445);
+            var rng=new System.Random(445+map.Key);
             float R(float min,float max)=>min+(float)rng.NextDouble()*(max-min);
-            for(int n=0;n<95;n++)
+            for(int n=0;n<(map.Key==0?95:340);n++)
             {
                 float a=n*2.4f;
                 float px=R(42,59)*Mathf.Cos(a),pz=River+R(54,69)*Mathf.Sin(a);
+                if(map.Key!=0) { px=(n%2==0?1:-1)*R(45,58); pz=River+R(-370,370); }
                 for(int k=0;k<8;k++)
                 {
                     float x=px+R(-6,6),z=pz+R(-6,6);
                     if(Mathf.Abs(x)<38.65f && Mathf.Abs(z-River)<50.6f || Mathf.Abs(z-River)<5.5f) continue;
-                    float y=Height(x,z),h=R(4,11);
+                    float y=Height(x,z,map),h=R(4,11);
                     if(k%3==0) RiverFlora.Tree(m,P(x,y,z),h,n*8+k,false,true);
                     else Pine(m,x,z,h,y);
                 }
@@ -61,40 +63,41 @@ namespace Lumen
         }
 
         // Flat building pads alternate with gentle slopes. Match the two triangles of each tile.
-        static float Node(float x,float z)
+        static float Node(float x,float z,ValleyLayout map)
         {
             float Plateau(float v)=>Mathf.Abs(v%3)==1.5f?Mathf.Floor(v/6)*6+3:v;
             x=Plateau(x);
             z=Plateau(z+21)-21;
             float valley=Mathf.Clamp01((Mathf.Abs(z-River)-8)/22);
+            z+=map.Key%997;
             return valley*(1.15f+.77f*Mathf.Sin(x*.116f+z*.068f)+.60f*Mathf.Cos(z*.176f-x*.094f));
         }
 
-        public static float Height(float x,float z)
+        public static float Height(float x,float z,ValleyLayout map)
         {
             float a=Mathf.Floor(x/1.5f)*1.5f,b=Mathf.Floor(z/1.5f)*1.5f;
             float u=(x-a)/1.5f,v=(z-b)/1.5f;
-            return (1-Mathf.Max(u,v))*Node(a,b)+Mathf.Min(u,v)*Node(a+1.5f,b+1.5f)+
-                Mathf.Abs(u-v)*(u>v?Node(a+1.5f,b):Node(a,b+1.5f));
+            return (1-Mathf.Max(u,v))*Node(a,b,map)+Mathf.Min(u,v)*Node(a+1.5f,b+1.5f,map)+
+                Mathf.Abs(u-v)*(u>v?Node(a+1.5f,b,map):Node(a,b+1.5f,map));
         }
 
-        public static Vector3 OnGround(Vector3 p)=>P(p.x,Height(p.x,p.z),p.z);
+        public static Vector3 OnGround(Vector3 p,ValleyLayout map)=>P(p.x,Height(p.x,p.z,map),p.z);
 
-        public static Model Create()
+        public static Model Create(ValleyLayout map)
         {
             var m=new Model();
-            var rng=new System.Random(614);
+            var rng=new System.Random(614+map.Key);
             float R(float min,float max)=>min+(float)rng.NextDouble()*(max-min);
             m.Globe(0,0,0,194,new[]{Sky,Sky,Sky,Sky,Sky,Sky,Sky,Sky},48);
-            Mountains(m);
-            Forest(m);
+            Mountains(m,map);
+            Forest(m,map);
             for(int side=-1;side<=1;side+=2)
             {
                 float bank=River+side*4.5f;
                 // Leave a clear sight line over the three fishing spots on each bank.
                 float FishGap(float x)=>Mathf.Abs(x-side*9-24*Mathf.Round((x-side*9)/24));
-                Vector3 Ground(float x,float z)=>P(x,Node(x,z)-.02f,z);
-                for(int row=0;row<50;row++)
+                Vector3 Ground(float x,float z)=>P(x,Node(x,z,map)-.02f,z);
+                for(int row=0;row<(map.Key==0?50:244);row++)
                 for(float x=-69;x<69;x+=1.5f)
                 {
                     float z=bank+1.5f*(side<0?-row-1:row);
@@ -107,7 +110,7 @@ namespace Lumen
                     Vector3 Edge(int index)
                     {
                         float x=index*.5f;
-                        float width=.7f+.27f*Mathf.Sin(x*.83f)+.21f*Mathf.Cos(x*2.64f);
+                        float width=.7f+.27f*Mathf.Sin(x*.83f+map.Key%79)+.21f*Mathf.Cos(x*2.64f);
                         return P(x,-.64f,bank-side*width);
                     }
                     m.Face(P(k*.5f,-.021f,bank),P((k+1)*.5f,-.021f,bank),Edge(k+1),Edge(k),Beach|0xB49E73);
@@ -145,7 +148,7 @@ namespace Lumen
             m.Face(P(-80,-.445f,River-5),P(-80,-.445f,River+5),P(80,-.445f,River+5),
                 P(80,-.445f,River-5),Water|0x348C9D);
             int[] paints={0xC15336,0xD49328,0x207A83};
-            for(int i=0;i<3;i++) Crossing(m,24*(i-1),i,paints[i]);
+            for(int i=0;i<3;i++) Crossing(m,3*(map.Crossing(i)-12),i,paints[i]);
             return m;
         }
 

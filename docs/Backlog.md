@@ -139,12 +139,12 @@
 
 ### Anschließende Etappen
 
-**PC-15 im ersten Solo-Flusstal zur Abnahme. Ab PC-16 Entwurf.** [Entscheidungen, offene Detailfragen und Prüfplan](decisions/027-Welt-und-Epochen.md). Jeder Schritt braucht eine eigene Freigabe. Die Abnahmespalte beschreibt künftige Prüfungen.
+**PC-15 abgenommen. PC-16 im ersten Solo-Flusstal zur Abnahme. Ab PC-17 Entwurf.** [Entscheidungen, offene Detailfragen und Prüfplan](decisions/027-Welt-und-Epochen.md). Jeder Schritt braucht eine eigene Freigabe. Die Abnahmespalte beschreibt künftige Prüfungen.
 
 | Etappe | Was du spielen kannst | Woran wir die Etappe abnehmen |
 |---|---|---|
 | PC-15 · [Wald, Ufer und Dorf](test-reports/PC-15.md) | Vom Dorf durch einen begehbaren Wald zum Fischgrund. Stilisierte 3D-Umgebung mit feinen Materialien, Fassaden, Licht, Gesichtern, Kleidung und sichtbaren Handgriffen. Gebäude bleiben geschlossen. | Wege, Arbeitsplätze und Übergaben von außen testen. Werkzeuge und Ladung aus Augenhöhe erkennen. Dieselbe Strecke bei niedriger und hoher Detailstufe (F8) messen. |
-| PC-16 · Neue Flusstäler | Rund 600 Meter von Rand zu Rand in etwa zwei Minuten auf direktem Weg. Gelände, Übergänge, Ressourcen und Startorte variieren. Den Kartenwert teilen. | Dieselbe Welt aus demselben Kartenwert und passender Version nachbilden. Gelände nach Niederlage und Tod ohne Erben erhalten. Fischfang, Expansion und Rückwege für beide Seiten prüfen. |
+| PC-16 · [Neue Flusstäler](test-reports/PC-16.md) | Rund 600 Meter von Rand zu Rand in etwa zwei Minuten auf direktem Weg. Gelände, Übergänge, Ressourcen und Startorte variieren. Den Kartenwert teilen. | Dieselbe Welt aus demselben Kartenwert und passender Version nachbilden. Gelände nach Niederlage und Tod ohne Erben erhalten, beide Dörfer und Vorkommen neu verteilen. Fischfang, Expansion und Rückwege für beide Seiten prüfen. |
 | PC-17 · Grenzen und Pioniere | Das Hauptlager beansprucht das Startgebiet. Pioniere und Militärtürme erweitern das Land. Zivilposten unterstützen die Pioniere. | Zivilposten allein verändert keine Grenze. Wappen, Hervorhebung, Anschluss und Hindernisse prüfen. Bauvorschau, Abbau und KI stimmen überein. |
 | PC-18 · Gebäude einnehmen | Anführer und Soldaten nehmen Gebäude einzeln ein. Dauer je Gebäudetyp, bei Gegenwehr ruht der Fortschritt. Nur Gebäude und Grundfläche wechseln den Besitzer. | Nach militärischem Sieg über den letzten Gegner zwei übrige Hütten einzeln übernehmen. Erst die zweite löst den Zonensieg aus. Nachbarland, Flucht, Lieferungen und Laden zwischen beiden Einnahmen prüfen. |
 | PC-19 · Hochland und Rückweg | Über einen Regionsausgang ins Hochland reisen. Andere Hänge, Vegetation, Bauformen und Engpässe erkunden. Zum ersten Dorf zurückkehren. | Beim Rückbesuch sind Wege, Gebäude, Familie und Grenzen wiedererkennbar. Ein laufender Export erreicht sein Ziel genau einmal. Speichern während des Übergangs prüfen. |

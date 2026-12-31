@@ -26,6 +26,14 @@ namespace Lumen.Campaign
         {
             var state=Export();
             var s=state.entry;
+            var layout=World.Zone.Valley;
+            if(layout.Key!=0)
+            {
+                var fresh=new FrontRun(World.Zone.Rules,difficulty,personality,World.Zone.Seed,
+                    layout.Key,checked(layout.Attempt+1)).Snapshot();
+                fresh.people=s.people;
+                state.entry=s=fresh;
+            }
             s.people.home=culture;
             s.people.attempt=checked(World.People.attempt+1);
             s.defeats=World.Defeats;

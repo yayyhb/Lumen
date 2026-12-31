@@ -32,13 +32,13 @@ namespace Lumen
         readonly Mesh leg,ring;
         public Vector3 Point(int cell)
         {
-            var p=P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7)*3);
-            return run.Zone.Trails==null?p:RiverLandscape.OnGround(p);
+            var p=P((ZoneSimulation.CellX(cell)-12)*3,0,(ZoneSimulation.CellZ(cell)-7-run.Zone.Valley.Offset)*3);
+            return run.Zone.Trails==null?p:RiverLandscape.OnGround(p,run.Zone.Valley);
         }
         public static Vector3 Feet(FrontRun world)
         {
-            var p=P(world.X*.01f-36,0,world.Z*.01f-21);
-            return world.Zone.Trails==null?p:RiverLandscape.OnGround(p);
+            var p=P(world.X*.01f-36,0,world.Z*.01f-21-world.Zone.Valley.Offset*3);
+            return world.Zone.Trails==null?p:RiverLandscape.OnGround(p,world.Zone.Valley);
         }
         public static Vector3 Offset(int id) => P(((id*7)%5-2)*.195f,0,((id*11)%7-3)*.108f);
 
@@ -82,11 +82,12 @@ namespace Lumen
             flags=new Transform[world.Zone.Sectors.Count];
             if(world.Zone.Rules.RiverCrossing)
             {
-                wear=new Texture2D(Footpaths.Width,Footpaths.Height,TextureFormat.R8,false,true)
+                wear=new Texture2D(Footpaths.Width,run.Zone.Trails.PixelHeight,TextureFormat.R8,false,true)
                     {wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
                 riverMaterial=new Material(Resources.Load<Shader>("RiverPaths"));
                 riverMaterial.SetTexture("_Wear",wear);
-                Shape("Three crossings",Make(RiverLandscape.Create()),Vector3.zero)
+                riverMaterial.SetVector("_Valley",new Vector4(22.5f+3*run.Zone.Valley.Offset,3*run.Zone.MapHeight,0,0));
+                Shape("Three crossings",Make(RiverLandscape.Create(run.Zone.Valley)),Vector3.zero)
                     .GetComponent<MeshRenderer>().sharedMaterial=riverMaterial;
                 CreateMeadows();
             }
@@ -192,7 +193,7 @@ namespace Lumen
             if(!shown) return;
             Vector3 a=Point(from),end=Point(cell);
             b.main.position=Vector3.Lerp(a,end,t)+Offset(id);
-            if(run.Zone.Trails!=null) b.main.position=RiverLandscape.OnGround(b.main.position);
+            if(run.Zone.Trails!=null) b.main.position=RiverLandscape.OnGround(b.main.position,run.Zone.Valley);
             if(cell!=from) b.main.rotation=Quaternion.LookRotation(P(end.x-a.x,0,end.z-a.z));
             float swing=cell==from?0:Mathf.Sin(t*2*Mathf.PI)*28;
             b.left.localRotation=Quaternion.Euler(swing,0,0);
@@ -354,7 +355,7 @@ namespace Lumen
             }
             bool working=s.Trails!=null && run.GatherItem>=0 && !run.Ended;
             if(!working || preview) HideHarvest();
-            int hand=working && run.GatherItem==2?9+(int)RiverMap.FoodAt(run.Gathering):
+            int hand=working && run.GatherItem==2?9+(int)run.Zone.FoodAt(run.Gathering):
                 working?7+run.GatherItem:run.HelpingSite>0?6:run.Load<0 && !run.Peaceful?3:run.Load;
             held.gameObject.SetActive(!preview && hand>=0);
             if(hand>=0)

@@ -201,20 +201,20 @@ namespace Lumen
         }
 
         public const int Columns=5, Rows=6;
-        public static Model Meadow(int column,int row)
+        public static Model Meadow(int column,int row,Lumen.Simulation.ValleyLayout map)
         {
             var m=new Model();
             var rng=new System.Random(2471+column+row*Columns);
             float R(float a,float b)=>Range(rng,a,b);
-            float originX=column*15-37.5f,originZ=row*16.5f-22.5f;
-            for(int n=0;n<1170;n++)
+            float originX=column*15-37.5f,originZ=row*16.5f-22.5f-map.Offset*3;
+            for(int n=0;n<(map.Key==0 || Mathf.Abs(originZ-27)<90?1170:230);n++)
             {
                 float x=originX+R(0,15),z=originZ+R(0,16.5f);
                 if(Mathf.Abs(z-27)<4.88f) continue;
                 float field=Mathf.PerlinNoise(x*.23f+28,z*.23f+18);
                 if(R(0,.76f)>field+.08f) continue;
                 float h=R(.089f,.37f)*(.55f+field);
-                var foot=P(x,RiverLandscape.Height(x,z)-.042f,z);
+                var foot=P(x,RiverLandscape.Height(x,z,map)-.042f,z);
                 int blades=rng.Next(3,6);
                 for(int j=0;j<blades;j++)
                 {

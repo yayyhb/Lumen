@@ -230,6 +230,8 @@ namespace Lumen.Campaign
             var config=Rules(Region);
             World=new FrontRun(config,s.active);
             var start=new FrontRun(config,s.entry);
+            if(start.Zone.Valley.Key!=World.Zone.Valley.Key || start.Zone.Valley.Attempt!=World.Zone.Valley.Attempt)
+                throw new ArgumentException("Valley checkpoint mismatch");
             s.family.Validate(World,Road.Clock);
             s.entryFamily.Validate(start,Road.Clock);
             family=s.family.Copy();

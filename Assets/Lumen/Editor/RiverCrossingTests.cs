@@ -20,10 +20,10 @@ namespace Lumen.Editor
             if(!ok) throw new InvalidOperationException("PC6 FAIL "+reason);
         }
 
-        static Dynasty Start(ulong seed=42)
+        static Dynasty Start(ulong seed=42,int key=0)
         {
             var rules=ValleyFront.CrossingRules();
-            var run=new FrontRun(rules,0,0,seed);
+            var run=new FrontRun(rules,0,0,seed,key);
             run.CreatePeople(new PeopleState{profileName="Test",leaderName="Ari",look=new LeaderLook(),
                 home=RiverScenario.Pfyn,rival=RiverScenario.Cortaillod});
             return new Dynasty(ValleyFront.ReadCatalog(),rules,run);
@@ -269,6 +269,7 @@ namespace Lumen.Editor
         [MenuItem("LUMEN/Test PC-14 Food")]
         public static void CheckAll()
         {
+            CheckValleys();
             var game=Start();
             var run=game.World;
             var sim=run.Zone;
@@ -362,15 +363,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-15 Windows x64")]
+        [MenuItem("LUMEN/Build PC-16 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC15/LUMEN.exe";
+            const string path="Builds/Windows-PC16/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC15 PASS Windows x64");
+            Debug.Log("PC16 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -421,6 +422,7 @@ namespace Lumen.Editor
                 p.SendMessage("OnApplicationPause",false);
                 p.SendMessage("OnApplicationFocus",true);
                 p.SendMessage("StartCreator");
+                p.SendMessage("UseClassicValley");
                 p.SendMessage("LaunchPeople");
                 Check(p.World.Zone.MapHeight==33 && !p.PanelOpen && Camera.allCamerasCount==1,"scene");
                 var camera=Camera.main;
@@ -511,6 +513,18 @@ namespace Lumen.Editor
                 PreviewConstruction(p,camera,BuildingKind.MilitaryOutpost,"military");
                 PreviewHarvest(p,camera);
                 PreviewFood(p,camera);
+                p.SendMessage("SwitchSlot",2);
+                p.SendMessage("StartCreator");
+                p.SendMessage("LaunchPeople");
+                Check(p.World.Zone.MapHeight==201 && p.World.Zone.Valley.Key>0,"generated scene");
+                p.SendMessage("Sync");
+                RiverDynastyTests.Preview(camera,"PC16-village");
+                int key=p.World.Zone.Valley.Key;
+                p.SendMessage("SwitchSlot",1);
+                Check(p.World.Zone.MapHeight==33,"classic slot");
+                p.SendMessage("SwitchSlot",2);
+                Check(p.World.Zone.Valley.Key==key,"generated slot");
+                Debug.Log("PC16 PASS PlayMode generated valley and slot switching");
                 SessionState.SetBool(Key+"ok",true);
             }
             catch(Exception e) { Debug.LogException(e); }

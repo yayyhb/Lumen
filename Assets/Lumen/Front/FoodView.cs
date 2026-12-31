@@ -12,14 +12,14 @@ namespace Lumen
         {
             var p=Point(cell);
             p.y=-.443f;
-            return p+Vector3.forward*(5.95f*RiverMap.BankDirection(cell));
+            return p+Vector3.forward*(5.95f*run.Zone.BankDirection(cell));
         }
 
         // All moving parts are children of their visible source. The animal count is
         // a visual stock indicator, never a set of independently harvestable entities.
         void ShowFood(Transform source,ResourceDeposit d,int stage,float time)
         {
-            var type=RiverMap.FoodAt(d.Cell);
+            var type=run.Zone.FoodAt(d.Cell);
             if(type==FoodKind.Berries)
             {
                 Change(source,4800+stage,()=>FoodArt.Thicket(stage));
@@ -69,7 +69,7 @@ namespace Lumen
 
         void GatherFood(float fraction)
         {
-            var type=RiverMap.FoodAt(run.Gathering);
+            var type=run.Zone.FoodAt(run.Gathering);
             float t=HarvestFraction(run,fraction);
             float Reach(float from,float to)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(from,to,t));
             switch(type)

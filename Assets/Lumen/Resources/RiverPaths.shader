@@ -25,7 +25,8 @@ Shader "Lumen/RiverPaths"
             float _Preview;
             struct Input { float4 position:POSITION; float3 normal:NORMAL; float4 color:COLOR; };
             struct Output { float4 position:SV_POSITION; float3 world:TEXCOORD0; half3 color:COLOR; nointerpolation float tag:TEXCOORD1; };
-            float2 WearUV(float3 world) { return (world.xz+float2(37.5,22.5))/float2(75,99); }
+            float4 _Valley;
+            float2 WearUV(float3 world) { return (world.xz+float2(37.5,_Valley.x))/float2(75,_Valley.y); }
             // Vertex tags: 1 meadow, 2 soil, 3 foliage, 4 water, 5 sky, 6 ridge, 7 gravel.
             Output Vert(Input v)
             {

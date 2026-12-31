@@ -179,13 +179,13 @@ namespace Lumen
                 int column=Mathf.Clamp(World.X/2400,0,2);
                 string bridge=column==0?T("Westbrücke","West bridge"):
                     column==1?T("Mittelbrücke","Middle bridge"):T("Ostbrücke","East bridge");
-                var towards=view.Point(ZoneSimulation.Id(4+column*8,RiverMap.Middle))-FrontView.Feet(World);
+                var towards=view.Point(ZoneSimulation.Id(Zone.Valley.Crossing(column),Zone.Valley.Middle))-FrontView.Feet(World);
                 int bearing=Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(towards.x,towards.z)*Mathf.Rad2Deg,360)/45)%8;
-                string bank=RiverMap.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
-                    World.Z<4800?T("Südufer","South bank"):T("Nordufer","North bank");
+                string bank=Zone.Valley.OnRiver(ZoneSimulation.CellZ(World.Cell))?T("Am Fluss","River"):
+                    World.Z<Zone.Valley.Middle*300?T("Südufer","South bank"):T("Nordufer","North bank");
                 float center=W*.5f-85;
                 Box(center-171,22,342,56,Ink);
-                Text(center-168,26,336,22,bank,15,Mint);
+                Text(center-168,26,336,22,bank+(Zone.Valley.Key==0?"":"  ·  #"+Zone.Valley.Key),15,Mint);
                 Text(center-168,48,336,24,bridge+"    /    "+compass[bearing]+"   "+Mathf.RoundToInt(towards.magnitude)+" m",16,Paper);
                 int wear=Zone.Trails.At(World.X,World.Z);
                 string path=wear==Footpaths.Road?T("Erdweg","Dirt road"):wear>=Footpaths.PathThreshold?
@@ -251,7 +251,7 @@ namespace Lumen
             Text(x,y+373,720,30,T("WASD   Gehen     ·     Maus   Blick     ·     Tab   Siedlung",
                 "WASD   Walk     ·     Mouse   Look     ·     Tab   Settlement"),17,Mint);
             if(!loadError && Button(x+16,y+434,688,(characterMode && Campaign==null?T("Figur gestalten","Create leader"):L.ui.startZone)+"     /     Enter",true)) Begin();
-            if(Button(x+16,y+510,500,T("Beenden","Exit"))) Application.Quit();
+            if(Button(x+16,y+510,campaignMode && !allianceMode?245:500,T("Beenden","Exit"))) Application.Quit();
             if(loadError) Text(x,y+434,720,42,T("Spielstand nicht lesbar. Dateien bleiben erhalten.","Cannot read save. Files preserved."),17,Amber);
         }
 
@@ -361,7 +361,7 @@ namespace Lumen
                     SaveGame();
                     if(!writeError) Open(Page.Start);
                 }
-                if(Button(x+16,y+510,500,T("Beenden","Exit"))) Application.Quit();
+                if(Button(x+16,y+510,campaignMode && !allianceMode?245:500,T("Beenden","Exit"))) Application.Quit();
             }
             else
             {
@@ -412,7 +412,14 @@ namespace Lumen
                         }
                     }
                 }
-                if(Button(x+16,y+510,500,T("Zurück ins Tal","Return to valley")+"     /     Tab")) Open(Page.Field);
+                if(Button(x+16,y+510,campaignMode && !allianceMode?245:500,T("Zurück ins Tal","Return to valley")+"     /     Tab")) Open(Page.Field);
+            }
+            if(campaignMode && !allianceMode && !loadError)
+            {
+                if(Button(x+268,y+510,39,"−")) selectedSlot=selectedSlot==1?99:selectedSlot-1;
+                if(Button(x+313,y+510,157,selectedSlot==currentSlot?
+                    T("Aktiv ","Active ")+currentSlot:T("Lade Platz ","Load slot ")+selectedSlot)) SwitchSlot(selectedSlot);
+                if(Button(x+476,y+510,40,"+")) selectedSlot=selectedSlot%99+1;
             }
             if(Button(x+528,y+510,176,"L    "+L.languageButton)) { English=!English; noticeUntil=0; }
         }

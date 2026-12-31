@@ -6,13 +6,22 @@ namespace Lumen.Simulation
     public sealed class Footpaths
     {
         public const int Samples=8,Width=ZoneSimulation.Width*Samples,Height=RiverMap.Rows*Samples;
-        const int Size=Width*Height;
+        readonly int Size;
+        readonly ValleyLayout map;
+        public int PixelHeight=>map.Rows*Samples;
+        public Footpaths(ValleyLayout valley=null)
+        {
+            map=valley??new ValleyLayout(0,0);
+            Size=Width*PixelHeight;
+            wear=new byte[Size]; known=new byte[Size]; recent=new byte[Size/8];
+            changed=new bool[map.Rows*ZoneSimulation.Width];
+        }
         public const int PathThreshold=54, Road=255;
-        readonly byte[] wear=new byte[Size],known=new byte[Size],recent=new byte[Size/8];
-        readonly bool[] changed=new bool[Size/(Samples*Samples)];
+        readonly byte[] wear,known,recent;
+        readonly bool[] changed;
         public int Revision {get; private set;}
         internal byte[] Visible=>known;
-        static int Index(int x,int z)=>Math.Min(Height-1,Math.Max(0,(2*z+300)/75))*Width+
+        int Index(int x,int z)=>Math.Min(PixelHeight-1,Math.Max(0,(2*z+300)/75))*Width+
             Math.Min(Width-1,Math.Max(0,(2*x+300)/75));
         public int At(int x,int z)=>known[Index(x,z)];
         internal int Traffic(int x,int z)=>wear[Index(x,z)];
@@ -44,11 +53,11 @@ namespace Lumen.Simulation
             for(int j=0;j<=12;j++)
             {
                 int x=300+2*(x0+dx*j/12),z=300+2*(z0+dz*j/12);
-                for(int v=Math.Max(0,z/75-3);v<=Math.Min(Height-1,z/75+3);v++)
+                for(int v=Math.Max(0,z/75-3);v<=Math.Min(PixelHeight-1,z/75+3);v++)
                 for(int u=Math.Max(0,x/75-3);u<=Math.Min(Width-1,x/75+3);u++)
                 {
                     int a=u*75+37-x,b=v*75+37-z;
-                    if(a*a+b*b>160*160 || RiverMap.OnRiver(v/Samples)) continue;
+                    if(a*a+b*b>160*160 || map.OnRiver(v/Samples)) continue;
                     int i=v*Width+u;
                     int cell=Cell(i);
                     if(zone.Sectors[zone.SectorAt(cell)].Owner!=FactionId.Player ||
@@ -69,10 +78,10 @@ namespace Lumen.Simulation
             {
                 // Half-centimetre coordinates relative to the southwest edge of the map.
                 int x=300+2*x0+dx*(2*j+1)/parts,z=300+2*z0+dz*(2*j+1)/parts;
-                for(int v=Math.Max(0,z/75-2);v<=Math.Min(Height-1,z/75+2);v++)
+                for(int v=Math.Max(0,z/75-2);v<=Math.Min(PixelHeight-1,z/75+2);v++)
                 for(int u=Math.Max(0,x/75-2);u<=Math.Min(Width-1,x/75+2);u++)
                 {
-                    if(RiverMap.OnRiver(v/Samples)) continue;
+                    if(map.OnRiver(v/Samples)) continue;
                     int a=u*75+37-x,b=v*75+37-z;
                     int weight=19600-a*a-b*b;
                     if(weight<=0) continue;
@@ -136,7 +145,7 @@ namespace Lumen.Simulation
                     if(known[i]==Road) known[i]=Road-1;
                 }
                 if((known[i]==Road && wear[i]!=Road) ||
-                   ((wear[i]!=0 || known[i]!=0) && RiverMap.OnRiver(i/Width/Samples)))
+                   ((wear[i]!=0 || known[i]!=0) && map.OnRiver(i/Width/Samples)))
                     throw new ArgumentException("Invalid road surface");
                 if(known[i]!=wear[i]) changed[Cell(i)]=true;
             }

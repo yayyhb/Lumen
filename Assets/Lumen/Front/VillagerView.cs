@@ -84,9 +84,9 @@ namespace Lumen
             var offset=ResidentOffset(c);
             if(c.Cell==c.Target && (c.Task==CivilianJob.SupplySite || c.Task==CivilianJob.BuildSite))
                 offset=Vector3.Lerp(offset,P(-.92f,0,1.22f),t);
-            if(RiverMap.OnRiver(ZoneSimulation.CellZ(c.Cell))) offset.x*=.8f;
+            if(run.Zone.Valley.OnRiver(ZoneSimulation.CellZ(c.Cell))) offset.x*=.8f;
             Vector3 from=Point(c.From),to=Point(c.Cell);
-            b.main.position=RiverLandscape.OnGround(Vector3.Lerp(from,to,t)+offset);
+            b.main.position=RiverLandscape.OnGround(Vector3.Lerp(from,to,t)+offset,run.Zone.Valley);
             bool walking=c.From!=c.Cell && t<1;
             var action=run.Zone.ActivityOf(c);
             bool sitting=action==VillageActivity.Resting;
