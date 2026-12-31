@@ -25,6 +25,15 @@ namespace Lumen
             yield return null;
             StartCreator();
             LaunchPeople();
+            var args=System.Environment.GetCommandLineArgs();
+            int material=System.Array.IndexOf(args,"-lumenWoodCheck")>=0?0:
+                System.Array.IndexOf(args,"-lumenStoneCheck")>=0?1:-1;
+            // Give the three adults a food priority through normal orders so the
+            // target is free for this input test. No inventory or position overrides.
+            if(material>=0)
+                foreach(var c in Zone.Civilians)
+                    if(c.Owner==Own) failed|=World.Command(new ZoneCommand{Actor=Own,Kind=ZoneCommandKind.AssignWorker,
+                        EntityId=c.Id,ResourceIndex=2})!=ZoneResult.Ok;
             foreach(var home in Zone.Buildings)
                 if(home.NextResidentTick>0)
                     Debug.Log("VILLAGE PLAYER first place "+home.Owner+" tick="+home.NextResidentTick);
@@ -46,7 +55,66 @@ namespace Lumen
             yield return null;
             SaveGame();
             failed|=page!=Page.Field || writeError;
-            var args=System.Environment.GetCommandLineArgs();
+            if(material>=0)
+            {
+                var until=Time.realtimeSinceStartupAsDouble+35;
+                bool InTime()=>!failed && Time.realtimeSinceStartupAsDouble<until;
+                int source=ZoneSimulation.Id(material==0?1:5,5);
+                int store=ZoneSimulation.Id(3,3);
+                void AimAtCell(int cell)
+                {
+                    var look=Quaternion.LookRotation(Point(cell)+Vector3.up-eye.transform.position).eulerAngles;
+                    heading=look.y;
+                    pitch=look.x;
+                }
+                heading=pitch=0;
+                Press(Key.W);
+                while(InTime() && World.Z<1460) yield return null;
+                Release();
+                yield return null;
+                if(material==0)
+                {
+                    Press(Key.A);
+                    while(InTime() && World.X>615) yield return null;
+                    Release();
+                    yield return null;
+                }
+                AimAtCell(source);
+                yield return null;
+                var node=Zone.DepositAt(source);
+                int stock=World.Camp.Stock[material],count=node.Remaining;
+                failed|=aim!=Aim.Deposit || target!=source || World.CheckCollect(source)!=ZoneResult.Ok;
+                Press(Key.E);
+                yield return null;
+                Release();
+                yield return null;
+                failed|=!WorkingMaterial || World.GatherItem!=material || node.ReservedByWorkerId!=World.LeaderId;
+                Press(Key.E);
+                yield return null;
+                Release();
+                yield return null;
+                failed|=WorkingMaterial || node.Remaining!=count || node.ReservedByWorkerId!=-1;
+                Press(Key.E);
+                yield return null;
+                Release();
+                while(InTime() && World.GatherLeft>0) yield return null;
+                failed|=World.Load!=material || node.Remaining!=count-1 || World.Camp.Stock[material]!=stock;
+                heading=pitch=0;
+                Press(Key.S);
+                while(InTime() && World.Z>955) yield return null;
+                Release();
+                yield return null;
+                AimAtCell(store);
+                yield return null;
+                failed|=aim!=Aim.Building || target!=store;
+                Press(Key.E);
+                yield return null;
+                Release();
+                yield return null;
+                failed|=World.Load!=-1 || World.Camp.Stock[material]!=stock+1 || World.Camp.Incoming[material]!=0;
+                Debug.Log("PC13 PLAYER "+(failed?"FAIL":"PASS")+" item="+material+" E / cancel / E / carry / E, stock="+
+                    stock+" to "+World.Camp.Stock[material]+" at "+World.X+","+World.Z);
+            }
             var kind=System.Array.IndexOf(args,"-lumenCivilCheck")>=0?BuildingKind.CivilOutpost:
                 System.Array.IndexOf(args,"-lumenMilitaryCheck")>=0?BuildingKind.MilitaryOutpost:
                 System.Array.IndexOf(args,"-lumenWorkshopCheck")>=0?BuildingKind.Workshop:

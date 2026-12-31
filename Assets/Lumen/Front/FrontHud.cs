@@ -74,6 +74,8 @@ namespace Lumen
                 return L.buildings[(int)preview]+"    /    "+(check==ZoneResult.Ok?
                     T("Linksklick zum Bauen","Left click to build"):L.errors[(int)check])+T("    ·    Rechts abbrechen","    ·    Right click to cancel");
             }
+            if(WorkingMaterial) return (World.GatherItem==0?T("Steinaxt","Stone axe"):T("Steinpickel","Stone pick"))+
+                T("    ·    E   Abbrechen","    ·    E   Cancel");
             if(World.GatherLeft>0) return T("Sammeln","Gathering")+"   "+(World.GatherLeft*rules.TickDuration).ToString("0.0")+" s    ·    E   "+L.ui.cancel;
             if(AimedSite() is BuildingEntity construction) return SitePrompt(construction);
             if(aim==Aim.Deposit)
@@ -82,6 +84,7 @@ namespace Lumen
                 if(Zone.Sectors[d.SectorId].PendingOutpost?.Owner==Own)
                     return L.resources[d.ResourceIndex]+T("   /   Verfügbar, sobald der Außenposten steht",
                         "   /   Available when the outpost is complete");
+                if(Zone.Trails!=null && (d.ResourceIndex==0 || d.ResourceIndex==1)) return HarvestHint(d);
                 string action=d.ReservedByWorkerId>=0?T("Reserviert","Reserved"):
                     (view.Point(target)-FrontView.Feet(World)).sqrMagnitude>3.8f*3.8f?
                     T("Näher herangehen","Move closer"):T("E   Sammeln","E   Gather");
@@ -207,7 +210,11 @@ namespace Lumen
             Box(W*.5f-1,H*.5f-9,2,18,Ink);
             Box(W*.5f-3,H*.5f-3,6,6,Paper,3);
             Box(W*.5f-440,H-110,880,86,Ink);
-            if(!roadMode && preview==BuildingKind.None && AimedSite() is BuildingEntity siteInfo) SiteProgress(siteInfo);
+            if(!roadMode && preview==BuildingKind.None)
+            {
+                if(WorkingMaterial) HarvestProgress();
+                else if(AimedSite() is BuildingEntity siteInfo) SiteProgress(siteInfo);
+            }
             Text(W*.5f-435,H-103,870,34,roadMode?RoadHint():Prompt(),18,Paper);
             Text(W*.5f-435,H-69,870,36,"Tab   "+L.ui.overview+"      B   "+L.ui.build+"      T   "+L.ui.research+
                 "      G   "+(World.Peaceful?L.ui.victory:L.ui.army+"  "+selected.Count+"/"+Zone.ActiveFighterCount(Own))+"      L   "+L.languageButton,16,Amber);

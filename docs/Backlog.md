@@ -120,6 +120,13 @@
 - [x] Konkurrierende Aufträge, Übernahme durch Truppen, KI-Ausbau, Speichern und militärische Wirkung prüfen.
 - [ ] Im freien Windows-Spiel Erkennbarkeit der Reservierung und den Weg vom Start zur ersten Gebietserweiterung abnehmen. [Prüfbericht](test-reports/PC-12.md)
 
+### PC-13 · Holz schlagen und Stein abbauen
+
+- [x] [Persönliche Arbeit im Flusstal](decisions/025-PC13-Rohstoffabbau.md) mit Steinaxt, Steinpickel und Fortschrittsanzeige umsetzen.
+- [x] Treffer, fallende Bäume und Abbaustufen an den vorhandenen Simulationszustand koppeln.
+- [x] Reservierung, Abbruch, Fortsetzung nach Laden, letzte Einheit und einmalige Lagerbuchung prüfen.
+- [ ] Im freien Windows-Spiel Reichweite, Werkzeugbewegung, Lesbarkeit und Wechsel zur getragenen Ladung abnehmen. [Prüfbericht](test-reports/PC-13.md)
+
 ### Anschließende Etappen
 
 | Schritt | Schwerpunkt | Zuvor zu klären |

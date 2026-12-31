@@ -266,7 +266,7 @@ namespace Lumen.Editor
             Debug.Log("PC9 PASS couple, child, arrival, reservation, blocked work, three days and replay");
         }
 
-        [MenuItem("LUMEN/Test PC-12 River Valley")]
+        [MenuItem("LUMEN/Test PC-13 Harvest")]
         public static void CheckAll()
         {
             var game=Start();
@@ -347,6 +347,7 @@ namespace Lumen.Editor
             TestConstruction(save);
             TestWorkplaces(save);
             TestOutposts(save);
+            TestHarvest(save);
 
             var settled=Start().Export();
             settled.active.zone.outcome=1;
@@ -360,15 +361,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-12 Windows x64")]
+        [MenuItem("LUMEN/Build PC-13 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC12/LUMEN.exe";
+            const string path="Builds/Windows-PC13/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC12 PASS Windows x64");
+            Debug.Log("PC13 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -426,7 +427,7 @@ namespace Lumen.Editor
                 {
                     p.SendMessage("Sync");
                     camera.transform.SetPositionAndRotation(FrontView.Feet(p.World)+Vector3.up*1.63f,Quaternion.Euler(pitch,yaw,0));
-                    RiverDynastyTests.Preview(camera,"PC12-"+name);
+                    RiverDynastyTests.Preview(camera,"PC13-"+name);
                 }
                 Shot("village",3,-23);
                 var tiles=p.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Wildflower meadow").ToArray();
@@ -491,7 +492,7 @@ namespace Lumen.Editor
                     {
                         village.Sync(0,BuildingKind.None,-1,false,new System.Collections.Generic.HashSet<int>(),-1);
                         camera.transform.SetPositionAndRotation(FrontView.Feet(test.World)+Vector3.up*1.63f,Quaternion.Euler(5,yaw,0));
-                        RiverDynastyTests.Preview(camera,"PC12-"+label);
+                        RiverDynastyTests.Preview(camera,"PC13-"+label);
                     }
                     PreviewFamily("hearts",-29);
                     Check(p.GetComponentsInChildren<Transform>().Count(t=>t.name=="Heart")==2,"PC9 two hearts");
@@ -507,6 +508,7 @@ namespace Lumen.Editor
                 PreviewConstruction(p,camera,BuildingKind.Barracks,"barracks");
                 PreviewConstruction(p,camera,BuildingKind.CivilOutpost,"civil");
                 PreviewConstruction(p,camera,BuildingKind.MilitaryOutpost,"military");
+                PreviewHarvest(p,camera);
                 SessionState.SetBool(Key+"ok",true);
             }
             catch(Exception e) { Debug.LogException(e); }

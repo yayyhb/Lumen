@@ -232,6 +232,12 @@ namespace Lumen
 
         void Interact()
         {
+            if(Zone.Trails!=null && World.GatherLeft>0)
+            {
+                World.CancelGather();
+                noticeUntil=0;
+                return;
+            }
             if(AimedSite()!=null && World.GatherLeft==0) return;
             if(Campaign!=null && PickUpParcel()) return;
             if(World.GatherLeft>0) { if(allianceMode) Issue(Intent.Cancel); else World.CancelGather(); return; }
@@ -246,7 +252,12 @@ namespace Lumen
                 worker=target;
                 Open(Page.Camp);
             }
-            if(aim==Aim.Deposit) Report(allianceMode?Issue(Intent.Gather,target):World.Collect(target));
+            if(aim==Aim.Deposit)
+            {
+                var result=allianceMode?Issue(Intent.Gather,target):World.Collect(target);
+                if(Zone.Trails!=null && result==ZoneResult.Ok) noticeUntil=0;
+                else Report(result);
+            }
             if(aim==Aim.Building)
             {
                 var b=Zone.BuildingAt(target);
@@ -429,7 +440,7 @@ namespace Lumen
                 z=Mathf.RoundToInt(move.z*100);
             }
             if(skipLook>0) { skipLook--; left=right=false; }
-            int before=Zone.Tick,hp=World.Health;
+            int before=Zone.Tick,hp=World.Health,previousItem=World.GatherItem;
             int firstEvent=Zone.Events.Count;
             int assist=!PanelOpen && skipLook==0 && !roadMode && preview==BuildingKind.None &&
                 k?.eKey.isPressed==true && !left && !right?AimedSite()?.Id ?? -1:-1;
@@ -452,6 +463,14 @@ namespace Lumen
             }
             if(before!=Zone.Tick)
             {
+                if(Zone.Trails!=null && (previousItem==0 || previousItem==1) && World.GatherLeft==0)
+                {
+                    if(World.Load==previousItem)
+                        Say("1 "+L.resources[previousItem]+T(" aufgenommen   ·   Am Lager mit E abliefern",
+                            " picked up   ·   Press E at the store to deliver"));
+                    else if(!World.Ended) Say(T("Arbeit abgebrochen. Vorkommen freigegeben.",
+                        "Work interrupted. Resource released."));
+                }
                 if(Zone.Trails!=null)
                     for(int i=firstEvent;i<Zone.Events.Count;i++)
                     {

@@ -71,26 +71,63 @@ namespace Lumen
             Clump(m,fork+up*.43f,size*.23f,size*.208f,Leaf|tint,distant?6:9);
         }
 
+        // The three trunks follow the existing thirds of the wood stock.
+        internal static Vector3 Stump(int i)=>i==0?P(.08f,.32f,-.21f):i==1?P(.83f,.32f,.63f):P(-.76f,.32f,.74f);
+        static float Size(int i)=>i==0?3.9f:i==1?4.7f:5.8f;
+        static int Seed(int i,int variant)=>71+variant*17+i;
+        internal static Vector3 BarkPoint(int i,int variant)
+        {
+            float seed=Seed(i,variant);
+            return Stump(i)+Vector3.up*.71f+Radial(seed)*.08f;
+        }
+
+        internal static Model FallingTree(int i,int variant)
+        {
+            var m=new Model();
+            Tree(m,Vector3.zero,Size(i),Seed(i,variant));
+            return m;
+        }
+
         public static Model Timber(int stage,int variant)
         {
             var m=new Model();
-            for(int i=0;i<2;i++)
+            for(int i=0;i<3;i++)
             {
-                float x=i==0?.62f:-.66f;
-                if(stage<=i)
-                    Tree(m,P(x,0,i==0?.37f:.76f),i==0?4.7f:6.25f,71+variant*17+i);
+                var p=Stump(i);
+                float radius=Size(i)*.047f;
+                m.Drum(p.x,-.09f,p.z,radius*1.35f,radius,.41f,0x684430,9);
+                if(stage<=i) Tree(m,p,Size(i),Seed(i,variant));
                 else
                 {
-                    float z=i==0?.37f:.76f;
-                    m.Drum(x,0,z,.28f,.22f,.33f,0x644331,9);
-                    m.Drum(x,.33f,z,.196f,.196f,.018f,0xE2B172,9);
+                    m.Drum(p.x,p.y,p.z,radius*.92f,radius*.92f,.014f,0xE2B172,9);
+                    m.Drum(p.x,p.y+.014f,p.z,radius*.55f,radius*.55f,.005f,0xB67D44,9);
                 }
             }
             for(int j=stage;j<3;j++)
             {
-                var a=P((j-1)*.52f,.26f,-1.13f);
-                Beam(m,a,a+Vector3.forward*1.41f,.244f,0x835437,true);
+                var a=P((j-1)*.49f,.23f,-1.24f);
+                Beam(m,a,a+Vector3.forward*.78f,.219f,0x835437,true);
             }
+            return m;
+        }
+
+        public static Model Quarry(int stage)
+        {
+            var m=new Model();
+            Oval(m,0,.026f,0,1.43f,1.31f,0x8B805E);
+            for(int i=0;i<12;i++)
+            {
+                var p=Radial(i*2.4f);
+                float size=i<6-stage*2?.38f+.075f*(i%3):.12f;
+                Clump(m,p*(i<6?.86f:1.18f)+Vector3.up*(size*.46f),size,size,i%2==0?0x667277:0xA7AEAE);
+            }
+            if(stage==3) return m;
+            float h=1.27f-.24f*stage;
+            m.Drum(0,-.18f,0,.86f,.69f,h*.8f,0x637277,8);
+            m.Drum(0,h*.8f-.18f,0,.695f,.666f,.068f,0xDAD3B6,8);
+            m.Drum(0,h*.8f-.112f,0,.68f,.47f,.2f*h+.112f,0x929E9F,8);
+            for(int j=0;j<3;j++)
+                Beam(m,P(-.14f,h+.01f,.03f),Radial(j*2.18f)*.41f+Vector3.up*(h+.01f),.015f,0x475254);
             return m;
         }
 

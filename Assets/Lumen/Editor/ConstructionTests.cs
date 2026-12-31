@@ -167,7 +167,7 @@ namespace Lumen.Editor
                         Check(camera.GetComponentsInChildren<Transform>().Count(t=>t.name=="Hands")==1,
                             "PC10 one equipped item in view");
                         camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(view.Point(cell)+Vector3.up*(tower?2.1f:1.5f)-eye));
-                        RiverDynastyTests.Preview(camera,"PC12-"+label+"-"+next);
+                        RiverDynastyTests.Preview(camera,"PC13-"+label+"-"+next);
                         next++;
                     }
                     // Walk back from the platform to fit the tower roof in the first-person view.

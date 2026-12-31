@@ -2,14 +2,23 @@
 
 **Entwicklungsziel** · Windows-PC mit Maus und Tastatur. Der Spieler erlebt die Geschichte seiner Zivilisation aus den Augen ihrer Anführer und ihrer tatsächlichen Erben. Er kann selbst arbeiten oder delegieren. Steam ist das angestrebte Vertriebsziel. Android und iOS sind zurückgestellt.
 
-**Stand am 31.12.2026** · In PC-12 bauen beide Dörfer im Flusstal auch zivile und militärische Außenposten in sichtbaren Phasen. Die erste Baustelle reserviert den neutralen Sektor. Erst der fertige Posten öffnet ihn für Rohstoffabbau, Gebäude und weitere Expansion. Die Raumfahrtetappe M7 ruht.
+**Stand am 31.12.2026** · In PC-13 kann die Führungsperson im Flusstal mit sichtbarer Steinaxt Holz schlagen und mit einem Steinpickel Stein abbauen. Die Raumfahrtetappe M7 ruht.
 
 - [Spielregeln](LUMEN_Game_Design_Document.md) · [Technik und Etappen](LUMEN_Technik_und_Entwicklungsplan.md) · [Entscheidung 010](docs/decisions/010-PC-Ego.md)
 - [Backlog](docs/Backlog.md) · [PC-3-Prüfbericht](docs/test-reports/PC-3.md) · [Prüfbericht zum Plattformwechsel](docs/test-reports/PC-Plan.md) · [Unity-Vorlage](docs/Unity-Template-License.md)
 
-## PC-12 ausprobieren
+## PC-13 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC12.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-12 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC12/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-11. Vor einem späteren Rückwechsel zur alten Version den bisherigen Spielstand sichern.
+Das lokale Testpaket `Builds/LUMEN-PC13.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-13 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC13/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-12. Vor einem späteren Rückwechsel zur alten Version den bisherigen Spielstand sichern.
+
+### Holz schlagen und Stein abbauen
+
+1. Vom Start nach Norden am Lager vorbeigehen. Hinter den beiden Hütten liegen links eine Baumgruppe mit Holzstapeln und rechts die Felsen mit einem hellen Streifen.
+2. Mit leeren Händen bis auf 3,8 Meter herangehen. Unten den Stamm oder den Felsen anvisieren. Ist das Vorkommen für einen Bewohner reserviert, seinen Namen beachten. Unter **N** lässt sich seine Sammelpriorität ändern. Die laufende Arbeit beendet er noch.
+3. Einmal **E** drücken. Die Figur greift automatisch zur Steinaxt oder zum Steinpickel. Die Anzeige zeigt den Fortschritt. Ein weiteres **E** oder Weggehen bricht die Arbeit vor der Aufnahme ab.
+4. Nach zwei Schlägen trägt die Figur eine Einheit. Zum Lager zurückgehen, es anvisieren und mit **E** abliefern. Erst jetzt steigt der Lagerbestand.
+
+Das Vorkommen liefert mehrere Ladungen. Pro abgetragenem Drittel fällt ein Baum oder der Felsen wird kleiner. [Ablauf und Grenzen](docs/decisions/025-PC13-Rohstoffabbau.md) · [Prüfbericht](docs/test-reports/PC-13.md)
 
 ### Einen Sektor erschließen
 

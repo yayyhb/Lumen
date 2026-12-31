@@ -47,6 +47,7 @@ namespace Lumen.Simulation
         public int Load => carrier.Task==CivilianJob.Deliver?carrier.Item:-1;
         public int Gathering => carrier.TargetDepositCell;
         public int GatherLeft => carrier.Timer;
+        public int GatherItem => Gathering<0?-1:carrier.Item;
         readonly CombatUnit leader;
         public int Health => leader.Hp;
         public int MaxHealth => leader.MaxHp;
@@ -254,7 +255,7 @@ namespace Lumen.Simulation
             return Zone.Execute(cmd);
         }
 
-        public ZoneResult Collect(int cell)
+        public ZoneResult CheckCollect(int cell)
         {
             if(Ended) return ZoneResult.ZoneEnded;
             if(!Near(cell,380) || !Visible(cell)) return ZoneResult.BadSite;
@@ -263,6 +264,14 @@ namespace Lumen.Simulation
             if(Zone.Sectors[d.SectorId].Owner!=Player) return ZoneResult.WrongTerritory;
             if(Camp.Stock[d.ResourceIndex]+Camp.Incoming[d.ResourceIndex]>=Zone.CapacityOf(Player))
                 return ZoneResult.Limit;
+            return d.ReservedByWorkerId!=-1 || carrier.Task!=CivilianJob.Idle?ZoneResult.Occupied:ZoneResult.Ok;
+        }
+
+        public ZoneResult Collect(int cell)
+        {
+            var check=CheckCollect(cell);
+            if(check!=ZoneResult.Ok) return check;
+            var d=Zone.DepositAt(cell);
             if(!ResourceTransfer.Reserve(Camp,carrier,d,Zone.CapacityOf(Player))) return ZoneResult.Occupied;
             carrier.Task=CivilianJob.Gather;
             carrier.Timer=Zone.Rules.gatherTicks;
