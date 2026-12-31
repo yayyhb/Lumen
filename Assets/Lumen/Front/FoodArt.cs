@@ -204,7 +204,6 @@ namespace Lumen
             Body(m,a,b,.032f,.018f,.114f,.085f,scales,silver);
             Body(m,b,c,.114f,.085f,.073f,.058f,0x63ADAB,silver);
             Body(m,c,P(.32f,-.008f,0),.073f,.058f,0,0,scales,silver);
-            Body(m,P(-.396f,0,0),a,.116f,.006f,.032f,.018f,fin,fin);
             Body(m,P(-.14f,.076f,0),P(-.035f,.09f,0),.067f,.007f,0,0,fin,fin);
             foreach(int s in new[]{-1,1})
             {
@@ -215,17 +214,42 @@ namespace Lumen
             return m;
         }
 
+        public static Model Tail()
+        {
+            var m=new Model();
+            Body(m,P(-.139f,0,0),Vector3.zero,.116f,.006f,.032f,.018f,0xF09D4C,0xF09D4C);
+            return m;
+        }
+
         public static Model Deer()
         {
             var m=new Model();
-            const int coat=0xB56031,belly=0xF1C88D,leg=0x884022;
+            const int coat=0xB56031,belly=0xF1C88D;
             var a=P(-.55f,.81f,0); var b=P(-.25f,.76f,0); var c=P(.32f,.8f,0);
             Body(m,P(-.66f,.81f,0),a,0,0,.2f,.17f,coat,belly);
             Body(m,a,b,.2f,.17f,.31f,.245f,coat,belly);
             Body(m,b,c,.31f,.245f,.265f,.21f,coat,belly);
             Body(m,c,P(.55f,.87f,0),.265f,.21f,.1f,.117f,coat,belly);
             Beam(m,P(-.56f,.92f,0),P(-.71f,1.017f,0),.065f,belly);
-            Beam(m,c,P(.545f,1.276f,0),.159f,coat);
+            return m;
+        }
+
+        public static Model DeerLeg(bool front)
+        {
+            var m=new Model();
+            var knee=P(front?.023f:-.095f,-.419f,0);
+            var foot=P(.043f,-.725f,0);
+            Beam(m,Vector3.zero,knee,front?.076f:.096f,0xB56031);
+            Beam(m,knee,foot,.042f,0x884022);
+            m.Box(.058f,-.753f,0,.134f,.091f,.091f,Dark);
+            return m;
+        }
+
+        public static Model DeerHead()
+        {
+            var m=new Model();
+            const int coat=0xB56031,belly=0xF1C88D;
+            Beam(m,P(.32f,.8f,0),P(.545f,1.276f,0),.159f,coat);
             Beam(m,P(.461f,.82f,0),P(.622f,1.219f,0),.082f,belly);
             var head=P(.6f,1.301f,0);
             Body(m,P(.407f,1.34f,0),head,0,0,.167f,.137f,coat,belly);
@@ -234,15 +258,6 @@ namespace Lumen
             for(int s=-1;s<=1;s+=2)
             {
                 float side=s*.135f;
-                for(int i=0;i<2;i++)
-                {
-                    float x=i==0?-.38f:.35f;
-                    var knee=P(x+(i==0?-.095f:.023f),.38f,side);
-                    var foot=P(x+s*.067f,.074f,side);
-                    Beam(m,P(x,.799f,side),knee,i==0?.096f:.076f,coat);
-                    Beam(m,knee,foot,.042f,leg);
-                    m.Box(foot.x+.015f,.046f,side,.134f,.091f,.091f,Dark);
-                }
                 m.Globe(.668f,1.331f,s*.12f,.029f,new[]{Dark,Dark,Dark},8);
                 Beam(m,P(.53f,1.389f,side*.54f),P(.413f,1.553f,s*.223f),.057f,coat);
                 Beam(m,P(.546f,1.406f,side*.67f),P(.457f,1.543f,s*.222f),.031f,belly);

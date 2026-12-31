@@ -28,31 +28,17 @@ namespace Lumen
             bool fish=type==FoodKind.Fish;
             if(fish) Change(source,4810+stage,()=>FoodArt.FishRack(stage));
             else Change(source,4814,FoodArt.Tracks);
-            if(source.childCount==0)
-            {
-                var mesh=fish?Cached(4820,FoodArt.Trout):Cached(4821,FoodArt.Deer);
-                for(int i=0;i<3;i++) Shape(fish?"Trout":"Deer",mesh,Vector3.zero,source);
-            }
+            if(source.childCount==0) CreateAnimals(source,fish);
             float t=time*run.Zone.Rules.TickDuration+d.Cell;
+            var away=Vector3.ProjectOnPlane(source.position-Feet(run),Vector3.up);
             for(int i=0;i<3;i++)
             {
                 var animal=source.GetChild(i);
                 bool present=i<3-stage;
                 animal.gameObject.SetActive(present);
                 if(!present) continue;
-                float phase=t*1.7f+i*2.7f;
-                if(fish)
-                {
-                    animal.position=FishingPoint(d.Cell)+P(.71f*Mathf.Sin(phase),.041f+.038f*Mathf.Cos(phase*3),
-                        (.12f+.55f*i)*RiverMap.BankDirection(d.Cell)+.16f*Mathf.Cos(phase));
-                    animal.localRotation=Quaternion.Euler(0,90-81*Mathf.Clamp(4*Mathf.Cos(phase),-1,1),9*Mathf.Sin(phase*3));
-                }
-                else
-                {
-                    animal.localPosition=P(i==0?0:i==1?-.7f:.72f,0,i==0?-.54f:.63f);
-                    animal.localScale=Vector3.one*(1-i*.136f);
-                    animal.localRotation=Quaternion.Euler(0,(i==1?204:19)+7*Mathf.Sin(phase),2*Mathf.Sin(phase));
-                }
+                if(fish) Swim(animal,d.Cell,i,t);
+                else Graze(animal,i,t,away);
             }
         }
 
@@ -154,7 +140,7 @@ namespace Lumen
             drawHand.localPosition=nock+P(.051f,.029f,-.082f)+P(.21f,-.131f,0)*release;
             drawHand.localRotation=Quaternion.Euler(1,-12,71);
             PositionArm(ref drawArm,drawHand.localPosition,1);
-            var mark=held.parent.InverseTransformPoint(Point(run.Gathering)+Vector3.up*.83f);
+            var mark=held.parent.InverseTransformPoint(sources[run.Gathering].GetChild(0).position+Vector3.up*.83f);
             var direction=(rest-nock).normalized;
             if(mark.z<1 || Mathf.Abs(mark.x/mark.z)>.5f) mark=rest+Vector3.forward*2;
             var start=Vector3.Lerp(nock,mark,flight);

@@ -9,9 +9,13 @@
 
 ## PC-14 ausprobieren
 
-Das lokale Testpaket `Builds/LUMEN-PC14.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-14 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC14/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-13. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die Sorten und Erholungszeiten noch nicht.
+Das lokale Testpaket `Builds/LUMEN-PC14-Ausbau.zip` vollständig entpacken und `LUMEN.exe` starten. In Unity die bestehende Szene `Assets/Scenes/RiverCrossingPC6.unity` öffnen. Das Menü **LUMEN → Build PC-14 Windows x64** erzeugt die Anwendung unter `Builds/Windows-PC14/`. Das Spiel verwendet dieselben Solo-Speicherplätze wie PC-6 bis PC-13. Vor einem Rückwechsel den Spielstand sichern. Frühere Versionen kennen die Sorten und Erholungszeiten noch nicht.
 
 ### Nahrung beschaffen
+
+Mit **I** öffnest du die Übersicht „Nahrung und Fundorte“. Dort siehst du die verfügbaren, reservierten und eingehenden Mengen für jede Sorte, die freien Plätze und die nächste Entnahme. **N** zeigt die Ladung der Bewohner. Die Körbe unterscheiden sich je nach Inhalt.
+
+Wähle in der Übersicht eine entdeckte Quelle aus. Rechts oben im Spiel stehen dann Himmelsrichtung und Entfernung in Luftlinie. Mit Nahrung in der Hand siehst du den Wegweiser zum nächsten eigenen Lager. Nach dem Abliefern erscheint dein gewähltes Ziel wieder. Über **I** kannst du es abwählen. Die Spielzeit läuft in der Übersicht weiter.
 
 1. **Beeren** findest du vom Start aus im Westen, links vom Lager am südlichen Kartenrand. Zum **Fischen** erschließe den Sektor im Norden bis zum Fluss. Dort kannst du das Netz am Sammelplatz oder die Fische am Ufer anvisieren. Zur **Jagd** erschließe den östlichen Nachbarsektor und suche am Südrand nach Hirschen.
 2. Nähere dich mit leeren Händen und drücke einmal **E**. Erneutes **E** oder Weggehen bricht die Arbeit ab. Am Lager mit **E** abliefern. Ist die Quelle belegt, kannst du unter **N** die Sammelpriorität der Bewohner ändern.

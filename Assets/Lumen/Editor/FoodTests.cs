@@ -39,10 +39,11 @@ namespace Lumen.Editor
                 var game=FoodSetup(cell,1);
                 var run=game.World;
                 int initial=run.Camp.Food(kind);
-                Check(run.Collect(cell)==ZoneResult.Ok && run.Camp.Incoming[2]==1,"PC14 reserve "+kind);
+                Check(run.Collect(cell)==ZoneResult.Ok && run.Camp.Incoming[2]==1 && run.IncomingFood(kind)==1,
+                    "PC14 reserve "+kind);
                 game.Step();
                 run.CancelGather();
-                Check(run.Camp.Incoming[2]==0 && run.Zone.DepositAt(cell).Remaining==1 &&
+                Check(run.Camp.Incoming[2]==0 && run.IncomingFood(kind)==0 && run.Zone.DepositAt(cell).Remaining==1 &&
                     run.Zone.DepositAt(cell).LastHarvest==0,"PC14 cancel");
                 Check(run.Collect(cell)==ZoneResult.Ok,"PC14 restart");
                 for(int i=0;i<rules.gatherTicks/2;i++) game.Step();
@@ -55,7 +56,7 @@ namespace Lumen.Editor
                     copy.World.Zone.ComputeStateHash()==run.Zone.ComputeStateHash(),"PC14 resumed harvest");
                 save.Write(game,0,9,false);
                 var carrying=save.Load(out _).World;
-                Check(carrying.Load==2 && carrying.FoodCargo==kind,"PC14 loaded cargo");
+                Check(carrying.Load==2 && carrying.FoodCargo==kind && carrying.IncomingFood(kind)==1,"PC14 loaded cargo");
                 var delivery=carrying.Snapshot();
                 delivery.x=1200;
                 delivery.z=900;
@@ -63,7 +64,7 @@ namespace Lumen.Editor
                 Check(atStore.Deposit(Id(3,3))==ZoneResult.Ok && atStore.Deposit(Id(3,3))!=ZoneResult.Ok &&
                     atStore.Camp.Food(kind)==initial+1 && atStore.Camp.Incoming[2]==0,"PC14 typed delivery");
                 var after=new FrontRun(rules,atStore.Snapshot());
-                Check(after.Camp.Food(kind)==initial+1,"PC14 persisted food");
+                Check(after.Camp.Food(kind)==initial+1 && after.IncomingFood(kind)==0,"PC14 persisted food");
                 var full=FoodSetup(cell,2).World.Snapshot();
                 full.zone.factions[0].stock[2]=rules.baseCapacity;
                 full.zone.factions[0].fish=7;
@@ -136,6 +137,7 @@ namespace Lumen.Editor
                 var game=new Dynasty(ValleyFront.ReadCatalog(),rules,data);
                 int cell=Id(5,1);
                 int before=game.World.Camp.Food(kind);
+                Check(game.World.Camp.NextFood==kind,"PC14 predicted food cost");
                 Check(game.World.Command(PlaceSite(cell))==ZoneResult.Ok &&
                     game.World.Camp.AvailableFood(kind)==before-1,"PC14 choice "+kind);
                 save.Write(game,0,9,false);
@@ -146,6 +148,7 @@ namespace Lumen.Editor
                 resumed.Step();
                 var delivery=new FrontRun(rules,resumed.World.Snapshot());
                 Check(delivery.Zone.CivilianById(hut.WorkerId).FoodCargo==kind &&
+                    delivery.IncomingFood(kind)==0 &&
                     delivery.Camp.Food(kind)==before-1 && delivery.Camp.Reserved[2]==0,"PC14 site supply");
             }
             var old=Start().World.Snapshot();
@@ -165,6 +168,7 @@ namespace Lumen.Editor
 
         static void PreviewFood(ValleyFront p,Camera camera)
         {
+            PreviewWildlife(p,camera);
             foreach(int cell in FoodCells)
             {
                 var kind=RiverMap.FoodAt(cell);
@@ -197,6 +201,65 @@ namespace Lumen.Editor
                 }
                 Debug.Log("PC14 PASS PlayMode "+kind+" action and cargo");
             }
+        }
+
+        static void PreviewWildlife(ValleyFront p,Camera camera)
+        {
+            var rules=ValleyFront.CrossingRules();
+            var selection=new HashSet<int>();
+            foreach(int cell in new[]{Id(9,1),Id(1,13)})
+            {
+                bool fish=RiverMap.FoodAt(cell)==FoodKind.Fish;
+                var data=FoodSetup(cell,rules.depositAmounts[2]).World.Snapshot();
+                if(!fish) data.z=1100;
+                var run=new FrontRun(rules,data);
+                using(var view=new FrontView(p.transform,camera,run))
+                {
+                    var target=fish?view.FishingPoint(cell):view.Point(cell)+Vector3.up*.83f;
+                    void Draw()
+                    {
+                        var eye=FrontView.Feet(run)+Vector3.up*1.63f;
+                        camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
+                        view.Sync(.35f,BuildingKind.None,-1,false,selection,-1);
+                    }
+                    Draw();
+                    var source=p.GetComponentsInChildren<Transform>().First(o=>o.name=="Resource" &&
+                        (o.position-view.Point(cell)).sqrMagnitude<.01f);
+                    var animal=source.GetChild(0);
+                    var joint=animal.GetChild(0);
+                    Check(source.childCount==3 && joint.name==(fish?"Tail":"Neck"),"PC14 animal parts");
+                    if(fish)
+                    {
+                        var initial=joint.localRotation;
+                        var pos=animal.position;
+                        float angle=0;
+                        for(int n=0;n<9;n++)
+                        {
+                            run.Step();
+                            Draw();
+                            angle=Mathf.Max(angle,Quaternion.Angle(initial,joint.localRotation));
+                        }
+                        Check(angle>15 && (pos-animal.position).magnitude>.08f,"PC14 swimming");
+                        RiverDynastyTests.Preview(camera,"PC14-school");
+                    }
+                    else
+                    {
+                        for(int n=0;n<85 && Quaternion.Angle(joint.localRotation,Quaternion.identity)<90;n++)
+                        { run.Step(); Draw(); }
+                        Check(Quaternion.Angle(joint.localRotation,Quaternion.identity)>85,"PC14 grazing");
+                        RiverDynastyTests.Preview(camera,"PC14-grazing");
+                        var before=animal.position;
+                        for(int i=0;i<11;i++) run.Step(0,-100);
+                        Draw();
+                        Check(Quaternion.Angle(joint.localRotation,Quaternion.identity)<35 &&
+                            (before-animal.position).magnitude>.1f,"PC14 alert and sidestep");
+                        RiverDynastyTests.Preview(camera,"PC14-alert");
+                    }
+                    Check(run.Zone.DepositAt(cell).Remaining==rules.depositAmounts[2] &&
+                        run.Collect(cell)==ZoneResult.Ok,"PC14 visual motion preserves orders");
+                }
+            }
+            Debug.Log("PC14 PASS PlayMode grazing, alert, school and unchanged sources");
         }
     }
 }

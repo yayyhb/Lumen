@@ -13,7 +13,7 @@ namespace Lumen
     public sealed partial class ValleyFront : MonoBehaviour
     {
         const FactionId Own=FactionId.Player;
-        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Routine, Family, Travel, Film, Legacy, Tree, Lobby, Team }
+        enum Page { Start, Field, Camp, Build, Tech, Army, Result, Creator, Village, Routine, Food, Family, Travel, Film, Legacy, Tree, Lobby, Team }
         [SerializeField] bool campaignMode;
         [SerializeField] bool riverCrossing;
         public Dynasty Campaign { get; private set; }
@@ -104,6 +104,7 @@ namespace Lumen
         void Present(FrontRun run,float yaw,float tilt,bool live)
         {
             view?.Dispose();
+            foodWaypoint=-1;
             World=run;
             rules=Zone.Rules;
             level=Zone.Difficulty;
@@ -362,7 +363,7 @@ namespace Lumen
         void Update()
         {
             if(allianceMode) PumpAlliance(Time.unscaledDeltaTime);
-            InputFrame(Time.unscaledDeltaTime);
+            InputFrame(fishingProbe?rules.TickDuration:Time.unscaledDeltaTime);
         }
         void InputFrame(float dt)
         {
@@ -418,6 +419,7 @@ namespace Lumen
                 if(Press(Key.Tab) | Press(Key.Escape)) Open(PanelOpen || roadMode || preview!=BuildingKind.None?Page.Field:Page.Camp);
                 else if(Press(Key.B)) Open(page==Page.Build?Page.Field:Page.Build);
                 else if(Zone.Trails!=null && Press(Key.N)) Open(page==Page.Routine?Page.Field:Page.Routine);
+                else if(Zone.Trails!=null && Press(Key.I)) Open(page==Page.Food?Page.Field:Page.Food);
                 else if(Press(Key.T)) Open(page==Page.Tech?Page.Field:Page.Tech);
                 else if(Press(Key.G)) Open(World.Peaceful?Page.Result:page==Page.Army?Page.Field:Page.Army);
                 else if(characterMode && Press(Key.F))

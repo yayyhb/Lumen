@@ -131,7 +131,10 @@
 
 - [x] [Drei Nahrungsarten](decisions/026-PC14-Nahrung.md) mit getrennten Beständen und gemeinsamer Lagergrenze einführen.
 - [x] Beerenpflücken, Fischspeer und Jagdbogen mit **E** aus der Ego-Perspektive bedienen.
+- [x] Hirsche beim Grasen, Aufschauen und Ausweichen zeigen. Fische schwimmen im Schwarm. Tierbewegungen unterbrechen keine Aufträge.
 - [x] Reservierung, Entnahme, Erholung, Verbrauch, Ladung und Übernahme älterer Spielstände abbilden.
+- [x] Mit **I** freie, reservierte und eingehende Mengen je Sorte, nächste Entnahme und bekannte Fundorte anzeigen. Ladungen bei Bewohnern unterscheidbar machen.
+- [x] Einen Windows-Test für den Weg vom Start über die Errichtung eines Außenpostens bis zum Fischfang und zur Rückkehr ins Lager ergänzen.
 - [ ] Im freien Windows-Spiel Zielerkennung am Ufer, Jagdbogen und Lesbarkeit der Bestände abnehmen. [Prüfbericht](test-reports/PC-14.md)
 
 ### Anschließende Etappen

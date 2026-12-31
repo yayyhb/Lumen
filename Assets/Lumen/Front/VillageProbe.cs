@@ -29,7 +29,8 @@ namespace Lumen
             int material=System.Array.IndexOf(args,"-lumenWoodCheck")>=0?0:
                 System.Array.IndexOf(args,"-lumenStoneCheck")>=0?1:-1;
             // Have residents gather a different material during the input checks.
-            if(material>=0 || System.Array.IndexOf(args,"-lumenFoodCheck")>=0)
+            bool trip=System.Array.IndexOf(args,"-lumenTripCheck")>=0;
+            if(material>=0 || trip || System.Array.IndexOf(args,"-lumenFoodCheck")>=0)
                 foreach(var c in Zone.Civilians)
                     if(c.Owner==Own) failed|=World.Command(new ZoneCommand{Actor=Own,Kind=ZoneCommandKind.AssignWorker,
                         EntityId=c.Id,ResourceIndex=material>=0?2:0})!=ZoneResult.Ok;
@@ -54,6 +55,11 @@ namespace Lumen
             yield return null;
             SaveGame();
             failed|=page!=Page.Field || writeError;
+            if(trip)
+            {
+                yield return CheckFishingTrip(keyboard,reason=>{ failed=true; Debug.Log("PC14 TRIP FAIL "+reason); });
+                fishingProbe=false;
+            }
             if(System.Array.IndexOf(args,"-lumenFoodCheck")>=0)
             {
                 // In-memory fixtures isolate each source. Aim, cancellation, pickup

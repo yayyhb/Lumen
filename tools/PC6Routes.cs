@@ -178,6 +178,11 @@ static class PC6Routes
                 zone=ZoneSimulation.RestoreFromSnapshot(rules,zone.ExportSnapshot());
                 var worker=zone.Civilians.Single(c=>c.Owner==own && c.Task==CivilianJob.Deliver && c.Cargo(2)==1);
                 carried=worker.FoodCargo==kind && zone.DepositAt(cell).LastHarvest==zone.Tick;
+                var observation=new FrontRun(rules,0,0).Snapshot();
+                observation.zone=zone.ExportSnapshot();
+                var leader=new FrontRun(rules,observation);
+                Check(leader.IncomingFood(kind)==1 && Enum.GetValues<FoodKind>().Sum(leader.IncomingFood)==1,
+                    "PC14 incoming food tracks worker "+kind);
             }
             Check(carried && zone.Faction(own).Food(kind)==before+1 && zone.Faction(own).Incoming[2]==0,
                 "PC14 worker pickup, load and delivery "+kind);

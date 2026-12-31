@@ -18,4 +18,14 @@ Der Nahrungswert unter `Stock[2]` bleibt die Summe. Fisch und Fleisch sind darin
 
 Die Aufteilung gilt für das aktive Flusstal. Mit dem Aufbruch ins Hochland zählen Expedition und Altsiedlung weiter die Gesamtnahrung. Hochland, Niltal und Koop erhalten keine neuen Nahrungsarten.
 
+## Verhalten der Tiere
+
+Hirsche grasen, schauen auf und weichen bei Annäherung ein Stück aus. Fische ziehen gemeinsam am Ufer entlang. Die Tierbewegungen sind an die Simulationszeit gekoppelt. **E** reserviert weiterhin die Quelle, sodass die Bewegung eines Tiers den Auftrag nicht unterbricht. Die Grundregeln für Abbruch, Weggehen und Gebietsverlust gelten weiter.
+
+## Orientierung im Flusstal
+
+**I** öffnet die Nahrungsübersicht. „Eingehend“ enthält reservierte Abholungen, Lieferungen an das Lager und noch zu bergende Nahrung der Vorgänger. Baustoffe auf dem Weg zu einem Haus sind bereits aus dem Lager abgebucht. Die angezeigte nächste Entnahme nutzt dieselbe Auswahl wie die Aufträge.
+
+Die Übersicht bietet pro Sorte einen bekannten Fundort an. Freie eigene Quellen im Sichtfeld haben Vorrang. Außer Sicht bleiben die Restmenge und der aktuelle Besitzer verborgen. Die Peilung zeigt die Luftlinie. Mit aufgenommener Nahrung ist das nächste eigene Lager das Ziel, danach wieder die gewählte Quelle. Die Auswahl ist lokal und wird nicht gespeichert.
+
 [Prüfbericht](../test-reports/PC-14.md)

@@ -11,6 +11,8 @@ namespace Lumen.Simulation
         public int AvailableFood(FoodKind kind)=>Food(kind)-(kind==FoodKind.Fish?FishHeld:
             kind==FoodKind.Meat?MeatHeld:Reserved[2]-FishHeld-MeatHeld);
 
+        public FoodKind? NextFood=>Free(2)>0?MostAvailable():(FoodKind?)null;
+
         internal FoodKind MostAvailable()
         {
             int berries=AvailableFood(FoodKind.Berries),fish=AvailableFood(FoodKind.Fish),meat=AvailableFood(FoodKind.Meat);
@@ -29,6 +31,25 @@ namespace Lumen.Simulation
             if(kind==FoodKind.Fish) Fish+=amount;
             else if(kind==FoodKind.Meat) Meat+=amount;
             Stock[2]+=amount;
+        }
+    }
+
+    public sealed partial class FrontRun
+    {
+        // A reservation follows one carrier. Site supplies have already left stock
+        // and must never be shown as deliveries to the store.
+        public int IncomingFood(FoodKind kind)
+        {
+            if(Zone.Trails==null) return 0;
+            int count=Load==2 && FoodCargo==kind || GatherItem==2 && RiverMap.FoodAt(Gathering)==kind?1:0;
+            foreach(var c in Zone.Civilians)
+            {
+                if(c.Owner!=Player || c.Item!=2) continue;
+                if(c.Task==CivilianJob.Deliver && c.FoodCargo==kind) count++;
+                if((c.Task==CivilianJob.Out || c.Task==CivilianJob.Gather) &&
+                    RiverMap.FoodAt(c.TargetDepositCell)==kind) count++;
+            }
+            return count;
         }
     }
 

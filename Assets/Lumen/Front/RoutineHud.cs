@@ -29,7 +29,9 @@ namespace Lumen
                 case CivilianJob.SupplySite: return T("Liefert zur Baustelle","Delivering to the site");
                 case CivilianJob.BuildSite: return Zone.BuilderPresent(Zone.BuildingById(c.TargetBuildingId))?
                     T("Baut ","Building ")+L.buildings[(int)Zone.BuildingById(c.TargetBuildingId).Kind]+" "+c.TargetBuildingId:T("Zur Baustelle","Going to the site");
-                case CivilianJob.Out: return T("Zum Vorkommen","Heading to source");
+                case CivilianJob.Out: return c.Item==2 && Zone.Trails!=null?
+                    T("Unterwegs","Heading out")+" · "+FoodLabel(RiverMap.FoodAt(c.TargetDepositCell)):
+                    T("Zum Vorkommen","Heading to source");
                 case CivilianJob.Gather: return c.Item==0?T("Fällt Holz","Cutting timber"):
                     c.Item==1?T("Bricht Stein","Quarrying stone"):c.Item==2 && Zone.Trails!=null?FoodAction(c.TargetDepositCell):T("Sammelt Nahrung","Gathering food");
                 case CivilianJob.Deliver: return T("Liefert ans Lager","Delivering goods");
@@ -55,7 +57,9 @@ namespace Lumen
 
         string LoadName(CivilianEntity c)
         {
-            if(c.Task==CivilianJob.SupplySite) return T("Baumaterial","Building materials");
+            if(c.Task==CivilianJob.SupplySite) return (c.Cargo(2)>0?T("Bau","Site")+" + "+FoodLabel(c.FoodCargo):
+                T("Baumaterial","Building materials"));
+            if(Zone.Trails!=null && c.Cargo(2)>0) return c.Cargo(2)+" "+FoodLabel(c.FoodCargo);
             string goods="";
             for(int i=0;i<World.Camp.Stock.Length;i++)
                 if(c.Cargo(i)>0) goods+=(goods.Length==0?"":" + ")+c.Cargo(i)+" "+L.resources[i];

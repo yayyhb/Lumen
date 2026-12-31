@@ -31,6 +31,11 @@ namespace Lumen
             textStyle.normal.textColor=color;
             textStyle.alignment=left?TextAnchor.MiddleLeft:TextAnchor.MiddleCenter;
             textStyle.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            if(Application.isBatchMode && page==Page.Food && Event.current.type==EventType.Repaint)
+            {
+                var required=textStyle.CalcSize(new GUIContent(title));
+                if(required.x>w+1 || required.y>h+1) Debug.LogError("PC14 clipped food label "+title);
+            }
             GUI.Label(new Rect(x,y,w,h),title,textStyle);
         }
 
@@ -210,6 +215,7 @@ namespace Lumen
             {
                 Box(W-542,111,518,33,Ink);
                 FoodBreakdown(W-535,113,168,false);
+                FoodBearing(compass);
             }
             Box(W*.5f-9,H*.5f-1,18,2,Ink);
             Box(W*.5f-1,H*.5f-9,2,18,Ink);
@@ -303,8 +309,11 @@ namespace Lumen
                 Text(x,y+358,720,32,status,17,Paper);
             }
             else Text(x,y+306,720,42,T("Wähle einen Bewohner aus.","Choose a worker."),17,Paper);
-            if(Button(x+16,y+428,337,T("Speichern","Save"))) { SaveGame(); if(!writeError) Say(T("Gespeichert","Saved")); }
-            if(Button(x+365,y+428,337,T("Speichern und beenden","Save and exit"))) { SaveGame(); if(!writeError) Application.Quit(); }
+            if(Zone.Trails!=null && Button(x+16,y+392,688,T("I    Nahrung und Fundorte","I    Food and sources")))
+                Open(Page.Food);
+            float saveY=y+(Zone.Trails==null?428:444);
+            if(Button(x+16,saveY,337,T("Speichern","Save"))) { SaveGame(); if(!writeError) Say(T("Gespeichert","Saved")); }
+            if(Button(x+365,saveY,337,T("Speichern und beenden","Save and exit"))) { SaveGame(); if(!writeError) Application.Quit(); }
         }
 
         void Army(float x,float y)
@@ -335,6 +344,7 @@ namespace Lumen
             float x=W*.5f-360,y=H*.5f-285;
             Box(x,y,720,570,Ink,16);
             if(page==Page.Start) Options(x,y);
+            else if(page==Page.Food) FoodPanel(x,y);
             else if(page==Page.Result)
             {
                 bool won=Zone.Outcome==ZoneOutcome.Victory;

@@ -159,8 +159,9 @@ namespace Lumen
                     var kind=run.Zone.BuildingById(c.TargetBuildingId).Kind;
                     Change(b.load,3120+(int)kind,()=>ConstructionArt.Bundle(kind));
                 }
+                else if(cargo==2) Change(b.load,4900+(int)c.FoodCargo,()=>FoodArt.Basket(true,c.FoodCargo));
                 else Change(b.load,200+cargo,()=>Item(cargo));
-                b.load.localRotation=Quaternion.Euler(0,90,0);
+                b.load.localRotation=cargo==2?Quaternion.identity:Quaternion.Euler(0,90,0);
             }
         }
     }
