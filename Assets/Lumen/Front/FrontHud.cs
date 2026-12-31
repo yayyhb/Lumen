@@ -113,6 +113,9 @@ namespace Lumen
             if(aim==Aim.Building)
             {
                 var b=Zone.BuildingAt(target);
+                if(Zone.IndividualCapture && b.Owner!=Own)
+                    return L.buildings[(int)b.Kind]+T("   ·   Bis auf 3,5 m nähern   /   Rechtsklick mit Truppen",
+                        "   ·   Approach within 3.5 m   /   Right click with troops");
                 return L.buildings[(int)b.Kind]+"    /    "+(b.Owner!=Own?T("Gegner","Enemy"):
                     b.Kind==BuildingKind.Store && World.Load>=0?T("E   Abliefern","E   Deliver"):T("E   Verwalten","E   Manage"));
             }
@@ -125,6 +128,7 @@ namespace Lumen
 
         string Goal()
         {
+            if(Zone.EnemyBroken && !World.Peaceful) return T("Übrige Gebäude einnehmen","Capture remaining buildings");
             if(World.Peaceful) return L.ui.victory+"    /    G";
             foreach(var u in Zone.Fighters)
                 if(u.Owner!=Own && u.State==UnitState.Active && World.Visible(u.Cell)) return L.ui.enemySpotted;
@@ -225,11 +229,39 @@ namespace Lumen
             if(!roadMode && preview==BuildingKind.None)
             {
                 if(WorkingMaterial) HarvestProgress();
-                else if(AimedSite() is BuildingEntity siteInfo) SiteProgress(siteInfo);
+                else if(!CaptureProgress() && AimedSite() is BuildingEntity siteInfo) SiteProgress(siteInfo);
             }
             Text(W*.5f-435,H-103,870,34,roadMode?RoadHint():Prompt(),18,Paper);
             Text(W*.5f-435,H-69,870,36,"Tab   "+L.ui.overview+"      B   "+L.ui.build+"      T   "+L.ui.research+
                 "      G   "+(World.Peaceful?L.ui.victory:L.ui.army+"  "+selected.Count+"/"+Zone.ActiveFighterCount(Own))+"      L   "+L.languageButton,16,Amber);
+        }
+
+        bool CaptureProgress()
+        {
+            if(!Zone.IndividualCapture || World.Peaceful) return false;
+            BuildingEntity focus=null;
+            foreach(var b in Zone.Buildings)
+            {
+                if(!World.Visible(b.Cell)) continue;
+                if(aim==Aim.Building && target==b.Cell && (b.Owner!=Own || b.CaptureWork>0))
+                { focus=b; break; }
+                if(b.Capture==CaptureStatus.Advancing || b.Capture==CaptureStatus.Defended)
+                    if(focus==null || b.Owner==Own) focus=b;
+            }
+            if(focus==null) return false;
+            float x=W*.5f-238,y=H-206;
+            int ticks=Zone.CaptureTicks(focus.Kind);
+            string status=focus.Capture==CaptureStatus.Defended?T("Gegenwehr","Contested"):
+                focus.Capture==CaptureStatus.Vacant?T("Unterbrochen","Interrupted"):
+                focus.Owner==Own?T("Wird angegriffen","Under attack"):T("Einnahme","Capturing");
+            Box(x,y,476,83,Ink,12);
+            Text(x+16,y+7,347,27,L.buildings[(int)focus.Kind]+"   /   "+status,18,Paper,true);
+            Text(x+372,y+7,90,27,100*focus.CaptureWork/ticks+" %",18,Amber);
+            Box(x+16,y+39,444,8,Field);
+            if(focus.CaptureWork>0) Box(x+16,y+39,444f*focus.CaptureWork/ticks,8,focus.Owner==Own?Amber:Mint);
+            Text(x+12,y+50,452,27,Mathf.CeilToInt((ticks-focus.CaptureWork)/(float)rules.tickHz)+
+                T(" s übrig   ·   Verteidigung bis 6 m"," s left   ·   Defenders within 6 m block capture"),15,Paper);
+            return true;
         }
 
         void Options(float x,float y)

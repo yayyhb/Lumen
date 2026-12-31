@@ -105,7 +105,7 @@ namespace Lumen.Simulation
             if(b.IsOutpost)
             {
                 var sector=sectors[b.SectorId];
-                if(Borders && b.Kind==BuildingKind.MilitaryOutpost && (OwnerAt(b.Cell)==b.Owner || Adjacent(b.Owner,b.Cell)))
+                if(Borders && !b.Captured && b.Kind==BuildingKind.MilitaryOutpost && (OwnerAt(b.Cell)==b.Owner || Adjacent(b.Owner,b.Cell)))
                     Spread(b.Owner,b.Cell,8);
                 if(!Borders && sector.PendingOutpost==b)
                 {

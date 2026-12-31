@@ -19,6 +19,8 @@ namespace Lumen.Simulation
     [Serializable]
     public sealed class BuildingDto
     {
+        public int captureWork;
+        public bool captured;
         public int id;
         public int kind;
         public int owner;
@@ -106,6 +108,7 @@ namespace Lumen.Simulation
         public int difficulty;
         public int enemyPersonality;
         public int borderVersion;
+        public bool enemyBroken;
         public string land;
         public PioneerOrder[] pioneers;
         public int valleyVersion,valleyKey,valleyAttempt;
@@ -194,6 +197,7 @@ namespace Lumen.Simulation
                     workerId = b.WorkerId,
                     trainingKind = (int)b.TrainingKind,
                     nextResidentTick = b.NextResidentTick,
+                    captureWork=b.CaptureWork,captured=b.Captured,
                     hutState=(int)b.ConstructionState, hutWork=b.BuildWork,heldFood=(int)b.HeldFood,
                     placesLeft = b.PlacesLeft,
                     trainingTicksLeft = b.TrainingTicksLeft
@@ -262,7 +266,7 @@ namespace Lumen.Simulation
                 foodVersion=Trails==null?0:1,
                 difficulty = (int)Difficulty,
                 enemyPersonality = (int)EnemyPersonality,
-                borderVersion=Borders?1:0,land=Borders?Convert.ToBase64String(land):null,
+                enemyBroken=EnemyBroken,borderVersion=IndividualCapture?2:Borders?1:0,land=Borders?Convert.ToBase64String(land):null,
                 pioneers=Borders?Array.ConvertAll(orders,o=>o.Copy()):null,
                 valleyVersion=Valley.Key==0?0:ValleyLayout.Version,valleyKey=Valley.Key,valleyAttempt=Valley.Attempt,
                 seedHex = Seed.ToString("X16"),
@@ -302,16 +306,17 @@ namespace Lumen.Simulation
                    b.hutState!=0 || b.hutWork!=0))))
                 throw new ArgumentException("Unexpected river households");
 
-            if((uint)dto.borderVersion>1 || !rules.RiverCrossing && dto.borderVersion!=0) throw new ArgumentException("Unknown border version");
+            if((uint)dto.borderVersion>2 || !rules.RiverCrossing && dto.borderVersion!=0) throw new ArgumentException("Unknown border version");
             if(dto.valleyVersion!=(dto.valleyKey==0?0:ValleyLayout.Version)) throw new ArgumentException("Unknown valley version");
             ulong seed = ParseHex(dto.seedHex);
             ulong rngState = ParseHex(dto.rngStateHex);
             var sim = new ZoneSimulation(rules, (DifficultyLevel)dto.difficulty, (AiPersonality)dto.enemyPersonality, seed,
-                players, enemies,dto.valleyKey,dto.valleyAttempt,dto.borderVersion==1);
+                players, enemies,dto.valleyKey,dto.valleyAttempt,dto.borderVersion>0,dto.borderVersion==2);
 
             sim.rng = new DeterministicRng(rngState);
             sim.Tick = dto.tick;
             sim.Outcome = (ZoneOutcome)dto.outcome;
+            sim.EnemyBroken=dto.enemyBroken;
             sim.OutcomeTick = dto.outcomeTick;
             sim.OutcomeTriggeredCount = dto.outcomeTriggeredCount;
             sim.EnemySightingAlerted = dto.enemySightingAlerted;
@@ -380,6 +385,7 @@ namespace Lumen.Simulation
                         WorkerId = b.workerId,
                         TrainingKind = (UnitKind)b.trainingKind,
                         NextResidentTick = b.nextResidentTick,
+                        CaptureWork=b.captureWork,Captured=b.captured,
                         ConstructionState=(ConstructionState)b.hutState, BuildWork=b.hutWork,HeldFood=(FoodKind)b.heldFood,
                         PlacesLeft = b.placesLeft,
                         TrainingTicksLeft = b.trainingTicksLeft
@@ -443,6 +449,7 @@ namespace Lumen.Simulation
                 sim.RestoreHouseholds(dto.householdVersion,leaderCell);
                 sim.LoadBorders(dto);
                 sim.ValidateConstruction(dto.constructionVersion);
+                sim.ValidateCaptures();
                 sim.RestoreFood(dto.foodVersion);
                 foreach(var c in sim.civilians)
                     if(!sim.Valley.Path(c.Cell) || !sim.Valley.Path(c.From) || !sim.Valley.Path(c.Target) ||

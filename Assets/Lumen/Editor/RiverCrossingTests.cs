@@ -363,15 +363,15 @@ namespace Lumen.Editor
             Debug.Log("PC6 PASS legacy, no map leakage");
         }
 
-        [MenuItem("LUMEN/Build PC-17 Windows x64")]
+        [MenuItem("LUMEN/Build PC-18 Windows x64")]
         public static void BuildWindows()
         {
-            const string path="Builds/Windows-PC17/LUMEN.exe";
+            const string path="Builds/Windows-PC18/LUMEN.exe";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                 scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,locationPathName=path});
             Check(report.summary.result==UnityEditor.Build.Reporting.BuildResult.Succeeded && File.Exists(path),"build");
-            Debug.Log("PC17 PASS Windows x64");
+            Debug.Log("PC18 PASS Windows x64");
         }
 
         public static void RunAndBuild()
@@ -516,7 +516,7 @@ namespace Lumen.Editor
                 p.SendMessage("SwitchSlot",2);
                 p.SendMessage("StartCreator");
                 p.SendMessage("LaunchPeople");
-                Check(p.World.Zone.Borders && p.World.Zone.MapHeight==201 && p.World.Zone.Valley.Key>0,"generated scene");
+                Check(p.World.Zone.IndividualCapture && p.World.Zone.Borders && p.World.Zone.MapHeight==201 && p.World.Zone.Valley.Key>0,"generated scene");
                 p.SendMessage("Sync");
                 Check(p.GetComponentsInChildren<Transform>().Any(t=>t.name=="Boundary"),"boundary markers");
                 RiverDynastyTests.Preview(camera,"PC17-village");
@@ -524,7 +524,7 @@ namespace Lumen.Editor
                 p.SendMessage("SwitchSlot",1);
                 Check(p.World.Zone.MapHeight==33,"classic slot");
                 p.SendMessage("SwitchSlot",2);
-                Check(p.World.Zone.Borders && p.World.Zone.Valley.Key==key,"generated slot");
+                Check(p.World.Zone.IndividualCapture && p.World.Zone.Borders && p.World.Zone.Valley.Key==key,"generated slot");
                 Debug.Log("PC16 PASS PlayMode generated valley and slot switching");
                 SessionState.SetBool(Key+"ok",true);
             }

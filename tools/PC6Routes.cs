@@ -367,6 +367,7 @@ static class PC6Routes
         var rules=JsonSerializer.Deserialize<ZoneRules>(
             File.ReadAllText("Assets/Lumen/Resources/StoneAgeM2.json"),new JsonSerializerOptions{IncludeFields=true});
         rules.RiverCrossing=true;
+        PC18Capture.Run(rules);
         BorderChecks(rules);
         ValleyFishing(rules);
         FoodOrders(rules);

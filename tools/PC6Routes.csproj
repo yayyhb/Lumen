@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="PC6Routes.cs" />
+    <Compile Include="PC18Capture.cs" />
     <Reference Include="Assembly-CSharp" HintPath="../Library/ScriptAssemblies/Assembly-CSharp.dll" />
   </ItemGroup>
 </Project>

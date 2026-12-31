@@ -2,7 +2,7 @@
 
 31.12.2026 · Planung auf dem Windows-Zweig `pcversion` · [PC-15 bis PC-25 mit Abnahmekriterien](../Backlog.md#anschließende-etappen) · [Spielregeln](../../LUMEN_Game_Design_Document.md) · [Technik](../../LUMEN_Technik_und_Entwicklungsplan.md)
 
-**Leseschlüssel** · FEST bezeichnet Entscheidungen des Auftraggebers für das Spielziel. ENTWURF bezeichnet vorgeschlagene Etappen, Beispiele und Prüfwerte. OFFEN kennzeichnet Entscheidungen vor der jeweiligen Umsetzung. PC-15 ist abgenommen. PC-16 ist abgenommen. PC-17 ist freigegeben. Der [Prüfbericht](../test-reports/PC-15.md) beschreibt den tatsächlichen Umfang. Eine Planentscheidung startet keinen Meilenstein.
+**Leseschlüssel** · FEST bezeichnet Entscheidungen des Auftraggebers für das Spielziel. ENTWURF bezeichnet vorgeschlagene Etappen, Beispiele und Prüfwerte. OFFEN kennzeichnet Entscheidungen vor der jeweiligen Umsetzung. PC-15 ist abgenommen. PC-16 ist abgenommen. PC-17 ist abgenommen. PC-18 ist freigegeben. Der [Prüfbericht](../test-reports/PC-15.md) beschreibt den tatsächlichen Umfang. Eine Planentscheidung startet keinen Meilenstein.
 
 ## Die erste Reise als Maßstab
 
@@ -229,7 +229,7 @@ Die Grundsatzfragen 1 bis 24, 29 bis 42 und 47 bis 50 sind in den Plan eingeflos
 | PC-15 · 25–28 | Wie wirken Tageslicht, Wetter, regionale Jahreszeiten und Tierleben? | Der bisherige Dorftag steuert Erholung und Kindheit. Änderungen am Licht dürfen diese Zeiten nur nach ausdrücklicher Entscheidung verändern. |
 | PC-16 · entschieden | Unterschiedliche Starts mit zufälliger Infrastruktur und zufälligen Vorkommen. Diese Verteilung beim Neustart erneut auslosen. | Jede Seite braucht einen gangbaren Wirtschafts- und Siegpfad. |
 | PC-17 · entschieden | Zivilposten halbieren die Arbeitszeit im Radius von 18 m. Militärtürme erschließen bis 24 m zusammenhängendes neutrales Land. | Je 3 m ein Stein aus dem Lager und vier Sekunden Arbeit. |
-| PC-18 | Welche Dauer hat jeder Gebäudetyp? Was geschieht beim Rückzug, bei unfertigen Baustellen und beim Übergang eines Militärturms? | Für jedes Ziel muss der Sieg erreichbar bleiben. Die Wirkung eines eroberten Turms auf das umliegende Gebiet ist gesondert zu klären. |
+| PC-18 · entschieden | Automatische Einnahme aus der Nähe. Hütte 5 s, Werkstatt und Zivilposten 8 s, Kaserne 12 s, Militärturm 15 s, Hauptlager 20 s. Verteidiger bis 6 m blockieren. Rückzug erhält den Stand dauerhaft. | Baustellen brauchen die volle Zeit, behalten Baufortschritt und geliefertes Material. Ein eroberter Militärturm beansprucht selbst bei späterer Fertigstellung nur seine Grundfläche. |
 | PC-19 | Erfolgt die Reise am Ausgang zu Fuß, per Transportmittel oder über eine Reiseauswahl? | Die Regionen bleiben einzeln geladen. Reisebedingungen und Wege zwischen ihnen müssen zur Epoche passen. |
 | PC-20a | Wie zählen persönliche Teilbeiträge am Bau? Welche Stufenschwellen gelten? Was geschieht mit ungenutzten Punkten des Vorgängers? | Persönliche Erfahrung und das dauerhafte Wissen des Volkes haben unterschiedliche Geltungsbereiche. |
 | PC-20b bis PC-25 · 43, 44 und 46 | Wie werden die Lagerplätze aufgeteilt? Wie stark sättigt eine Portion? Wie wird einmaliger Nahrungsbedarf abgerechnet? | Bestände, einzelne Portionen und persönliche Sättigung unterscheiden. |

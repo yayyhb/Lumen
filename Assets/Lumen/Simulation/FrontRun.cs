@@ -60,11 +60,11 @@ namespace Lumen.Simulation
         public DifficultyLevel LastDifficulty {get; private set;}
         public AiPersonality LastProfile {get; private set;}
 
-        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42,int valleyKey=0,int valleyAttempt=0,bool borders=false)
+        public FrontRun Next(DifficultyLevel level,AiPersonality profile,ulong seed=42,int valleyKey=0,int valleyAttempt=0,bool borders=false,bool capture=false)
         {
             if(!Ended && !Peaceful) throw new InvalidOperationException("Match still active");
             if(Health==0) { level=Zone.Difficulty; profile=Zone.EnemyPersonality; }
-            var next=new FrontRun(Zone.Rules,level,profile,seed,valleyKey,valleyAttempt,borders)
+            var next=new FrontRun(Zone.Rules,level,profile,seed,valleyKey,valleyAttempt,borders,capture)
             {
                 Defeats=Defeats,LastDefeatTick=LastDefeatTick,LastDifficulty=LastDifficulty,LastProfile=LastProfile
             };
@@ -81,10 +81,10 @@ namespace Lumen.Simulation
         public bool Visible(int cell) => (uint)cell<Zone.MapCells &&
             Zone.VisibilityAt(Player,cell)==VisibilityState.Visible;
 
-        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42,int valleyKey=0,int valleyAttempt=0,bool borders=false)
+        public FrontRun(ZoneRules rules,DifficultyLevel difficulty,AiPersonality personality,ulong seed=42,int valleyKey=0,int valleyAttempt=0,bool borders=false,bool capture=false)
         {
             if((uint)difficulty>3 || (uint)personality>3) throw new ArgumentOutOfRangeException();
-            Zone=new ZoneSimulation(rules,difficulty,personality,seed,valleyKey:valleyKey,valleyAttempt:valleyAttempt,borders:borders);
+            Zone=new ZoneSimulation(rules,difficulty,personality,seed,valleyKey:valleyKey,valleyAttempt:valleyAttempt,borders:borders,capture:capture);
             Zone.EnableNileSources();
             carrier=new CivilianEntity(Founder,Player,0,Camp.Stock.Length);
             ai=new ZoneAiController(FactionId.Enemy,personality);
@@ -344,7 +344,7 @@ namespace Lumen.Simulation
             else
             {
                 ai.Step(Zone);
-                Zone.Advance(HelpingSite);
+                Zone.Advance(HelpingSite,this);
                 if(Zone.Outcome==ZoneOutcome.Defeat)
                 {
                     Defeats++;

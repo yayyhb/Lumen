@@ -30,8 +30,8 @@ namespace Lumen
                 mapNumber="123456";
                 LaunchPeople();
                 yield return null;
-                failed|=!Zone.Borders || Zone.Valley.Key!=123456 || Zone.MapHeight!=201 || PanelOpen;
-                Debug.Log("PC17 PLAYER "+(failed?"FAIL":"PASS")+" map "+Zone.Valley.Key);
+                failed|=!Zone.IndividualCapture || !Zone.Borders || Zone.Valley.Key!=123456 || Zone.MapHeight!=201 || PanelOpen;
+                Debug.Log("PC18 PLAYER "+(failed?"FAIL":"PASS")+" map "+Zone.Valley.Key);
                 Application.logMessageReceived-=Observe;
                 Application.Quit(failed?1:0);
                 yield break;

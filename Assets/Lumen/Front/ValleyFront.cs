@@ -527,6 +527,12 @@ namespace Lumen
                     for(int i=firstEvent;i<Zone.Events.Count;i++)
                     {
                         var e=Zone.Events[i];
+                        if(e.Kind=="BuildingCaptured")
+                            Say(L.buildings[(int)Zone.BuildingById(e.Value).Kind]+(e.Faction==Own?
+                                T(" eingenommen"," captured"):T(" verloren"," lost")));
+                        if(e.Kind=="MilitaryVictory" && !World.Peaceful)
+                            Say(T("Gegner militärisch besiegt. Übrige Gebäude einnehmen.",
+                                "Enemy forces defeated. Capture the remaining buildings."));
                         if(e.Kind=="SectorClaimed" && e.Faction==Own && Zone.Sectors[e.Value].Owner==Own)
                             Say(T("Sektor ","Sector ")+(e.Value+1)+T(" erschlossen. Bau und Abbau möglich.",
                                 " opened. Building and gathering available."));
@@ -622,6 +628,8 @@ namespace Lumen
             if(right)
             {
                 if(enemy) Order(ZoneCommandKind.AttackUnit,id:target);
+                else if(Zone.IndividualCapture && aim==Aim.Building && Zone.BuildingAt(target).Owner!=Own)
+                    Order(ZoneCommandKind.MoveUnits,ZoneSimulation.DoorOf(target));
                 else if(aim==Aim.Worker && Zone.CivilianById(target).Owner!=Own) Report(ZoneResult.CivilianProtected);
                 else Order(ZoneCommandKind.MoveUnits,Ground());
             }

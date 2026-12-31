@@ -64,6 +64,11 @@ namespace Lumen.Simulation
         public int SectorId { get; }
         public int WorkerId { get; internal set; } = -1;
         public UnitKind TrainingKind { get; internal set; }
+        public int CaptureWork {get;internal set;}
+        internal bool Attended,Defended;
+        public CaptureStatus Capture=>Attended?(Defended?CaptureStatus.Defended:CaptureStatus.Advancing):
+            CaptureWork>0?CaptureStatus.Vacant:CaptureStatus.Idle;
+        public bool Captured {get;internal set;}
         public int TrainingTicksLeft { get; internal set; }
         public int NextResidentTick { get; internal set; }
         public ConstructionState ConstructionState { get; internal set; }
@@ -288,7 +293,7 @@ namespace Lumen.Simulation
         public IReadOnlyList<ZoneEvent> Events => events;
 
         public ZoneSimulation(ZoneRules rules, DifficultyLevel difficulty, AiPersonality enemyPersonality, ulong seed = 42UL,
-            int players = 1, int enemies = 1,int valleyKey=0,int valleyAttempt=0,bool borders=false)
+            int players = 1, int enemies = 1,int valleyKey=0,int valleyAttempt=0,bool borders=false,bool capture=false)
         {
             if (players < 1 || players > 4 || enemies < 1 || enemies > 4)
                 throw new ArgumentOutOfRangeException("Team size");
@@ -311,6 +316,7 @@ namespace Lumen.Simulation
                 Array.Copy(Rules.startStock,initial,4);
                 Array.Copy(Rules.Metalwork.initialMetals,0,initial,4,2);
             }
+            if(capture && !Rules.RiverCrossing) throw new ArgumentException("Capture requires generated valley");
             if(Rules.RiverCrossing && (players!=1 || enemies!=1 || Rules.Metalwork!=null))
                 throw new ArgumentException("River map requires two Stone Age factions");
             factions = new FactionState[players + enemies];
@@ -326,6 +332,8 @@ namespace Lumen.Simulation
                 sectors=new SectorState[12];
                 SetupRiver();
                 if(borders) InitBorders();
+                IndividualCapture=capture;
+                if(capture && !Borders) throw new ArgumentException("Capture requires borders");
                 RecomputeVisibility();
                 return;
             }
@@ -869,7 +877,7 @@ namespace Lumen.Simulation
         }
 
         public void Advance()=>Advance(-1);
-        internal void Advance(int assistance)
+        internal void Advance(int assistance,FrontRun leader=null)
         {
             if (Outcome != ZoneOutcome.Ongoing) return;
             Tick++;
@@ -880,7 +888,8 @@ namespace Lumen.Simulation
             AdvanceProductionAndResearch();
             AdvanceFighters();
             RecomputeVisibility();
-            EvaluateTerritoryCapture();
+            if(IndividualCapture) AdvanceCaptures(leader);
+            else EvaluateTerritoryCapture();
             EvaluateOutcome();
         }
 
@@ -1537,12 +1546,21 @@ namespace Lumen.Simulation
             bool playerDefeated = ActiveFighterCount(FactionId.Player) == 0 && !HasHqOrMilitaryBuilding(FactionId.Player);
 
             if (!enemyDefeated && !playerDefeated) return;
+            if(IndividualCapture)
+            {
+                if(playerDefeated) enemyDefeated=false;
+                else
+                {
+                    if(!EnemyBroken) BreakEnemy();
+                    if(buildings.Exists(b=>b.Owner==FactionId.Enemy)) return;
+                }
+            }
 
             FactionId winner = enemyDefeated ? FactionId.Player : FactionId.Enemy;
             FactionId loser = Other(winner);
 
             // Capture all remaining sectors/buildings of defeated faction, flee civilians, surrender any stragglers.
-            for (int s = 0; s < sectors.Length; s++)
+            for (int s = 0; !IndividualCapture && s < sectors.Length; s++)
                 if (Borders)
                 {
                     if(buildings.Exists(b=>b.SectorId==s && b.Owner==loser)) CaptureSector(s,winner,loser);
@@ -1597,7 +1615,7 @@ namespace Lumen.Simulation
 
                 if (VisibilityAt(faction, sectors[s].CenterCell) == VisibilityState.Unexplored)
                     obs.UnexploredSectorCenters.Add(sectors[s].CenterCell);
-                else if (Hostile(faction,sectors[s].Owner))
+                else if (!IndividualCapture && Hostile(faction,sectors[s].Owner))
                     obs.KnownEnemySectorCenters.Add(sectors[s].CenterCell);
             }
 
@@ -1636,6 +1654,7 @@ namespace Lumen.Simulation
             if(Trails!=null)
             {
                 if(Valley.Key!=0) { Mix(ValleyLayout.Version); Mix(Valley.Key); Mix(Valley.Attempt); }
+                if(IndividualCapture) Mix(EnemyBroken?2:1);
                 if(Borders)
                 {
                     foreach(byte tile in land) Mix(tile);
@@ -1659,6 +1678,7 @@ namespace Lumen.Simulation
             for (int i = 0; i < buildings.Count; i++)
             {
                 var b = buildings[i];
+                if(IndividualCapture) { Mix(b.CaptureWork); Mix(b.Captured?1:0); }
                 Mix(b.Id); Mix((long)b.Owner); Mix((long)b.Kind); Mix(b.Cell); Mix(b.TrainingTicksLeft);
                 if(Trails!=null)
                 {

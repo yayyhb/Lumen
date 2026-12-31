@@ -51,7 +51,7 @@ namespace Lumen.AI
 
         public void Step(ZoneSimulation sim)
         {
-            if (sim.Outcome != ZoneOutcome.Ongoing) return;
+            if (sim.Outcome != ZoneOutcome.Ongoing || sim.IndividualCapture && sim.Eliminated(faction)) return;
             var diff = sim.Rules.DifficultyFor(sim.Difficulty);
             if (sim.Tick - lastPlanTick < diff.planIntervalTicks) return;
             lastPlanTick = sim.Tick;
@@ -315,7 +315,7 @@ namespace Lumen.AI
             for (int i = 0; i < obs.VisibleEnemyFighters.Count; i++)
             {
                 var intruder = obs.VisibleEnemyFighters[i];
-                if (obs.OwnedSectors.Contains(sim.SectorAt(intruder.Cell)))
+                if (sim.IndividualCapture?sim.OwnerAt(intruder.Cell)==faction:obs.OwnedSectors.Contains(sim.SectorAt(intruder.Cell)))
                 {
                     sim.Execute(new ZoneCommand
                     {
@@ -341,7 +341,7 @@ namespace Lumen.AI
             if (assaultActive && obs.OwnFighters.Count <= Math.Max(1, threshold / 2)) assaultActive = false;
 
             // Surviving units without territory must use visible targets or scout instead of rallying.
-            if (!assaultActive && obs.OwnedSectors.Count>0)
+            if (!assaultActive && obs.OwnedSectors.Count>0 && !(sim.IndividualCapture && sim.PrimaryStoreOf(faction)==null))
             {
                 // Hold defensive formation near home border until ready.
                 var home = sim.PrimaryStoreOf(faction);

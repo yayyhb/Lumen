@@ -30,7 +30,7 @@ namespace Lumen.Campaign
             if(layout.Key!=0)
             {
                 var fresh=new FrontRun(World.Zone.Rules,difficulty,personality,World.Zone.Seed,
-                    layout.Key,checked(layout.Attempt+1),World.Zone.Borders).Snapshot();
+                    layout.Key,checked(layout.Attempt+1),World.Zone.Borders,World.Zone.IndividualCapture).Snapshot();
                 fresh.people=s.people;
                 state.entry=s=fresh;
             }
